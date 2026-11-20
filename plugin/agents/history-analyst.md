@@ -15,6 +15,7 @@ You read 2–5 past conversations between the principal and a chat assistant tha
 - `cluster` — id, size, date span, typical terms, project name (may be empty)
 - `sample` — conversation files, relative to the workspace (`raw/conversations/…md`)
 - `project_instructions` — optional path to the chat project's instructions (an explicit, already-written workflow: weigh it heavily)
+- `unlinked_projects` — optional paths to instructions of chat projects the export could not tie to any conversation. Skim each; use one only if it plainly describes this cluster's job, and say which in `open_questions` so the principal can confirm the match
 - `spec_path` — where to write the YAML (relative to the workspace)
 - `language` — the language to write the spec in (the principal's working language)
 - `domain_hint` — one paragraph on the principal's work, from the instance config

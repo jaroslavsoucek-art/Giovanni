@@ -214,6 +214,13 @@ def main(argv: list[str]) -> int:
                                                     if c["project"] and p.read_text(encoding="utf-8").startswith(f"# {c['project']}\n")), None),
                       "spec": f"specs/{c['id']}.yaml"} for c in out_clusters],
     }
+    # A split export carries no conversation → project link, so no cluster can claim
+    # its projects. They are still the principal's most explicit workflows: hand the
+    # unclaimed ones to every analyst, who decides whether one describes its job.
+    claimed = {Path(c["project_instructions"]).as_posix() for c in workplan["clusters"] if c["project_instructions"]}
+    workplan["unlinked_projects"] = [rel for rel in (p.relative_to(ws).as_posix()
+                                                     for p in sorted(projects_dir.glob("*/instructions.md")))
+                                     if rel not in claimed]
     (tdir / "workplan.json").write_text(json.dumps(workplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     def red(s: str) -> str:

@@ -4,7 +4,7 @@
 
 ## Step 0 — Get the export (the principal does this)
 
-In the chat app (web or desktop): **Settings → Privacy → Export data**. The export arrives by e-mail as a download link; it expires, so download it the same day. Do not unzip it into the repo. Tell the principal this in their language if they have not done it yet, then stop.
+In the chat app (web or desktop): **Settings → Privacy → Export data**. The export arrives by e-mail as a download link; it expires, so download it the same day. Do not unzip it into the repo. Newer exports arrive as several zips (`conversations-000.zip`, `projects-000.zip`, `frames-000.zip`, `light_metadata-000.zip`): put them in one folder and pass the folder — one zip alone loses the projects and the documents. Tell the principal this in their language if they have not done it yet, then stop.
 
 If the principal also has skills of their own in the chat app, ask them to download each (skill menu → download) next to the export: they are the most explicit workflows they have, and the analysts should see them as `existing_skills`.
 
@@ -33,7 +33,7 @@ Show the principal `<workspace>/triage/triage.md` (open it, do not paste it). As
 
 Read `<workspace>/triage/workplan.json`. List the instance's current skills (`.claude/skills/*/SKILL.md`: name + first line of description) as `existing_skills`. Read `learning.history.language` and `learning.history.domain_hint` from the config.
 
-Spawn one `giovanni:history-analyst` per cluster, **in one message, up to 5 at a time**, each with: `workspace` (absolute), the cluster's id/size/span/terms/project, `sample`, `project_instructions`, `spec_path` (`specs/<id>.yaml`), `language`, `domain_hint`, `existing_skills`. Wait for all; collect the three-line returns. **Never open a transcript yourself and never read an analyst's transcript** — only its spec file.
+Spawn one `giovanni:history-analyst` per cluster, **in one message, up to 5 at a time**, each with: `workspace` (absolute), the cluster's id/size/span/terms/project, `sample`, `project_instructions`, the workplan's top-level `unlinked_projects` (same list to every analyst; empty for a single-zip export), `spec_path` (`specs/<id>.yaml`), `language`, `domain_hint`, `existing_skills`. Wait for all; collect the three-line returns. **Never open a transcript yourself and never read an analyst's transcript** — only its spec file.
 
 ## Step 4 — Review page
 

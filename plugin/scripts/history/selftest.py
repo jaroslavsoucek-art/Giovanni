@@ -118,6 +118,67 @@ def build_export(dst: Path) -> Path:
     return z
 
 
+def build_split_export(dst: Path) -> Path:
+    """The layout seen from late 2026: one zip per kind, a project per file, the
+    documents the assistant wrote outside the conversations, and no project link
+    on a conversation. Returns the folder holding the zips, as downloaded."""
+    doc_linked = "f0000001-0000-4000-8000-000000000001"
+    doc_loose = "f0000002-0000-4000-8000-000000000002"
+    proj = "22222222-aaaa-bbbb-cccc-000000000002"
+    convs = []
+    for i, day in [(1, "2026-11-03"), (2, "2026-11-10")]:
+        t = f"{day}T09:00:00Z"
+        ask = msg("human", "Napiš zprávu o plnění oddlužení podle přiloženého výpisu splátek.", t)
+        ask["content"].append({"type": "document", "file_uuid": f"up{i}", "title": "vypis Testovaci.pdf"})
+        ask["content"].append({"type": "image", "file_uuid": f"img{i}", "source": {}})
+        answer = msg("assistant", "Zpráva je v dokumentu.", t)
+        answer["content"].insert(0, {"type": "thinking", "thinking": "interní úvaha"})
+        if i == 1:
+            answer["content"].append({"type": "tool_use", "name": "mcp__Claude_Docs__update",
+                                      "input": {"container": {"kind": "doc", "id": doc_linked}, "payload": "…"}})
+            answer["content"].append({"type": "tool_result", "name": "mcp__Claude_Docs__update",
+                                      "content": [{"type": "text", "text": f"updated {doc_linked}"}]})
+        c = conv(f"a100000{i}-0000-0000-0000-00000000000{i}", f"Zpráva o plnění – split {i}", day,
+                 [ask, answer, msg("human", "díky", t)])
+        c["computer_folders"] = []
+        convs.append(c)
+    project = {"uuid": proj, "name": "Oddlužení – vzory", "description": "Vzory zpráv",
+               "prompt_template": "Zprávy o plnění piš formálně, ve třetí osobě.", "is_private": True,
+               "is_starter_project": False, "created_at": "2026-01-10T00:00:00Z", "updated_at": "2026-01-10T00:00:00Z",
+               "creator": {"uuid": "acc"}, "docs": [{"uuid": "d1", "filename": "vzor.md", "content": "# Vzor"}]}
+
+    def artifact(uid: str) -> dict:
+        return {"id": uid, "kind": "page", "owner_account": "acc", "visibility": "private", "active_version": "v1",
+                "updated_at": "2026-11-03T09:05:00Z",
+                "versions": [{"id": "v1", "title": "Zpráva", "description": "", "created_at": "2026-11-03T09:05:00Z"}]}
+
+    parts = dst / "split"
+    parts.mkdir()
+    zips = {
+        "conversations-000.zip": {"conversations.json": json.dumps(convs, ensure_ascii=False)},
+        "projects-000.zip": {f"projects/{proj}.json": json.dumps(project, ensure_ascii=False)},
+        "frames-000.zip": {
+            f"artifacts/{doc_linked}/artifact.json": json.dumps(artifact(doc_linked)),
+            f"artifacts/{doc_linked}/page.md": "# Zpráva o plnění oddlužení\n\n## 1. Přehled splátek\n\n## 2. Hodnocení\n",
+            f"artifacts/{doc_linked}/comments.json": "[]",
+            f"artifacts/{doc_loose}/artifact.json": json.dumps(artifact(doc_loose)),
+            f"artifacts/{doc_loose}/page.md": "# Jiný dokument\n",
+            f"artifacts/{doc_loose}/comments.json": "[]",
+        },
+        "light_metadata-000.zip": {
+            "users.json": json.dumps([{"uuid": "acc", "full_name": "Testovací Uživatelka", "email_address": "t@example.com"}], ensure_ascii=False),
+            "login_history.json": json.dumps({"login_events": [{"at": "2026-11-01T08:00:00Z"}]}),
+        },
+    }
+    for name, members in zips.items():
+        with zipfile.ZipFile(parts / name, "w") as zf:
+            for member, body in members.items():
+                zf.writestr(member, body)
+    # what macOS leaves beside every file it copies onto a FAT-formatted stick
+    (parts / "._conversations-000.zip").write_bytes(b"\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X")
+    return parts
+
+
 CLEAN_SPEC = """id: c01
 slug: zprava-o-plneni-oddluzeni
 name: Zpráva o plnění oddlužení
@@ -269,6 +330,51 @@ def main() -> int:
         subprocess.run(["git", "add", "-f", ".history/manifest.json"], cwd=repo, check=True)
         r = run(lint, repo, env, expect=1, label="pii-scan catches a tracked workspace file")
         check("[CRITICAL] [pii-scan]" in r.stdout, "tracked workspace is CRITICAL")
+
+        print("split export (several zips)")
+        repo2 = tmp / "instance-split"
+        repo2.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=repo2, check=True)
+        (repo2 / "docs").mkdir()
+        (repo2 / "docs/governance.config.yaml").write_text(CONFIG, encoding="utf-8")
+        (repo2 / ".gitignore").write_text(".history/\n", encoding="utf-8")
+        env2 = dict(os.environ, GIOVANNI_REPO_ROOT=str(repo2))
+        ws2 = repo2 / ".history"
+        parts = build_split_export(tmp)
+        r = run([PY, str(H / "extract.py"), str(parts), "--inspect"], repo2, env2, label="--inspect reads a folder of zips")
+        check("conversations.json" in r.stdout and "documents (artifacts/*/page.md): 2" in r.stdout and not ws2.exists(),
+              "--inspect lists every part, writes nothing")
+        r = run([PY, str(H / "extract.py"), str(parts / "conversations-000.zip")], repo2, env2, label="one zip of a split export")
+        man = json.loads((ws2 / "manifest.json").read_text())
+        check(man["conversations"] == 2 and man["projects"] == 0 and man["documents"] == 0 and "were not read" in r.stdout,
+              "one zip alone: conversations only, and it says what was left out")
+        r = run([PY, str(H / "extract.py"), str(parts)], repo2, env2, label="extract the folder")
+        man = json.loads((ws2 / "manifest.json").read_text())
+        check(man["conversations"] == 2 and man["projects"] == 1, "2 conversations, 1 project from projects/<uuid>.json")
+        check(man["documents"] == 2 and man["documents_linked"] == 1 and man["artifacts"] == 1, "2 documents, 1 tied to its conversation")
+        check(man["unknown_conversation_keys"] == {} and "were not read" not in r.stdout, "no format-drift note, no left-out note")
+        first = next((ws2 / "raw/conversations").glob("2026-11-03_*.md")).read_text(encoding="utf-8")
+        second = next((ws2 / "raw/conversations").glob("2026-11-10_*.md")).read_text(encoding="utf-8")
+        check(first.count("> artifact → raw/artifacts/doc_f0000001.md (page, document)") == 1 and "> artifact" not in second,
+              "pointer once, in the conversation that wrote the document")
+        check((ws2 / "raw/artifacts/doc_f0000001.md").read_text(encoding="utf-8").startswith("# Zpráva o plnění")
+              and (ws2 / "raw/artifacts/doc_f0000002.md").is_file(), "both documents copied")
+        check("třetí osobě" in (ws2 / "raw/projects/22222222/instructions.md").read_text(encoding="utf-8")
+              and (ws2 / "raw/projects/22222222/docs/vzor.md").is_file(), "project instructions + docs extracted")
+        check("> **Soubor / file:** vypis Testovaci.pdf" in first and "> **Obrázek / image**" in first and "interní úvaha" not in first,
+              "uploads listed as attachments, thinking dropped")
+        rows = [json.loads(ln) for ln in (ws2 / "index.jsonl").read_text(encoding="utf-8").splitlines()]
+        check(all("Testovaci" not in row["human_sample"] for row in rows) and rows[0]["attachment_types"] == ["image", "pdf"],
+              "upload names stay out of the triage text")
+        leaked = [p.name for p in ws2.rglob("*") if p.is_file() and ("login" in p.name or p.name == "users.json")]
+        dump = "".join(p.read_text(encoding="utf-8") for p in ws2.rglob("*") if p.is_file())
+        check(not leaked and "t@example.com" not in dump, "account + login history never copied")
+        run([PY, str(H / "pii.py"), "harvest"], repo2, env2, label="harvest (split)")
+        run([PY, str(H / "triage.py")], repo2, env2, label="triage (split)")
+        plan = json.loads((ws2 / "triage/workplan.json").read_text())
+        check(plan["unlinked_projects"] == ["raw/projects/22222222/instructions.md"], "unclaimed project handed to the analysts")
+        check(json.loads((ws / "triage/workplan.json").read_text())["unlinked_projects"] == [],
+              "single-zip export: its project is claimed by its cluster")
 
     print("")
     print("history selftest: " + ("PASS" if not FAILS else f"FAIL ({len(FAILS)})"))

@@ -17,6 +17,7 @@ Someone who has used the chat app for months already has their workflows: the sa
 
 ```
 /giovanni:learn-history ~/Downloads/data-2026-10-23.zip   # steps 1–2, stops at review
+/giovanni:learn-history ~/Downloads/claude-export         # same, for an export that came as several zips: the folder holding them
 /giovanni:learn-history review                            # rebuild the review page after spec edits
 /giovanni:learn-history apply                             # step 3 for every decided item
 /giovanni:learn-history apply --only c01,c04              # step 3 for some
