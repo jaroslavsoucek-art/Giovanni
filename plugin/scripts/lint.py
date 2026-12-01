@@ -103,6 +103,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "silence_keywords": [],
     # Constitution / structural
     "require_anchor_ids": True,
+    # decision-propagation: records dated before this (by filename) are not judged.
+    # Empty = every record with `supersedes:` / `amends:` is judged.
+    "decision_propagation_from": "",
+    # Extra heading words / published-row words for the fork's working language.
+    # `Propagation` and `published` always apply.
+    "decision_propagation_headings": [],
+    "published_pages_keywords": [],
     # Deliverables lifecycle registry (opt-in — checks activate only when
     # <deliverables_dir>/_registry.yaml exists)
     "deliverables_dir": "deliverables",

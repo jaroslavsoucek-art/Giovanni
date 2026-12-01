@@ -119,6 +119,17 @@ resolved_shard_retirement_days: 60
 # cross-section references.
 require_anchor_ids: true
 
+# A decision that reverses or amends an earlier one (`supersedes:` / `amends:`)
+# must list where the old state still lives (lint: decision-propagation).
+# Records dated before `decision_propagation_from` are not judged — set it to
+# the day you adopt the rule if older records already use those fields.
+# The two lists add words in your working language: a heading that counts as
+# `## Propagation`, and words that count as the published-pages line (the
+# name of your wiki, for example).
+# decision_propagation_from: 2026-12-01
+# decision_propagation_headings: ["<Propagation in your language>"]
+# published_pages_keywords: ["<your wiki's name>"]
+
 # ----------------------------------------------------------------------
 # Domain-leak guard — fork-time activity
 # ----------------------------------------------------------------------
