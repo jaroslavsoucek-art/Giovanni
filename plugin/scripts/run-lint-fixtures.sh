@@ -92,6 +92,20 @@ for fixture_dir in "${FIXTURES}"/*/; do
     run_one "${check_id}" fail
 done
 
+# Decision tests for hooks. Not lint fixtures, but they ride the same gate (pre-push + CI):
+# a hook that decides on tool names has to be re-checked whenever the names can move.
+echo ""
+echo "Hook decision tests"
+echo ""
+. "${REPO_ROOT}/hooks/lib/env.sh"
+for hook_test in test-external-write-gate.py; do
+    if "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" | sed 's/^/  /'; [ "${PIPESTATUS[0]}" -eq 0 ]; then
+        PASS_COUNT=$((PASS_COUNT + 1))
+    else
+        FAIL_COUNT=$((FAIL_COUNT + 1))
+    fi
+done
+
 echo ""
 echo "Passed: ${PASS_COUNT}  Failed: ${FAIL_COUNT}"
 [ "${FAIL_COUNT}" -gt 0 ] && exit 1

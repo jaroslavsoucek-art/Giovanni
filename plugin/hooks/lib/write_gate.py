@@ -20,13 +20,46 @@ import sys
 EXEMPT = [
     "mcp__ccd_", "mcp__visualize__", "mcp__pdf-viewer__", "mcp__mcp-registry__",
     "mcp__Control_Chrome__", "mcp__claude-in-chrome__", "mcp__Claude_Preview__",
+    "mcp__Claude_Browser__",
 ]
+
+# The gate decides on the tool NAME, and connectors rename their tools. It is a heuristic,
+# not an enumeration: three lists, each added after a write went through undecided.
+# scripts/test-external-write-gate.py holds the table of real names and the decision each
+# must get; a new connector means a new row there, and a write tool that passes is a hole.
+
+# 1. Verbs matched as a whole token (between _ or -) OR as a prefix with no boundary.
+#    The prefix form is what catches camelCase names (createIssue, addComment).
 WRITE_VERBS = (
     "create|update|delete|edit|send|post|publish|schedule|draft|add|remove|set|"
     "transition|upload|move|merge|reply|comment|insert|save|write|assign|invite|"
-    "import|commit|cancel|archive|resize|copy|generate|share|approve|resolve|react"
+    "populate|import|commit|cancel|archive|resize|copy|generate|perform|start|"
+    "approve|resolve|react"
 )
 WRITE_RE = re.compile(r"(^|[_-])(" + WRITE_VERBS + r")([_-]|$)|^(" + WRITE_VERBS + r")", re.IGNORECASE)
+
+# 2. Verbs matched ONLY as a whole token. They cannot join the list above, because its
+#    prefix form has no boundary: `share` there asks on every read of a file store whose
+#    tool names begin with the same five letters, and `use` on every user lookup.
+#    Source audit 2026-11: mail forwarding, calendar responses, trashing a thread, label
+#    edits, file renames and connector sharing all went through with no decision.
+TOKEN_VERBS = "forward|respond|trash|untrash|modify|rename|share|unshare|certify|uncertify|use"
+TOKEN_RE = re.compile(r"(^|[_-])(" + TOKEN_VERBS + r")([_-]|$)", re.IGNORECASE)
+
+# 3. Exact names no verb can catch without also catching reads: a generic "execute any
+#    write operation" tool, a document tool called just `batch`, a tool that controls a
+#    running meeting, tools that run a scheduled task or a terminal command, a review
+#    request. `run` and `request` as verbs would ask on reading a run's output or a
+#    credential prompt, so these stay exact. Compared lower-case.
+WRITE_EXACT = frozenset((
+    "executewrite", "executedestructive", "batch", "in_meeting_control",
+    "run_scheduled_task", "run_in_terminal", "request-outline-review",
+))
+
+
+def is_write_tool(tool):
+    low = tool.lower()
+    return low in WRITE_EXACT or bool(WRITE_RE.search(low) or TOKEN_RE.search(low))
 
 
 def readonly_channels():
@@ -76,7 +109,7 @@ def main():
     if name.startswith(tuple(exempt)):
         return
     tool = name.split("__")[-1]
-    is_write = bool(WRITE_RE.search(tool.lower()))
+    is_write = is_write_tool(tool)
     for channel in readonly_channels():
         if channel and channel in name.lower():
             if not is_write:
