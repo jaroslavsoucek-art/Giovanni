@@ -120,8 +120,10 @@ run_check() {
     fi
 }
 
-# Strip the "Generated:" timestamp + commit hash line so two regen runs at
-# different moments compare equal in normalized form.
+# Neutralise a "Generated:" timestamp + commit hash line. The generators no longer
+# write one; this stays for a committed INDEX / MAP produced by an older version, which
+# then compares as stale on its content only (the missing stamp line is a real diff and
+# the next regen fixes it).
 normalize_generated_doc() {
     sed -E \
         -e 's/^> Generated: .+$/> Generated: <NORM>/' \
