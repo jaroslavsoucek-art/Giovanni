@@ -99,6 +99,36 @@ The proposed answer is not a courtesy. A bare question moves work from the assis
 
 ---
 
+## Item ledger — rendered is not seen {#item-ledger}
+
+Every drift and every ask the digest raises has a state that outlives the run: has the principal seen it, how many times, what did they decide. Until that state had a home, it was inferred. A drift's state came from headings in the state file. An ask's age was the number of runs since it first appeared.
+
+Both inferences break the moment the digest runs on a clock. A run nobody reads still renders. In the source implementation, one morning showed both failures:
+
+- A run on a public holiday rendered four new drifts. The next day's run treated them as "shown, no verdict yet" and carried each as one line. The principal had never seen them, and now never would see them in full.
+- An ask was escalated to "decide now" on its third run. The principal had seen it twice.
+
+The fix is one file with one writer. `memory/digest_items.yaml` is read and written only by `scripts/digest-items.py`:
+
+| Command | When | What it does |
+|---|---|---|
+| `open` | Step 1 | sorts items into VERDICT · UNSEEN · ASKS · CARRY · ACK EXPIRED · ACKED · CLOSED |
+| `emit` | right after the render | records what this run rendered; creates the ledger on the first run |
+| `verdict` | when the principal answers | stores the message verbatim, marks every item of that run as seen once, applies the decisions |
+| `stats` | render, System hygiene | one line: waiting, unseen, runs not answered |
+
+Three rules carry the design:
+
+1. **Age is counted in sightings.** A sighting is a run the principal answered. `emit` never marks anything as seen; only `verdict` does. An item is escalated to VERDICT after `verdict_after_seen` sightings (default 3), however many runs rendered it.
+2. **An item is its key, not its wording.** `<type>|<anchor>` for a drift, `ask|<anchor>` for an ask. The anchor is what the item is about. A closed or acked key is refused at `emit`, so a drift the principal dismissed cannot come back reworded. If it returns for a new reason, `--reopen` says so explicitly.
+3. **The message is evidence, `--set` is interpretation.** The principal's reply goes into the ledger verbatim. Pairs in the canonical form (`#1 = confirm`) are read automatically. Anything else needs the agent to state its reading with `--set`, and an unclear drift answer is refused rather than guessed.
+
+Who closed an item is recorded too: the principal (`verdict`), the source (`emit --close KEY=<anchor>`, when the task was done or the thread answered it), or time (an expired ack whose drift did not recur).
+
+What the ledger does not do: it cannot tell whether the agent emitted everything it rendered, or whether a key is the right fingerprint. The replay test (`scripts/test-digest-items.py`) holds the mechanics, and the lint `digest-items-ledger` holds the schema and the single source of truth. The fingerprint is judgement.
+
+---
+
 ## State is state, not a journal
 
 `memory/digest_state.md` is rewritten every run. Nothing accumulates in it.
@@ -152,7 +182,7 @@ Fork-specific additions are encouraged. The detection runs over named patterns, 
 
 ## Ack flow — principal options
 
-When a drift gets flagged, the principal has three options. Each maps to a state change in `memory/digest_state.md`.
+When a drift gets flagged, the principal has four options. Each is recorded in the item ledger with the principal's words (`digest-items.py verdict`, § Item ledger); the first three then change something.
 
 ### `confirm`
 
@@ -168,14 +198,11 @@ The commit happens **manually** (the digest workflow proposes; the principal exe
 
 Principal acknowledges the drift but chooses not to resolve it now. The digest workflow:
 
-1. Appends to `memory/digest_state.md` § Active acks:
-   ```
-   - [ack YYYY-MM-DD expires YYYY-MM-DD+Nd] <drift summary> | source: digest YYYY-MM-DD #N
-   ```
+1. Records it in the ledger: the item becomes `acked` with `until` = today + N. Nothing is written to `memory/digest_state.md`.
 2. Default expiry: 7 days. Principal can specify a different N.
-3. Next digest respects the ack — doesn't re-flag the same drift.
+3. Next digest respects the ack — the key is not flagged until `until`.
 
-After expiry, if the underlying drift still applies, it's re-flagged in the next digest. The principal can ack again, patch, or accept the recurring noise (signal that documentation gap should be patched eventually).
+After expiry, if the underlying drift still applies, it's re-flagged in the next digest as unseen (the count of sightings starts again). If it no longer applies, the ledger closes the item on its own. The principal can ack again, patch, or accept the recurring noise (signal that documentation gap should be patched eventually).
 
 ### `patch <text>`
 
@@ -183,15 +210,19 @@ Principal supplies the patch directly. Often used when the principal already kno
 
 Behaves like `confirm` from step 3 onwards.
 
+### `discuss`
+
+Principal has seen the item and wants to talk about it before deciding. The item stays open and counts as seen. A drift comes back as one carried line, an ask stays in Asks. After `verdict_after_seen` sightings without a decision it is escalated: the render asks for a verdict with fixed options, because an item that has been looked at three times is no longer waiting for information.
+
 ### "Permanent" ack — last resort
 
-`expires = 9999-12-31` makes an ack effectively permanent. Use sparingly. Almost always a signal that the **documentation should be patched** to remove the recurring drift — the ack is a workaround for a missing canonical statement.
+`ignore 36500d` (or `--set <id>=acked:9999-12-31`) makes an ack effectively permanent. Use sparingly. Almost always a signal that the **documentation should be patched** to remove the recurring drift — the ack is a workaround for a missing canonical statement.
 
 Example pattern: an automated tool regenerates a navigation file but never gets recorded in CHANGELOG. Permanent ack > documentation patch IF the principal genuinely doesn't want that file class in changelog scope. The ack itself becomes the canonical record of "this class of file is exempt".
 
 ### Verbal ack (outside drift flow)
 
-When the principal verbally says "X changed" in chat, the workflow auto-acks for 7 days. This catches the common case where the principal knows about a drift before the digest does and wants to pre-empt the flag.
+When the principal verbally says "X changed" in chat, the workflow auto-acks for 7 days in `memory/digest_state.md` § Active acks. This is the one kind of ack that lives in the state file: it answers no rendered item, so the ledger has no key for it. This catches the common case where the principal knows about a drift before the digest does and wants to pre-empt the flag.
 
 ---
 

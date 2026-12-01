@@ -256,7 +256,7 @@ The orchestrator surfaces what was written; the principal decides commit groupin
 
 | Command | Path |
 |---|---|
-| `/giovanni:digest` | `memory/digest_state.md`, `memory/briefs/<file>.md`, `memory/shadow/{pending,resolved,expired}/<file>.yaml` |
+| `/giovanni:digest` | `memory/digest_state.md`, `memory/digest_items.yaml` (through `scripts/digest-items.py` only), `memory/briefs/<file>.md`, `memory/shadow/{pending,resolved,expired}/<file>.yaml` |
 | `/giovanni:branch-out` | `memory/branch-out/<today>-<slug>.md`, `memory/decisions/<today>-<slug>.md`, `memory/shadow/pending/<file>.yaml` |
 | `/giovanni:shadow-review` | `memory/calibration/audit-log.md` (append), `memory/shadow/{resolved,expired}/<YYYY-MM>/` (moves) |
 | `/giovanni:calibration-report` | `memory/calibration/monthly/<YYYY-MM>.md`, `memory/calibration/actor-scores.yaml` |

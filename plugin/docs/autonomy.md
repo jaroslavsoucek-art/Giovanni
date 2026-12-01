@@ -88,6 +88,8 @@ schedule:
 
 A run is `claude -p "<prompt>" --permission-mode dontAsk --permission-prompts none` with `GIOVANNI_HEADLESS=1`: anything not pre-allowed in `.claude/settings.json` is denied rather than waited on. **That is the headless safety model**: the allow list is the whole capability set of an unattended run. Review it before installing.
 
+**A run on a clock ends at the write.** It does its work, writes its state, puts what needs the principal into the inbox (or, for the digest, into the item ledger as unseen), and stops. Answers, drafts and follow-up work belong to a new session. A headless `claude -p` run cannot do otherwise. A scheduled task of a desktop app can: it leaves a session open, and continuing in it means every further turn re-reads the whole run. In the source implementation, on the first day after this was decided, 60 % of the scheduled session's cost was work done after the run had finished. Its other rules are in `skills/digest/procedure.md` § Unattended run: never wait, no external write, shell only through allowed scripts, a step that needs more is skipped and named.
+
 Health: each run's log goes to `memory/.runs/<name>-<date>.log` (last 14 kept); `state.json` keeps the last success. A failed run, a job without a success within its period + 1 day (machine asleep or off at run time), and jobs configured but not installed on this machine all become inbox items. A scheduler that stopped silently is worse than none, because everyone believes it runs.
 
 ---
