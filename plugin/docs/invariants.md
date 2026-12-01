@@ -38,7 +38,7 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `constitution-anchors` | every H2/H3 in the constitution has a stable `{#anchor}` | medium | lint.py |
 | `decision-trigger-conditions` | every decision record has non-empty `trigger_conditions` | high | lint.py |
 | `deliverables-registry` | every `deliverables/` item has a lifecycle entry | medium | lint.py |
-| `digest-state-freshness` | `memory/digest_state.md` is not stale beyond threshold | medium | lint.py |
+| `digest-state-freshness` | `memory/digest_state.md` is not stale beyond threshold | note (reports, does not gate) | lint.py |
 | `domain-leak` | no prior-domain proper nouns in the project's `memory/`, `knowledge/`, `.claude/` | high | lint.py |
 | `hooks-portable-date` | hooks use no single-platform commands | high | lint.py |
 | `l1-size` | L1 operational memory within its line budget | high / critical | lint.py |

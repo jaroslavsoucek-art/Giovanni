@@ -323,7 +323,7 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `decision-trigger-conditions` | critical | Decision records have non-empty trigger conditions |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
 | `digest-state-size` | medium | `digest_state.md` under its byte cap — state file, not a journal |
-| `digest-state-freshness` | low / medium | Digest state `last_run_timestamp` is recent (operational tempo signal) |
+| `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
 | `hooks-portable-date` | high | Hooks use no single-platform commands (`date -j`, GNU `timeout`, `stat -f`, `readlink -f`) |
 | `domain-leak` | high | Configurable denylist matches caught (fork-time activity) |
 | `l1-size` | high / critical | L1 line count vs warn/critical thresholds |
@@ -382,7 +382,7 @@ Staleness checks and the regen scripts depend on full git history (last-commit d
 
 `scripts/install-hooks.sh` installs `.git/hooks/pre-commit` from `scripts/git-hooks/pre-commit`. It builds a throwaway worktree at HEAD with the staged diff applied, regenerates INDEX / MAP / REGISTRY there (staging only real changes, not a new timestamp), and runs `scripts/lint.sh` on that tree. Override the lint gate: `GIOVANNI_SKIP_LINT=1 git commit ...`. The reasons for each design choice, with the incidents behind them, are in the hook's header.
 
-**Exit codes are a contract.** `lint.sh` exits 0 (clean), 1 (findings) or 2 (internal error). An unknown `--check` id and a `lint.py` that crashes outside any rule are both exit 2. Before this was enforced, both printed "Lint clean." and exited 0: a typo'd check id checked nothing, and a crash in config loading let the pre-push gate and CI pass a commit nobody had linted.
+**Exit codes are a contract.** `lint.sh` exits 0 (clean), 1 (findings) or 2 (internal error). A finding of any severity, `low` included, is exit 1 and stops the pre-commit and pre-push gates; severity ranks findings, it does not exempt them. The one thing that reports without gating is a **note** (`[NOTE]`): for signals about time and tempo rather than about the tree — no digest has run yet, the last one was three days ago. A gate must give the same answer for the same tree, and a rule that was meant as "low, should not block" blocked every commit on a fresh fork until its first digest, and every commit on a fork left alone for two days. An unknown `--check` id and a `lint.py` that crashes outside any rule are both exit 2. Before this was enforced, both printed "Lint clean." and exited 0: a typo'd check id checked nothing, and a crash in config loading let the pre-push gate and CI pass a commit nobody had linted.
 
 ---
 

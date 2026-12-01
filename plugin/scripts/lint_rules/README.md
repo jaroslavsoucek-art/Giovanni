@@ -25,7 +25,9 @@ def run(ctx) -> None:
     Emit findings via:
       ctx.add(severity, CHECK_ID, message)
 
-    Severity: 'critical' | 'high' | 'medium' | 'low'.
+    Severity: 'critical' | 'high' | 'medium' | 'low' — every one of them gates (exit 1).
+    'note' is printed and never gates: use it for a signal about time or tempo, not
+    about the tree being committed (see NOTE in lint.py).
     """
     # ...
 ```
@@ -66,7 +68,7 @@ bash scripts/lint.sh --check <CHECK_ID>
 | `constitution-anchors` | medium | Constitution headers have `{#anchor-id}` |
 | `decision-trigger-conditions` | critical | Decision records have non-empty `trigger_conditions` |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
-| `digest-state-freshness` | low / medium | Digest state `last_run_timestamp` is recent (operational tempo signal) |
+| `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
 | `domain-leak` | high | Configurable denylist for prior-domain content carry-over |
 | `l1-size` | high / critical | L1 operational memory line count (warn 300, fail 400) |
 | `l1-strikethrough-ratio` | medium / critical | Strikethrough ratio in L1 (warn 2 %, fail 5 %) |

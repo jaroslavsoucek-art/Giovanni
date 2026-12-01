@@ -8,22 +8,33 @@ state is an operational drift signal — the principal hasn't been running
 the digest, which means drift catches are not happening, briefs are not
 generating, shadow lookback is accumulating un-resolved hypotheses.
 
-Severity is **low** by default. This is a soft operational signal, not a
-structural problem with the framework — the principal may have legitimate
-reasons to skip (PTO, deep focus week, fork in standby). Severity should
-not block CI.
+Tempo is reported as a **note**, which is printed and never gates (see NOTE
+in lint.py). This is a soft operational signal, not a structural problem — the
+principal may have legitimate reasons to skip (PTO, deep focus week, fork in
+standby).
+
+Why a note and not `low`: this rule was written as "low, should not block CI",
+but the lint exits 1 on a finding of any severity and the pre-commit gate runs
+the lint. So a freshly scaffolded fork could not make a single commit until its
+first digest had run (the template placeholder is true of every new fork), and
+a fork left alone for two days could not commit until a digest ran. Neither is
+a property of the tree being committed: the same tree passes on Monday and
+fails on Wednesday. A gate must not do that.
+
+What still gates (low): a state file whose structure is broken — no
+`- timestamp:` line, or a value that is not a timestamp. That is about the
+file's content and is fixed in the commit that carries it.
 
 Activation:
-- Rule activates only if the state file exists. Fresh fork (no state file
-  yet) is a no-op.
-- If state file exists but has the empty / template placeholder timestamp
-  (`<YYYY-MM-DDTHH:MM:SSZ>`), report a one-time low finding pointing the
-  principal at first-run seeding.
+- Rule activates only if the state file exists. No state file is a no-op.
+- State file with the template placeholder timestamp
+  (`<YYYY-MM-DDTHH:MM:SSZ>`) = first digest has not run: a note. The
+  session-start hook says the same once per session.
 
 Config (env overrides):
 - GIOVANNI_DIGEST_STATE_FILE          default "digest_state.md"
-- GIOVANNI_DIGEST_FRESHNESS_HOURS     default 48 (warn threshold)
-- GIOVANNI_DIGEST_FRESHNESS_HOURS_CRITICAL  default 168 (escalate to medium)
+- GIOVANNI_DIGEST_FRESHNESS_HOURS     default 48 (note threshold)
+- GIOVANNI_DIGEST_FRESHNESS_HOURS_CRITICAL  default 168 (the note says the cadence is broken)
 
 The thresholds map to:
 - 48 h  — one missed daily digest; everyone misses occasionally
@@ -38,7 +49,7 @@ import re
 
 CHECK_ID = "digest-state-freshness"
 LAYER = "digest"
-SEVERITY_DEFAULT = "low"
+SEVERITY_DEFAULT = "note"
 
 # Match the timestamp line per memory/digest-state.template.md schema:
 #   - timestamp: 2026-05-26T06:30:00Z
@@ -100,14 +111,15 @@ def run(ctx) -> None:
     except OSError:
         return
 
-    # Template placeholder = first-run seeding gap; flag once at low severity.
+    # Template placeholder = no digest has run yet. True of every fresh scaffold, so it
+    # must not gate: a note.
     if _PLACEHOLDER_PATTERN.search(text):
         ctx.add(
-            "low",
+            "note",
             CHECK_ID,
             f"{rel(state_path, ctx.repo)}: contains template placeholder "
             "<YYYY-MM-DDTHH:MM:SSZ> — first digest hasn't run yet. Run "
-            "`/digest` (or seed timestamp manually) to bootstrap state.",
+            "`/giovanni:digest` to bootstrap state.",
         )
         return
 
@@ -141,14 +153,15 @@ def run(ctx) -> None:
     if age_hours < threshold_hours:
         return
 
-    severity = "medium" if age_hours >= critical_hours else SEVERITY_DEFAULT
+    # Time-based, so a note at either threshold: the tree did not change, the calendar did.
     age_display = f"{int(age_hours)}h" if age_hours < 96 else f"{int(age_hours / 24)}d"
+    broken = " The cadence is broken, not just late." if age_hours >= critical_hours else ""
 
     ctx.add(
-        severity,
+        SEVERITY_DEFAULT,
         CHECK_ID,
         f"{rel(state_path, ctx.repo)}: last digest run was {age_display} ago "
-        f"(threshold {threshold_hours}h, critical {critical_hours}h). "
+        f"(threshold {threshold_hours}h, critical {critical_hours}h).{broken} "
         "Operational tempo signal — drift may be accumulating un-caught. "
-        "Run `/digest` or document the standby reason.",
+        "Run `/giovanni:digest` or document the standby reason.",
     )

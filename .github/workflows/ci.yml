@@ -149,6 +149,13 @@ jobs:
           bash plugin/scripts/install-hooks.sh
           test -x .git/hooks/pre-commit && test -x .git/hooks/pre-push || { echo "::error::git hooks not installed"; exit 1; }
           test "$(cat .git/giovanni-plugin-root)" = "$CLONE/plugin" || { echo "::error::plugin root marker wrong: $(cat .git/giovanni-plugin-root)"; exit 1; }
+          # A fresh fork can make its first commit through its own gate, with every layer
+          # on and no digest run yet. It could not: "first digest hasn't run" was a finding,
+          # every finding blocked, and the only way in was GIOVANNI_SKIP_LINT=1 on day one.
+          git config user.email "ci@example.invalid" && git config user.name "CI"
+          git add -A
+          git commit -qm "smoke: first commit of a fresh scaffold through the pre-commit gate" \
+            || { echo "::error::a freshly scaffolded fork cannot commit through its own pre-commit gate"; exit 1; }
           # A second run changes nothing.
           # Capture, then grep: piping straight into `grep -q` lets grep close the pipe
           # on the first match, the script dies of SIGPIPE on its next echo, and
