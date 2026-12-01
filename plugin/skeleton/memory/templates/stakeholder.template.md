@@ -164,9 +164,12 @@ Format per entry:
 Order: reverse chronological (newest at top — easier to scan "what's recent").
 Pick one ordering and stay consistent within the file.
 
-Length: keep last ~10-15 entries inline; archive older entries to a
-"Relationship history" section below or trim with explicit note
-("trajectory pre-YYYY-MM archived in `memory/archive/<...>`").
+Length: the 10 newest entries stay here. Older ones are moved VERBATIM to
+`memory/stakeholders/_history/<slug>.md` by the light memory audit (every
+14 d), not by the digest and not by a profile refresh: those only append.
+One pointer in "Relationship history" covers the whole history file:
+`→ _history/<slug>.md (N entries, YYYY-MM-DD … YYYY-MM-DD)`.
+An entry = one top-level dated bullet with its indented continuation.
 
 Anti-pattern: "supportive", "still positive", "good guy", "great convo".
 These tell future-you nothing. Force yourself to write the OBSERVATION

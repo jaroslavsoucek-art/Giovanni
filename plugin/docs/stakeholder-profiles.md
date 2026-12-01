@@ -243,17 +243,50 @@ Three required parts:
 | Aggregating "this month: cooling" without dated observations | Loses the trigger event |
 | Predictions written into the trajectory ("she'll probably push back") | Predictions go in `Predicted reactions`, not trajectory |
 
-### Trimming
+### The cap — 10 entries, overflow to `_history/`
 
-When the inline trajectory exceeds ~15 entries, archive older entries:
+A profile keeps its **10 newest** trajectory entries. Older ones move,
+verbatim, to `memory/stakeholders/_history/<slug>.md`.
 
-1. Move pre-cutoff entries to `memory/archive/<YYYY-MM>.md` under a
-   "<slug> trajectory pre-<cutoff>" section
-2. Note the trim in the profile: `(Older entries archived in
-   memory/archive/<YYYY-MM>.md under "<slug> trajectory pre-<cutoff>")`
+Append-only with no cap has a cost that arrives slowly. The profile is read
+in full before every draft to that person, and most of what is read is a
+year-old arc that no longer changes the draft. In the source implementation
+the first cut moved 156 entries out of 13 profiles and took the directory
+from 328 KB to 248 KB; the busiest profile went from 52 KB to 22 KB. Nothing
+was deleted.
 
-Never delete trajectory entries without archiving — the lost context will
-bite you later.
+Who cuts, and when:
+
+- **The light memory audit (every 14 d) cuts.** The digest and the profile
+  refresh only append. A cap applied at append time would have every writer
+  moving history around, and a refresh that trims is a refresh that can lose
+  an entry it did not understand.
+- **An entry** is one top-level dated bullet together with its indented
+  continuation. Check the section is in reverse chronological order before
+  cutting; if it is not, do not cut, and say so in the audit note.
+- **Move, never summarise.** Entries 11+ go to `_history/<slug>.md` exactly
+  as written, under a block heading `## Moved <YYYY-MM-DD> (N entries,
+  <from> … <to>)`, newest block on top. A summary line for the whole arc, if
+  the profile has one, stays in the profile.
+- **One pointer** in `Relationship history`:
+  `→ _history/<slug>.md (N entries, <from> … <to>)`, covering the whole
+  history file.
+- **Citations must still resolve.** If another section of the profile cites
+  a moved entry by date, add `_history/<slug>.md` to that citation. A shard
+  or a decision record that cites it is left alone; the pointer leads there.
+- `last_touch` does not change: the cut takes the oldest entries. If it does
+  change, an older entry carries a newer date, and that is the thing to fix.
+
+`_history/` is part of the profile. Same confidentiality, same retention:
+when a profile is archived or deleted, its history file goes with it. Lint,
+the memory MAP and the cooling check read only the top-level
+`memory/stakeholders/*.md`, so a history file is never mistaken for a
+profile.
+
+Read `_history/<slug>.md` only when the question needs the long arc: a
+sentiment shift measured against months ago, a depth reclassification.
+
+Never delete trajectory entries — the lost context will bite you later.
 
 ### Counter-example: how source went wrong
 

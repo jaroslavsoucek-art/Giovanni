@@ -29,7 +29,7 @@ If `slug` missing → fail fast: `ERROR: missing slug`.
 
 ### Step 1 — Load existing (refresh mode only)
 
-If file exists, read it **fully**. You're refreshing, not recreating — **preserve manual annotations**. Note specifically:
+If file exists, read it **fully**. You're refreshing, not recreating — **preserve manual annotations**. Older trajectory entries may live in `memory/stakeholders/_history/<slug>.md` (pointer in Relationship history). Read that file only when the refresh needs the long arc: a sentiment shift against months ago, or a depth reclassification. It is the same confidential profile, so the same rules apply. Note specifically:
 
 - Current frontmatter (`slug`, `display_name`, `org`, `role`, `relationship_type`, `first_touch`, `last_touch`, `status`, `related_topics`)
 - Existing sentiment trajectory entries (append-only — never overwrite)
@@ -106,7 +106,7 @@ Set `profile_depth` (frontmatter field per stakeholder template):
 
 **Refresh mode:**
 - Frontmatter: update `last_touch`, `status` (if dormant criteria triggered), `related_topics` (add new shards they appear in)
-- **Sentiment trajectory:** **append new entries at top** (reverse chronological). Never overwrite. Each entry: `YYYY-MM-DD — <channel> — <observation> — *signal: <interpretation>*`
+- **Sentiment trajectory:** **append new entries at top** (reverse chronological). Never overwrite. Each entry: `YYYY-MM-DD — <channel> — <observation> — *signal: <interpretation>*`. **Do not cap it here.** The 10-entry cap and the move to `_history/<slug>.md` belong to the light memory audit (`${CLAUDE_PLUGIN_ROOT}/docs/stakeholder-profiles.md` § The cap); a refresh that trims can lose an entry it did not understand.
 - **Active threads:** close resolved threads (move to "Relationship history" with outcome), add new pending items
 - **Communication style:** update only if pattern shifted (e.g. response time materially changed)
 - **Predicted reactions:** preserve existing; add new ones tied to recent observed patterns
@@ -157,7 +157,7 @@ Open follow-ups for principal: <list, or "none">
 
 ## QA gates before writing
 
-- [ ] Every claim in "Hot topics in their head" has source backing in "Sentiment trajectory" or "Relationship history"
+- [ ] Every claim in "Hot topics in their head" has source backing in "Sentiment trajectory", "Relationship history" or `_history/<slug>.md` (a citation of a moved entry names the file)
 - [ ] Assumptions marked `[ESTIMATE: <basis>]`
 - [ ] No flattery toward the stakeholder. A profile is a working model, not a tribute.
 - [ ] `last_touch` reflects most recent observed signal
