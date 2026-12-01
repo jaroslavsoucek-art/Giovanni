@@ -60,6 +60,9 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `rules-register-pointers` | every `docs/invariants.md#<id>` pointer in `CLAUDE.md` / `templates/CLAUDE.template.md` resolves to a Behavioral rules entry | medium | lint.py |
 | `inbox-health` | the inbox file is valid (required fields, dates, no closed items, unique keys) and holds ≤ `inbox.max_open` open items | medium / high | lint.py |
 | `pii-scan` | nothing learned from chat history carries an identifier; the history workspace is never tracked | critical / high | lint.py |
+| `decision-propagation` | a decision record with `supersedes:` / `amends:` has a `## Propagation` section with a published-pages line | high | lint.py |
+| `readme-surface` | the plugin README names every skill and agent; a project README names every run file and skill of its own | medium | lint.py |
+| `digest-items-ledger` | `memory/digest_items.yaml` is valid, and no digest drift ack is kept as a line in `digest_state.md` | high / medium | lint.py |
 
 ## Enforced by hook
 
@@ -89,6 +92,7 @@ Every hook is shell form — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<file>.sh"` — 
 | Id | Invariant | Cadence | Trigger |
 |---|---|---|---|
 | `audit-light` | L1 reconciled against reality (dates, statuses) | 14 d | hook warns |
+| `trajectory-cap` | a stakeholder profile keeps its 10 newest trajectory entries; older ones live verbatim in `stakeholders/_history/<slug>.md` | 14 d | light audit, second step |
 | `audit-full` | section-by-section L1 review, shard graduation, archival | 35 d | hook warns |
 | `shard-retirement` | resolved shards move to `topics/_resolved/` | 60 d | full audit |
 | `shadow-review` | shadow hypotheses audited for calibration | 90 d | hook warns |
@@ -112,6 +116,12 @@ These are real rules — stated in `CLAUDE.md` or `docs/governance.md`, binding 
 | `external-write-per-action` | the confirmation names the destination and the action | the gate can force a prompt, not judge the answer | partial: `block-external-writes.sh` |
 | `thread-supersession` | a cited thread message comes with the thread's last message and a supersedes verdict | needs to read meaning | partial: puller contract emits `→ tail:` on every thread bullet |
 | `asymmetric-test` | ranked output is checked for corrections that only ever raise urgency | judgement about direction of a correction | partial: digest renders `⚠ asymmetry: N↑ / 0↓` |
+| `target-not-state` | a claim about today's state carries a primary anchor, or is labelled as a target | needs to read meaning | `adversarial-reviewer` / `consistency-checker`, when they are run |
+| `source-tail-first` | the tail of every source of an ask is read before a verdict or a draft | no hook sees what was not read | partial: the item ledger keeps each ask's `src`; the digest response sub-flow names the step |
+| `question-with-options` | uncertainty about what the principal means becomes a question with 2–4 named options | "am I unsure" cannot be measured | none possible |
+| `done-criteria` | non-trivial ad-hoc work starts with criteria and ends with a verdict per criterion | a conversation cannot be linted | none possible |
+| `decision-propagation` (completeness) | the Propagation list names *every* copy of the old state, and ticked lines were really patched | judgement | lint holds the section and the published line; the consistency check measures completeness afterwards |
+| `scheduled-run-seam` | a run on a clock ends at the write; verdicts and follow-up work happen in a new session | a headless run ends by construction, a desktop scheduled task does not | none here — the source guards it with a prompt-submit hook bound to one app's transcript format |
 
 ---
 
@@ -169,6 +179,32 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 - **Why:** in the source, two sessions shared one working tree. One of them committed the whole deliverables registry, which by then also held the other session's new entry, without that session's file. The committed registry pointed at a file that existed nowhere in history. The pre-push lint stopped the push and a second commit repaired it; without that gate a broken registry would have landed on the main branch. It recurs, because a shared file is where two sessions meet, and the registry changes in nearly every commit that ships a deliverable. A scheduled run plus an interactive session is already two sessions.
 - **Enforced by:** partly. The pre-commit lint gate runs on HEAD + staged, which is the tree the commit creates, so a registry entry whose file is not in the commit fails `deliverables-registry` before the commit exists. (The source needed a separate blocking check for this, because its pre-commit only regenerated indexes and left linting to pre-push.) Own hunks in every other shared file are judgment; no hook can tell whose line it is.
 - **Not covered, on purpose:** the autonomy layer's automatic backup (`hooks/lib/autonomy.py`) commits every changed file under `autonomy.auto_commit_paths`, whichever session changed it. That is what a backup of working state is for. It is also one more reason canon lives under `confirm_paths`: a path where a half-finished edit from another session must not be committed does not belong in the automatic list.
+
+### `question-with-options`
+
+- **Rule:** when it is unclear what the principal means, ask, and offer 2–4 concrete readings with a recommendation. Does not apply to routine judgment calls: make those and state the assumption. A blocking question (nothing is delivered until it is answered) is reserved for cases where proceeding under any assumption would be unsafe or would throw the work away.
+- **Why:** "no context → ask, don't guess" was already a rule. What it lacked is the options. An open question ("what do you mean?") hands the work back to the principal and costs a round. A question with named options and a recommendation is answered in one word. The boundary matters as much as the rule: without it, asking becomes an alibi for not deciding. Ask where different readings lead to materially different work, not where an obvious default exists.
+- **Scope:** conversation. The format of digest asks does not change: there, one proposed answer per ask, not a matrix. The source's principal decided that explicitly, against a variant that would have turned every ask into two or three options (a longer digest, fewer take-it-or-leave-it answers).
+- **Enforced by:** nothing. The trigger is "I am unsure", and a fixture could only test the form.
+
+### `done-criteria`
+
+- **Rule:** non-trivial ad-hoc work outside the route table (a tooling change, a deliverable with no template, an analysis written to a file) starts with 2–5 criteria for done, written in chat, each checkable by something observable: a file at a path, lint and fixtures green, `file:line`, a command's output. Then the work starts; no waiting for an OK, the principal may correct the criteria. It ends with a verdict per criterion (`met` / `not met` / `not verified`) with the evidence. A criterion that turns out wrong mid-way is named and a change proposed. **The bar is never lowered quietly so that the work passes.** No checklist file: criteria and verdict live in chat, and in the commit message when they carry a decision.
+- **Why:** runs in the route table have a stop point and a check written into their procedure. Ad-hoc work had neither. It ended when it felt finished, and review arrived only after the output existed, measuring it against the repo and not against what was asked. The source added this after comparing its own apparatus with a published harness prompt: of that prompt's seven layers it already covered six more strictly, and the one gap was completion criteria stated before the start.
+- **Does not apply to:** runs from the route table, answers in chat, trivial edits (one file, obvious target). If different readings of the request lead to materially different criteria, that is uncertainty: `question-with-options`, not criteria written blind.
+- **Enforced by:** nothing.
+
+### `target-not-state`
+
+- **Rule:** a decision record, a proposal, a topic shard, a digest line and a field in an API describe a target or a navigation state. None of them is today's reality. A claim about the current state (how the code behaves, who sends what, what an event is called, where a ticket stands) carries a primary anchor: code at `path:line` on the main branch, the live tail of the thread read through its parent message, or the live tracker record. Without one it is labelled as what it is: `[target: decision <date>]` or `[DERIVED: <path>]`.
+- **Why:** an amendment to the read doctrine, added in the source after four one-off corrections with the same cause in two days. A data source was inferred from the name of a data-transfer object. A sender identity was taken from a decision record that said who *should* send. An event name was quoted from a taxonomy proposal that was never built. A ticket's state was read from a shard, and from a thread opened through a reply instead of its parent, which hid the later messages. Each time the repo was read as evidence of the world. The repo is navigation: it says where to look.
+- **Enforced by:** nothing new. Same root as `read-doctrine`; the reviewers flag it when they are run.
+
+### `source-tail-first`
+
+- **Rule:** before proposing a verdict on an open item, and before drafting anything on an ask, read the tail of **every** source of that item from the day it was raised: the thread including replies, the tracker task's comments and attachments, the published page's version. If it has already been sent or answered, the item gets `sent` / closed with the anchor, and no draft is written. "Not sent" and "no reply" are written only with the thread's tail (author and time).
+- **Why:** three separate incidents in the source in two weeks. The first pass through a queue of outbound drafts found four that had been sent long before; neither the registry nor L1 knew. A debt to a sponsor was stamped "verified, not sent" after reading a channel listing, which does not return thread replies; the update had gone out as a thread reply six weeks earlier. And a reply was drafted to a question the principal had answered the day before in the tracker, where the digest does not see their actions reliably. The common cause: the system knows its own drafts and not what the principal did outside the chat channel.
+- **Enforced by:** partly. The item ledger keeps each ask's `src`, and the digest's response sub-flow names the step. Whether the sources were read, no hook can see.
 
 ## Retired
 
