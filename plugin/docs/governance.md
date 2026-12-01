@@ -141,12 +141,13 @@ Prose in this document is a rule the agent reads and can talk itself past — "t
 | Layer | File | Reaches |
 |---|---|---|
 | Permission globs | `.claude/settings.json` → `permissions.ask` / `permissions.deny` | Every MCP tool call, matched on verb (`mcp__*__create*`, `mcp__*__send*`, …) |
-| PreToolUse hook | `hooks/stop-ephemeral-commit-guard.sh` | Session stop, **only** in an ephemeral environment (`$CLAUDE_CODE_REMOTE`, or `GIOVANNI_EPHEMERAL=1`) | Warns on a dirty tree or unpushed commits. No-op on a persistent machine. |
-| `hooks/block-external-writes.sh` | Every `mcp__*` call: denies writes on demoted channels, asks on all other external writes, passes reads |
+| PreToolUse hook | `hooks/block-external-writes.sh` | Every `mcp__*` call: denies writes on demoted channels, asks on all other external writes, passes reads |
 
 Glob on **verb, not vendor**. A vendor-keyed list ages badly: a connector added on Tuesday is ungated until someone remembers to list it. Verb globs catch it the day it appears.
 
 Both layers are deliberately redundant. A single layer fails in the ordinary way — someone edits settings to silence a prompt, or the hook's verb list misses a spelling — and a gate that fails silently is worse than no gate, because the discipline it replaced is already gone.
+
+**The hook decides on the tool's name, so it is a heuristic, and it needs a test.** It carries three lists (`hooks/lib/write_gate.py`): verbs that match as a token or as a prefix (the prefix form is what catches `createIssue`), verbs that match only as a whole token (`share` as a prefix would ask on every read of a file store whose tool names start with the same letters), and a few exact names no verb can catch without also catching reads (a generic "execute any write" tool, a document tool called just `batch`). The source implementation ran this gate for five months with no test, and its first audit found 20 of the 68 write tools of the connectors attached that day going through with no decision — forwarding mail, answering an invite, trashing a thread, renaming a file. Nothing had failed; the connectors had simply grown tools whose verbs were not on the list, and the permission globs only knew the old names, so the hook was the only layer. `scripts/test-external-write-gate.py` is the table of real tool names and the decision each must get; it runs with the lint fixtures (pre-push + CI). **A new connector means new rows in that table**, and a write tool that lands in `pass` is a hole to fix in the lists, not in the expectation.
 
 What neither layer reaches: **UI automation**. A browser-driving tool typing into a web composer is not an `mcp__*` write call and passes both layers untouched. If your fork uses browser fallback for a channel, the read-only rule for that channel has to be stated in the workflow that drives the browser, because nothing enforces it mechanically. See `docs/governance.md` § Browser-fallback guard below.
 
@@ -275,6 +276,7 @@ resolved_shard_retirement_days: 90
 | `hooks/session-start-digest.sh` | At Claude Code session start | Soft reminders from `memory/digest_state.md`: digest overdue (default 12h, `GIOVANNI_DIGEST_THRESHOLD_HOURS`), expired drift acks, shadow-review cadence overdue. Never blocks; silent on missing/malformed state. |
 | `hooks/check-decision-records.sh` | Pre-tool-use of `git commit` (matcher `Bash`, self-filters to commit invocations) | Blocks commit if any staged `memory/decisions/*.md` has empty `trigger_conditions`. Override: `GIOVANNI_SKIP_DECISION_CHECK=1`. |
 | `hooks/block-external-writes.sh` | Pre-tool-use of any `mcp__*` tool | Enforces the external write gate in code: write-shaped calls on a demoted channel are **denied**, every other external write is **asked**, reads pass. Demoted channels come from `readonly_channels` in `docs/governance.config.yaml` (or `GIOVANNI_READONLY_CHANNELS`). |
+| `hooks/stop-ephemeral-commit-guard.sh` | Session stop, **only** in an ephemeral environment (`$CLAUDE_CODE_REMOTE`, or `GIOVANNI_EPHEMERAL=1`) | Warns on a dirty tree or unpushed commits. No-op on a persistent machine. |
 | `hooks/check-unmerged-claude-branches.sh` | Session start / stop | Warns if `claude/*` branches exist that aren't merged to `main`. Threshold configurable via `GIOVANNI_BRANCH_WARN_THRESHOLD` (default 1). |
 
 **Trigger configuration** ships with the plugin: `hooks/hooks.json` maps SessionStart / PreToolUse / PostToolUse / Stop to the scripts in `hooks/`, every command anchored on `${CLAUDE_PLUGIN_ROOT}`, and every script reads the project from `$CLAUDE_PROJECT_DIR` rather than from its own location. (Giovanni once shipped hooks with no trigger map at all — executable, committed, never run — and a write gate that was prose only; the map is what makes the gate real.) What a plugin **cannot** carry is permissions, so the other half of the gate — `permissions.ask` / `permissions.deny` and `autoMemoryEnabled: false` — lives in the project's `.claude/settings.json`, written by `/giovanni:init` from `templates/settings.template.json`. Do not add a `hooks` block there: the plugin's hooks would run twice. To switch the hooks off, disable the plugin (`claude plugin disable giovanni@giovanni`); to switch one hook off, a fork edits `hooks/hooks.json` in its own `plugin/` copy.
@@ -321,7 +323,7 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `decision-trigger-conditions` | critical | Decision records have non-empty trigger conditions |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
 | `digest-state-size` | medium | `digest_state.md` under its byte cap — state file, not a journal |
-| `digest-state-freshness` | low / medium | Digest state `last_run_timestamp` is recent (operational tempo signal) |
+| `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
 | `hooks-portable-date` | high | Hooks use no single-platform commands (`date -j`, GNU `timeout`, `stat -f`, `readlink -f`) |
 | `domain-leak` | high | Configurable denylist matches caught (fork-time activity) |
 | `l1-size` | high / critical | L1 line count vs warn/critical thresholds |
@@ -380,7 +382,7 @@ Staleness checks and the regen scripts depend on full git history (last-commit d
 
 `scripts/install-hooks.sh` installs `.git/hooks/pre-commit` from `scripts/git-hooks/pre-commit`. It builds a throwaway worktree at HEAD with the staged diff applied, regenerates INDEX / MAP / REGISTRY there (staging only real changes, not a new timestamp), and runs `scripts/lint.sh` on that tree. Override the lint gate: `GIOVANNI_SKIP_LINT=1 git commit ...`. The reasons for each design choice, with the incidents behind them, are in the hook's header.
 
-**Exit codes are a contract.** `lint.sh` exits 0 (clean), 1 (findings) or 2 (internal error). An unknown `--check` id and a `lint.py` that crashes outside any rule are both exit 2. Before this was enforced, both printed "Lint clean." and exited 0: a typo'd check id checked nothing, and a crash in config loading let the pre-push gate and CI pass a commit nobody had linted.
+**Exit codes are a contract.** `lint.sh` exits 0 (clean), 1 (findings) or 2 (internal error). A finding of any severity, `low` included, is exit 1 and stops the pre-commit and pre-push gates; severity ranks findings, it does not exempt them. The one thing that reports without gating is a **note** (`[NOTE]`): for signals about time and tempo rather than about the tree — no digest has run yet, the last one was three days ago. A gate must give the same answer for the same tree, and a rule that was meant as "low, should not block" blocked every commit on a fresh fork until its first digest, and every commit on a fork left alone for two days. An unknown `--check` id and a `lint.py` that crashes outside any rule are both exit 2. Before this was enforced, both printed "Lint clean." and exited 0: a typo'd check id checked nothing, and a crash in config loading let the pre-push gate and CI pass a commit nobody had linted.
 
 ---
 

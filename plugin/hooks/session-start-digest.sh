@@ -65,6 +65,13 @@ if [ -n "${TS}" ]; then
             AGE_HOURS=$((AGE / 3600))
             WARNINGS="${WARNINGS}🔄 Digest stale: last run ${AGE_HOURS}h ago (cutoff ${THRESHOLD_HOURS}h). Consider running \`/giovanni:digest\` — pulls sources, drift detection, briefs for ≤48h events, predictive lookback. Skip with one word if you're already mid-task.\n"
         fi
+    else
+        # Not a timestamp. On a fresh scaffold it is the template placeholder: no digest
+        # has run yet. The lint reports that as a note and does not gate on it, so this
+        # line is the prompt. It used to be silence here and a blocked commit there.
+        case "${TS}" in
+            *YYYY*) WARNINGS="${WARNINGS}🔄 No digest has run in this repo yet. \`/giovanni:digest\` bootstraps the state (sources, first drift pass). Skip with one word if you are still setting up.\n" ;;
+        esac
     fi
 fi
 

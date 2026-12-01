@@ -31,8 +31,8 @@
 #   bash scripts/lint.sh --list           # list check ids and exit
 #
 # Exit codes:
-#   0 — no findings
-#   1 — one or more findings
+#   0 — no findings (notes may have been printed: a [NOTE] line reports, it never gates)
+#   1 — one or more findings, of any severity from LOW up
 #   2 — internal error
 #
 # Configuration loaded from docs/governance.config.yaml if present (see
@@ -81,6 +81,7 @@ PLUGIN_ROOT="$(dirname "${SCRIPT_DIR}")"
 export GIOVANNI_REPO_ROOT="${REPO_ROOT}"
 
 TOTAL_FINDINGS=0
+TOTAL_NOTES=0
 PY_INTERNAL=0
 py_rc=0
 
@@ -106,10 +107,12 @@ emit_finding() {
         high)     sev=HIGH ;;
         medium)   sev=MEDIUM ;;
         low)      sev=LOW ;;
+        note)     sev=NOTE ;;
         *)        sev="${severity}" ;;
     esac
     printf '[%s] [%s] %s\n' "${sev}" "${check_id}" "${message}"
-    TOTAL_FINDINGS=$((TOTAL_FINDINGS + 1))
+    # A note reports and never gates (see NOTE in lint.py).
+    if [ "${sev}" = NOTE ]; then TOTAL_NOTES=$((TOTAL_NOTES + 1)); else TOTAL_FINDINGS=$((TOTAL_FINDINGS + 1)); fi
 }
 
 run_check() {
@@ -120,8 +123,10 @@ run_check() {
     fi
 }
 
-# Strip the "Generated:" timestamp + commit hash line so two regen runs at
-# different moments compare equal in normalized form.
+# Neutralise a "Generated:" timestamp + commit hash line. The generators no longer
+# write one; this stays for a committed INDEX / MAP produced by an older version, which
+# then compares as stale on its content only (the missing stamp line is a real diff and
+# the next regen fixes it).
 normalize_generated_doc() {
     sed -E \
         -e 's/^> Generated: .+$/> Generated: <NORM>/' \
@@ -290,6 +295,9 @@ if [ -f "${LINT_PY}" ]; then
             py_findings=$(echo "${py_out}" | grep -cE '^\[(CRITICAL|HIGH|MEDIUM|LOW)\]' 2>/dev/null || true)
             [ -z "${py_findings}" ] && py_findings=0
             TOTAL_FINDINGS=$((TOTAL_FINDINGS + py_findings))
+            py_notes=$(echo "${py_out}" | grep -cE '^\[NOTE\]' 2>/dev/null || true)
+            [ -z "${py_notes}" ] && py_notes=0
+            TOTAL_NOTES=$((TOTAL_NOTES + py_notes))
         fi
         # A crashed lint.py must not read as clean. This used to be `|| true`:
         # a traceback outside any rule (bad config, missing dependency) exited
@@ -314,5 +322,9 @@ fi
 if [ "${TOTAL_FINDINGS}" -gt 0 ]; then
     exit 1
 fi
-echo "Lint clean."
+if [ "${TOTAL_NOTES}" -gt 0 ]; then
+    echo "Lint clean. (${TOTAL_NOTES} note(s) above — reported, not blocking)"
+else
+    echo "Lint clean."
+fi
 exit 0

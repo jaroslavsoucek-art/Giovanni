@@ -33,7 +33,7 @@ Read once:
 - `memory/CLAUDE_MEMORY.md` (Layer 1 operational)
 - `knowledge/<constitution-file>.md` (canonical)
 - `CLAUDE.md` (project instructions / agent roster)
-- `memory/audits/consistency/_state.md` (read prior runs for trend awareness)
+- `memory/audits/consistency/_state.md` — **the aggregate block at the top and the last two `## Run` blocks only** (`grep -n '^## Run ' memory/audits/consistency/_state.md | tail -2` gives the line to start from). Never the whole file: it grows by a block per run, and in the source it reached 88 kB and was being read whole on every run for "trend awareness" that two blocks already give.
 - (If exists) `${CLAUDE_PLUGIN_ROOT}/docs/invariants.md` for explicit invariant definitions
 - (If exists) `memory/audits/consistency/decided-terms.yaml` — Check 6 registry + scan config
 
@@ -57,7 +57,14 @@ Scan `memory/CLAUDE_MEMORY.md` "Active blockers" / "Current state" sections. For
 
 `check-id: decisions-vs-constitution`
 
-For each file in `memory/decisions/*.md`:
+**Scope — a window, not the whole directory.** Take the `commit:` of the last `## Run` block in `_state.md` and check:
+
+1. decision records changed since then: `git diff --name-only <commit>..HEAD -- memory/decisions/`
+2. decision records cited from constitution sections that changed since then: `git diff <commit>..HEAD -- knowledge/<constitution-file>.md`, then the `memory/decisions/…` paths in the changed hunks
+
+No previous run, or the commit cannot be found (rebased, shallow clone) → all files, and say so in the report header. A decision that did not change, measured against a constitution section that did not change, was already checked by an earlier run; re-reading it costs tokens and returns the same answer. In the source this check walked 138 records (about 1 MB) every week, most of them untouched for months.
+
+For each file in scope:
 
 - Read `## Context`, `## Chosen move`, `## Reasoning` sections
 - Cross-reference claims against relevant constitution sections (look for entity / topic overlap)
@@ -231,6 +238,7 @@ Append to `memory/audits/consistency/_state.md`:
 - truncated: <M | 0>
 - review_status: pending
 - accepted: -  # filled by principal in /giovanni:consistency-review
+- accepted_modified: -
 - rejected: -
 - deferred: -
 - false_positives: -

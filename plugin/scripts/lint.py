@@ -53,11 +53,21 @@ class Finding:
 
 FINDINGS_COUNT = 0
 
+# A note is printed and never counted: it does not change the exit code, so it cannot
+# block a commit, a push or CI. It exists for signals about TIME and TEMPO rather than
+# about the tree being committed ("no digest has run yet", "the last digest was 3 days
+# ago"). A gate has to give the same answer for the same tree; a finding that appears
+# because days passed fails that, and one that is true of every fresh scaffold blocks the
+# first commit a new fork ever makes. Both happened here: `digest-state-freshness` was
+# written as "low, should not block CI", and every finding blocked, whatever its severity.
+NOTE = "note"
+
 
 def emit(f: Finding) -> None:
     global FINDINGS_COUNT
     print(f"[{f.severity.upper()}] [{f.check_id}] {f.message}")
-    FINDINGS_COUNT += 1
+    if f.severity != NOTE:
+        FINDINGS_COUNT += 1
 
 
 # ---------------------------------------------------------------------------
