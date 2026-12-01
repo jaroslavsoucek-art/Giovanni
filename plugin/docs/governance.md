@@ -43,6 +43,7 @@ When a user (or you) says "remember X", **classify before appending**. If it's n
 Concretely, on encountering "remember X":
 
 1. **Is it a decision?** → New file in `memory/decisions/`, then optional L1 pointer.
+   - **Does it reverse or amend an earlier decision?** → fill `supersedes:` / `amends:`, then grep the *old wording* across `knowledge/` and `deliverables/` and list every hit in the record's `## Propagation` section, with the published-pages line always present (the pages, or "Published pages: none"). A term the reversal makes wrong goes into the decided-terms registry in the same commit (→ `docs/invariants.md#decision-propagation`).
 2. **Is it a fact about how the domain works?** → Constitution patch proposal, not memory.
 3. **Is it a fact about a person?** → `memory/stakeholders/<slug>.md`.
 4. **Is it transient (resolves in <30 days)?** → L1, but only if it's a current blocker. Otherwise it goes nowhere — just remember it for the session.
@@ -80,6 +81,10 @@ Two cadences. Both tracked in `memory/audit_state.md` (flat, see "State file pla
 This started life as "strip strikethroughs and check size", and the change is worth explaining because it is the kind of thing every fork will get wrong the same way. Over four consecutive light audits in the implementation this framework came from, the strikethrough check fired **zero** times and stale dates were a finding **every** time. Size, meanwhile, is already a hook warning at session start — auditing it on a cadence is checking something a machine checked for you this morning.
 
 So the rule is: **a cadence audit should look for what no hook can see.** Whether a date in L1 still matches the tracker is exactly that. Whether the file is over 300 lines is exactly not.
+
+**A source in a chat platform is the thread, not the channel.** A channel listing does not return replies in threads on most platforms. "No reply" and "the debt stands" may be written only after reading the thread itself (or a search that returns replies), with the thread's tail: author and time. In the source implementation an update to a sponsor went out as a reply in a thread and then sat in L1 as an open debt for six weeks; one audit even stamped it "verified" after reading the channel's top level.
+
+**Second step: cap the stakeholder trajectories.** For every profile, count the entries in `## Sentiment trajectory`; move entries 11+ verbatim to `memory/stakeholders/_history/<slug>.md` and leave one pointer in Relationship history (`docs/stakeholder-profiles.md` § The cap). The digest and the profile refresh only append, so this is the one place the cap is applied. Add `T profiles cut / E entries → _history` to the audit note.
 
 ### Full audit — every 35 days
 
@@ -342,6 +347,9 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `topic-shard-frontmatter` | medium | Topic shards have required frontmatter fields |
 | `silence-counter-verified` | high / medium | A "N days of silence" claim in L1 / an active shard carries `[verified YYYY-MM-DD]` ≤ `silence_stamp_max_days`, or is a past fact with no counter |
 | `rules-register-pointers` | medium | Every `docs/invariants.md#<id>` pointer in `CLAUDE.md` resolves to a Behavioral rules entry |
+| `decision-propagation` | high | A decision record with `supersedes:` / `amends:` has `## Propagation` with a published-pages line (`decision_propagation_from` exempts older records) |
+| `readme-surface` | medium | The plugin README names every skill and agent; a project README (when there is one) names every run file and skill of its own — by name, on a token boundary |
+| `digest-items-ledger` | high / medium | `memory/digest_items.yaml` loads and passes the writer's own schema; no digest drift ack is kept as a line in `digest_state.md` (no-op until the ledger exists) |
 
 The live list is always `bash scripts/lint.sh --list`; per-rule details in `scripts/lint_rules/README.md`.
 

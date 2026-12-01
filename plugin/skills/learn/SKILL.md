@@ -46,7 +46,7 @@ over `${CLAUDE_PLUGIN_ROOT}/scripts/mine-workflows.py`; mechanism in
    disable-model-invocation: true
    ```
    Steps that write outside the repo keep their gates; a skill never grants itself permissions.
-5. Add a row for it to the route table in `CLAUDE.md` (trigger · file · writes · stops at · autonomy).
+5. Add a row for it to the route table in `CLAUDE.md` (trigger · file · writes · stops at · autonomy). If the project has a `README.md`, name the skill there too, in the same change (lint: `readme-surface`).
 6. Show the draft. `.claude/` is normally a confirm path, so the write itself asks; that ask is the principal's yes.
 7. Set `status: accepted` in the candidate file; `inbox.py resolve mining:<slug>`.
 

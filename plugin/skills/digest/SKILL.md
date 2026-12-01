@@ -1,6 +1,6 @@
 ---
 description: Run the daily digest — parallel source pull, synthesis, drift detection, brief generation, shadow lookback, render to chat.
-allowed-tools: Agent, Read, Write(./memory/**), Edit(./memory/**), Glob, Grep, Bash(git log *), Bash(git diff *), Bash(git status *), Bash(git add *), Bash(git commit *)
+allowed-tools: Agent, Read, Write(./memory/**), Edit(./memory/**), Glob, Grep, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py *), Bash(git log *), Bash(git diff *), Bash(git status *), Bash(git add *), Bash(git commit *)
 disable-model-invocation: true
 argument-hint: "[--force] [--source <name>]"
 ---
@@ -49,12 +49,12 @@ If any pre-flight fails, the orchestrator does NOT proceed and does NOT update s
 ## Execution flow
 
 1. **Run pre-flight.** STOP on any failure.
-2. **Step 0-3 of `${CLAUDE_PLUGIN_ROOT}/skills/digest/procedure.md`** inline — read state, determine sources, calculate window.
+2. **Step 0-3 of `${CLAUDE_PLUGIN_ROOT}/skills/digest/procedure.md`** inline — read state, read the item ledger (`digest-items.py open`), determine sources, calculate window.
 3. **Step 4 parallel fan-out.** Single message, N `Agent` calls to `giovanni:source-puller` agents (one per configured source). Each gets the source-specific identifier, `window_start`, `window_end`, and any `extra_context` (e.g. `last_run_sha` for version-control). If `--source <name>` was passed, fan-out reduces to a single agent for that source.
 4. **Steps 5-10** inline — synthesis, triage, brief auto-gen, shadow lookback, profile refresh signals, drift detection — per workflow doc.
-5. **Step 12 render** to chat. Then **Step 11 shadow generation** (runs AFTER render — invisibility is binding, see `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md`).
+5. **Step 12 render** to chat, then **record what was rendered** (`digest-items.py emit`, one `--item` per drift and ask). Then **Step 11 shadow generation** (runs AFTER render — invisibility is binding, see `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md`).
 6. **State update** — write `memory/digest_state.md` with `last_run_timestamp = window_end` (from Step 3, never the time of writing), `last_run_sha`, shadow stats. **Do NOT auto-commit.**
-7. **Hand off** to drift response sub-flow per workflow doc (principal reacts with `confirm` / `ignore Nd` / `patch ...`).
+7. **Hand off** to the response sub-flow per workflow doc: the principal's answer is recorded first (`digest-items.py verdict`, message verbatim), then acted on (`confirm` / `ignore Nd` / `patch ...` / `discuss`, or an answer to an ask). In an unattended run there is no hand-off: the run ends at the write (procedure § Unattended run).
 
 ## Debug mode (`--source <name>`)
 
@@ -69,7 +69,7 @@ When `--source <name>` is set:
 ## Output behavior
 
 - **Render target:** chat (ephemeral). The digest body itself is not committed — committing daily digests pollutes git history without value. See `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Anti-patterns.
-- **Persistent artifacts:** `memory/digest_state.md` (overwritten), `memory/briefs/<file>.md` (one per eligible event, idempotent refresh), `memory/shadow/pending/<file>.yaml` (any new hypotheses), `memory/shadow/resolved/<YYYY-MM>/` (lookback movements), `memory/shadow/expired/<YYYY-MM>/` (expired horizon movements). All written **unstaged**.
+- **Persistent artifacts:** `memory/digest_state.md` (overwritten), `memory/digest_items.yaml` (the item ledger, written only by `scripts/digest-items.py`), `memory/briefs/<file>.md` (one per eligible event, idempotent refresh), `memory/shadow/pending/<file>.yaml` (any new hypotheses), `memory/shadow/resolved/<YYYY-MM>/` (lookback movements), `memory/shadow/expired/<YYYY-MM>/` (expired horizon movements). All written **unstaged**.
 - **No auto-commit.** Principal reviews + commits in batch.
 
 ## Error handling
@@ -104,4 +104,6 @@ Default cadence is implicit "approximately daily" — the workflow's design is a
 - **Auto-committing the state file update** — the principal commits in batch. Auto-commit pollutes git log.
 - **Surfacing shadow hypotheses in render** — they are invisible at generation time per `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md` § Shadow invisibility. Lint catches this.
 - **Sequential source pull** in main thread context — pollutes main with raw tool output. Always fan-out, even for one source.
+- **Editing `memory/digest_items.yaml` by hand, or keeping a drift's state anywhere else** — the ledger has one writer so that "rendered" and "seen" cannot be confused again. A drift ack written as a line in `digest_state.md` is a second source of truth (lint: `digest-items-ledger`).
+- **Drafting on an ask before reading the tail of its sources** — the thread with its replies, the tracker comments. The answer may already be there (procedure § Response sub-flow).
 - **Adding "recommended action" to drift flags** — the principal chooses `confirm | ignore | patch`. The orchestrator surfaces the choice, does not pre-select.
