@@ -163,6 +163,13 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 - **Why:** an apparatus can lint, commit and push into a branch for days while the main branch stays frozen, and every workflow will report success.
 - **Enforced by:** hook `check-unmerged-claude-branches.sh` (warns).
 
+### `stage-own-changes`
+
+- **Rule:** a commit stages only what this session changed: files by name, never `git add -A` or `.`. In a file another session also edited, only this session's hunks go into the index, and the working copy is left alone. Read `git diff --cached` before committing and check it carries nobody else's entries.
+- **Why:** in the source, two sessions shared one working tree. One of them committed the whole deliverables registry, which by then also held the other session's new entry, without that session's file. The committed registry pointed at a file that existed nowhere in history. The pre-push lint stopped the push and a second commit repaired it; without that gate a broken registry would have landed on the main branch. It recurs, because a shared file is where two sessions meet, and the registry changes in nearly every commit that ships a deliverable. A scheduled run plus an interactive session is already two sessions.
+- **Enforced by:** partly. The pre-commit lint gate runs on HEAD + staged, which is the tree the commit creates, so a registry entry whose file is not in the commit fails `deliverables-registry` before the commit exists. (The source needed a separate blocking check for this, because its pre-commit only regenerated indexes and left linting to pre-push.) Own hunks in every other shared file are judgment; no hook can tell whose line it is.
+- **Not covered, on purpose:** the autonomy layer's automatic backup (`hooks/lib/autonomy.py`) commits every changed file under `autonomy.auto_commit_paths`, whichever session changed it. That is what a backup of working state is for. It is also one more reason canon lives under `confirm_paths`: a path where a half-finished edit from another session must not be committed does not belong in the automatic list.
+
 ## Retired
 
 | Id | Retired | Reason |
