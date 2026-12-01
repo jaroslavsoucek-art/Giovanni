@@ -37,7 +37,15 @@ cd "$REPO_ROOT"
 
 OUT="memory/audits/claude-baseline.md"
 DRY=0
-[ "${1:-}" = "--dry" ] && DRY=1
+# Anything but --dry used to WRITE. In the source a subagent ran this with --help to learn
+# the usage and overwrote the committed baseline, which is the reference a memory audit
+# diffs the apparatus against. An unknown argument is an error, not a default.
+case "${1:-}" in
+    "")     ;;
+    --dry)  DRY=1 ;;
+    *)      echo "build-claude-baseline.sh: unknown argument '${1}' (usage: [--dry])" >&2; exit 2 ;;
+esac
+[ $# -le 1 ] || { echo "build-claude-baseline.sh: too many arguments (usage: [--dry])" >&2; exit 2; }
 
 # `|| true` inside the substitution, not outside: pipefail turns a missing directory
 # (find exits 1) into a dead script, and a fork without .claude/skills is normal.

@@ -65,6 +65,8 @@ Pull from every available source:
 
 **Volume cap:** 200 items per source. If exceeded, sort by recency and take latest 200.
 
+**Call cap:** at most 40 tool calls for the whole run and 5 result pages per source. At the cap, stop pulling, write the profile from what you have, and name in the return summary which sources were cut short; Step 5 then sets `profile_depth` from the touches actually read, not from the ones that exist. An item cap alone does not bound the run: paging through a busy channel to *find* 200 relevant items can take far more calls than reading them. This agent runs on the largest model with write access, and an agent that keeps overrunning is fixed by a cap in its own definition, not by the main thread taking over its sources (→ `docs/invariants.md#agent-lane-discipline`).
+
 ### Step 4 — Pattern extraction
 
 For each signal stream, extract:

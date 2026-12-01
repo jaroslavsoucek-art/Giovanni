@@ -48,6 +48,7 @@ The monthly layer runs on the first sweep of each calendar month; the memo says 
 
 - Surface depth = top 3-5 material shifts max
 - Sources: 15-25 fetches total (constrained budget), weighted toward the layers in scope this run
+- **Carry-over goes first.** Read the previous memo's `Not scanned` line and spend the first fetches there, before anything else. A fixed budget with a fixed order starves whatever comes last: in the source the radar hit its fetch cap seven runs in a row and one regulatory area went unscanned three times running, with every memo honestly saying so and nothing acting on it. Do not raise the cap; change who goes first.
 
 **Focused mode:**
 - Filter target set by `focus` / `market` / `competitor` args
@@ -165,6 +166,8 @@ drift_candidates_count: <N>
 - Layers in scope this run (weekly / monthly): <list>
 - Layers/markets fully covered: <list>
 - Layers/markets partially covered (note why): <list>
+- Not scanned (in scope, budget ran out): <list — the next run starts here>
+- Skipped twice in a row: <list — this goes into the hand-off to the principal as its own line, not only here>
 
 ## Negative results (if applicable)
 

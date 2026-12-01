@@ -33,7 +33,7 @@ Proposed diff:
 Verdict? (accept | reject | defer | false-positive)
 ```
 
-Wait for the principal's verdict. Optional: the principal answers "accept-with-modification" — they paste the modified diff.
+Wait for the principal's verdict. Optional: the principal answers "accept-with-modification" — they paste the modified diff. Count it in `accepted` **and** in `accepted_modified`: the finding was right, the proposed diff was not.
 
 **Verdict meanings:**
 
@@ -67,10 +67,11 @@ In `memory/audits/consistency/_state.md`, find the run entry for this date and f
 - truncated: <preserve>
 - review_status: complete
 - accepted: <count>
+- accepted_modified: <count of accepted findings whose diff the principal rewrote; subset of accepted>
 - rejected: <count>
 - deferred: <count>
 - false_positives: <count>
-- precision_this_run: <accepted / (accepted + rejected + false_positives), 2 decimals; "N/A" if denominator is 0 — i.e. only deferred or no actionable findings>
+- precision_this_run: <(accepted − accepted_modified) / (accepted + rejected + false_positives), 2 decimals; "N/A" if denominator is 0 — i.e. only deferred or no actionable findings>
 - reviewed_at: <YYYY-MM-DD>T<HH:MM>Z
 ```
 
@@ -78,8 +79,10 @@ Also update the aggregate metrics at the top of the state file:
 
 - `runs_reviewed`: +1
 - `findings_lifetime_total`: += findings_total
-- `accepted_lifetime` / `rejected_lifetime` / `deferred_lifetime` / `false_positives_lifetime`: += respective counts
-- `precision_rolling`: recompute over lifetime totals (accepted / (accepted + rejected + false_positives))
+- `accepted_lifetime` / `accepted_modified_lifetime` / `rejected_lifetime` / `deferred_lifetime` / `false_positives_lifetime`: += respective counts
+- `precision_rolling`: recompute over lifetime totals ((accepted − accepted_modified) / (accepted + rejected + false_positives))
+
+**Why a rewritten diff is not a clean hit.** Precision is the number the promotion gate reads, and it is meant to say "how often can this agent's diff be applied as written". In the source one run scored 1.00 while seven of its eight diffs were stale and had to be rewritten by hand: every finding was real, so every one was "accepted". A state file written before this field existed has no `accepted_modified_lifetime`; seed it at 0 and **do not recompute history** — the old runs did not record which acceptances were rewritten, so any back-fill would be invented.
 
 If the aggregate block doesn't exist yet (first review), seed it with the fields above plus the promotion-gate defaults: `promotion_gate_precision_min: 0.70`, `promotion_gate_min_reviewed_runs: 3`.
 
