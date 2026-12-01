@@ -99,7 +99,27 @@ def parse(stdout):
     out = stdout.strip()
     if not out:
         return "pass"
-    return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
+    try:
+        return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
+    except (ValueError, KeyError, TypeError):
+        # Output that is not a decision is a failed case with its text shown, not a traceback.
+        return "<not a decision: " + " ".join(out.split())[:120] + ">"
+
+
+def find_bash():
+    """The bash that runs the hooks, or None.
+
+    On Windows a bare "bash" handed to CreateProcess resolves in the system directory
+    before PATH, and that one is the WSL launcher: with no distribution installed it
+    prints an error and exits, and it is not the shell the hooks run in anyway (Git
+    Bash). So resolve through PATH, and refuse the launcher if PATH leads there too.
+    """
+    path = shutil.which("bash")
+    if not path:
+        return None
+    if os.name == "nt" and "system32" in path.lower():
+        return None
+    return path
 
 
 def decide(full_name, demoted=""):
@@ -111,13 +131,13 @@ def decide(full_name, demoted=""):
     return parse(run.stdout)
 
 
-def decide_via_wrapper(full_name, demoted=""):
+def decide_via_wrapper(bash, full_name, demoted=""):
     """The way Claude Code runs it: the shell wrapper, anchored on CLAUDE_PLUGIN_ROOT."""
     env = dict(os.environ, GIOVANNI_READONLY_CHANNELS=demoted, CLAUDE_PLUGIN_ROOT=PLUGIN.as_posix(),
                CLAUDE_PROJECT_DIR=PLUGIN.as_posix(), GIOVANNI_PYTHON=Path(sys.executable).as_posix())
     env.pop("GIOVANNI_PY", None)
     payload = json.dumps({"tool_name": full_name, "tool_input": {}})
-    run = subprocess.run(["bash", WRAPPER.as_posix()], input=payload, capture_output=True,
+    run = subprocess.run([bash, WRAPPER.as_posix()], input=payload, capture_output=True,
                          text=True, timeout=30, env=env)
     return parse(run.stdout)
 
@@ -147,11 +167,14 @@ def main():
 
     # Through the wrapper: a gate that is correct in Python and open in shell is still open.
     wrapper_cases = 0
-    if shutil.which("bash") and WRAPPER.is_file():
+    bash = find_bash()
+    if not bash:
+        print("  note: no usable bash on PATH — the three wrapper cases were skipped")
+    if bash and WRAPPER.is_file():
         for name, demoted, want in (("mcp__x__outlook_forward_mail", "", "ask"),
                                     ("mcp__x__sharepoint_search", "", "pass"),
                                     ("mcp__x__slack_send_message", DEMOTED, "deny")):
-            g = decide_via_wrapper(name, demoted)
+            g = decide_via_wrapper(bash, name, demoted)
             wrapper_cases += 1
             if g != want:
                 bad.append((name + " (via wrapper)", demoted, want, g))
