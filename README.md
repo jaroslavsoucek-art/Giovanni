@@ -30,6 +30,10 @@ resists drift, stakeholders modeled as trajectories, a daily digest that
 catches where reality left the canon behind, and governance that keeps an AI
 honest instead of agreeable.
 
+One idea runs through all of it: the assistant should never be more certain
+than its sources. The next section spells that out, and it is the one to read
+if you read only one.
+
 It ships as **one Claude Code plugin** (`plugin/`) — skills, agents, hooks,
 lint, generators, templates — and it operates on **state that lives in your
 repo**: `memory/`, `knowledge/`, `deliverables/`, your governance config,
@@ -39,6 +43,112 @@ in git, forever. Nothing here is tied to a company or a domain; the synthetic
 looks like. Distilled from a real domain-specific implementation, then
 sanitized clean-room. It's a framework you make real by filling it — not an
 out-of-the-box product.
+
+## The core — never more certain than its sources
+
+An assistant with memory has one failure that matters more than the rest: it
+tells you, fluently, something that used to be true, was only ever planned, or
+was never said. Giovanni is arranged so that this is hard to do and visible
+when it happens. If there is a moat here, it is not a feature. It is that
+arrangement: a memory structure where every file knows how much it may claim,
+rules that make every claim show where it came from, and a check at every
+point where a falsehood could get in.
+
+### 1. Memory is tiered by authority, not by topic
+
+A single notes file cannot tell what is *true* from what is merely *tracked*.
+Giovanni splits state by how much each file is allowed to claim. When two
+files disagree, the higher row wins.
+
+| Tier | Where | What it may claim | What keeps it honest |
+|---|---|---|---|
+| **Canon** | `knowledge/`, the constitution | What is decided. The single source of truth. | Every header carries an anchor; a retired position keeps a `SUPERSEDED →` pointer instead of vanishing; an edit triggers the supersede + changelog check. |
+| **Decisions** | `memory/decisions/` | Why canon says what it says. | A record without `trigger_conditions` cannot be committed. A decision that reverses an earlier one must list every place the old state still lives, published pages included. |
+| **Working memory** | `memory/CLAUDE_MEMORY.md` (L1), `memory/topics/` (L2) | What is being tracked right now. Expected to be stale within days. | L1 warns at 300 lines and fails at 400; strikethrough as a soft delete is capped; a resolved topic is retired, not left to rot. |
+| **Deep storage** | `memory/archive/`, `briefs/`, `stakeholders/`, `audits/` (L3) | What happened. | Stakeholder trajectories are append-only; an archived item carries why it was archived and where the live record is. |
+| **Drafts** | `deliverables/` | Nothing. A draft may contradict everything above. | A lifecycle registry (opt-in) so a draft is never mistaken for something sent. |
+| **Indexes** | `memory/MAP.md`, `knowledge/INDEX.md` | Navigation only. | Generated, never edited by hand; lint compares them with a fresh regeneration on every commit. |
+
+Two rules hold the structure up:
+
+- **Classify before you append.** The default destination for a new fact is
+  *not* memory. A decision goes to a decision record, a canonical fact becomes
+  a constitution patch, history goes to the archive, and only the current
+  state of work lands in L1.
+- **A conflict with canon is never left standing.** A note that contradicts
+  the constitution is either a passing observation or a proposed change to
+  canon. If it is a change, the constitution is patched first and memory then
+  points at it.
+
+Full model: [`plugin/skeleton/memory/README.md`](plugin/skeleton/memory/README.md),
+[`plugin/docs/governance.md`](plugin/docs/governance.md) § Authority hierarchy.
+
+### 2. Every claim shows where it came from
+
+The operating contract the plugin scaffolds into your `CLAUDE.md` treats files
+in the repo as **navigation, not evidence**. Evidence is outside the repo: a
+message permalink, a calendar event, a commit SHA, code at `file:line`, a
+dated statement from you.
+
+- **Fact, analogy or estimate, and labelled as such.** No ground to stand on
+  is said out loud as `[ESTIMATE: basis]` or `[TBD: who confirms]`. Numbers
+  and sources are never invented.
+- **Synthesis is not an input.** Today's digest reads the events since
+  yesterday's digest, never yesterday's prose. A summary of a summary is how a
+  guess becomes a fact in three steps.
+- **The anchor travels with the claim.** Copying a claim between files copies
+  its original source. The digest, the shard or the brief that carried it is
+  never cited as the source.
+- **A target is not a state.** A decision, a proposal or a note says where
+  things should be. A claim about today needs the code, the tail of the thread
+  or the live record, or it is labelled as a target.
+- **A thread has a tail.** Citing one message means naming the thread's last
+  message too and saying which of the two stands.
+- **A counter is not evidence.** "Nine days of silence" is stamped with the
+  date somebody re-read the thread, or it is written as a past fact with no
+  counter. Lint enforces this one.
+- **Your nod is not grounding.** Agreeing with the assistant's own summary
+  does not make the summary true. Only a confirmation that points at something
+  outside the conversation counts.
+
+Every one of these exists because its absence caused a specific, dated error
+in the implementation Giovanni was distilled from. The rule is one line in
+`CLAUDE.md`; what went wrong without it is in
+[`plugin/docs/invariants.md`](plugin/docs/invariants.md) § Behavioral rules.
+
+### 3. A check at every point where a falsehood could get in
+
+The first two rows run on their own. The rest are run by you or on a clock
+(`/giovanni:schedule`); a session-start hook says so when one is overdue.
+
+| When | What runs | What it catches |
+|---|---|---|
+| Every commit and every push | 32 lint checks in the git hooks, automatic | A stale index, a decision with no trigger conditions, a reversal with no propagation list, an overgrown L1, an unverified silence counter, a README that omits something runnable. |
+| Every edit | Claude Code hooks, automatic | Indexes regenerate; a constitution edit is checked for its supersede pointer; in the autonomy layer, canon cannot be edited without your yes. |
+| Every day | `/giovanni:digest` | Where your sources say something the canon does not. A drift counts as seen only when you answered the run that showed it. |
+| Every week | `/giovanni:consistency-check`, 8 semantic checks | Memory that contradicts the constitution, a decision that never reached canon, a superseded term back in live text, a published page that canon has left behind. |
+| Before a draft goes out | `/giovanni:review`, on your trigger | `SHIP / REWRITE / KILL` with a mandatory strongest counter-case. Agreement has to be earned. |
+| Before anything leaves the machine | External write gate, a hook | A confirmation per action that names the destination. A general "go ahead" is not one. |
+| Two gates | Promotion into the constitution, shipping a deliverable | Every fact in the diff has a primary source verified in this cycle. |
+
+### What is not enforced, on the record
+
+A system that claims to guard the truth should say where it does not.
+
+- **Fourteen binding rules are checked by no code**, because checking them
+  means reading meaning: was the tail of the thread read, is this sentence a
+  target or a state. They are listed with the reason and whatever partial
+  guard exists in [`plugin/docs/invariants.md`](plugin/docs/invariants.md)
+  § Declared but unenforced. An unenforced rule nobody lists is one bad
+  session away from being a former rule.
+- **Outside the two gates nothing is continuously re-verified.** That is
+  deliberate: working state is allowed to be approximate, as long as it is
+  labelled and cannot be promoted without a check.
+- **The consistency check starts advisory.** Its findings stay in shadow mode
+  for the first 28 days, until their precision has been scored.
+- **None of this knows whether the world agrees.** Giovanni cannot verify a
+  fact. It makes every claim carry its source and makes a contradiction inside
+  the repo hard to miss. With an empty constitution there is nothing to guard.
 
 ## Boss — the org layer on top
 
