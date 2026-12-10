@@ -1,6 +1,85 @@
 # Giovanni
 
-> Your own AI Chief of Staff — a **generic** Claude Code plugin anyone can install, fill, and run. (For teams, [**Boss**](#boss--the-org-layer-on-top) aggregates many Giovannis into one org view.)
+> **You don't prompt it. You raise it.** Your own AI Chief of Staff: a Claude Code plugin that takes the strongest model you can get and removes its permission to guess. Install it in any repo, in any domain. (For teams, [**Boss**](#boss--the-org-layer-on-top) aggregates many Giovannis into one org view.)
+
+## Brilliant, and not allowed to guess
+
+A language model is brilliant and unreliable in the same breath. A chatbot
+hands you both and leaves you to tell them apart, every answer, forever.
+
+Giovanni keeps the brilliance and takes away the guessing. It does that with
+code that sits between the model and your work, not with a longer prompt. A
+prompt is a request the model can talk itself past. A hook and a failing
+commit are not.
+
+### What it cannot do
+
+Each line is enforced by a hook or by a lint that fails the commit. None of
+them depends on the model agreeing.
+
+- **It cannot record a decision without the conditions for revisiting it.**
+  The commit is blocked.
+- **It cannot reverse a decision and leave the old one standing somewhere.**
+  The reversal must list every place the old state still lives.
+- **It cannot write through a connector without asking you, action by
+  action.** Chat, email, wiki, tracker: every write verb stops at a gate. A
+  channel you marked read-only is refused outright.
+- **It cannot let its own map of the repo go stale.** The indexes are
+  regenerated and compared on every commit.
+- **It cannot carry a number forward as if it had checked it.** "Nine days of
+  silence" without the date somebody re-read the thread fails the lint.
+- **It cannot mark a finding as seen because it was shown.** Seen means you
+  answered.
+- **With the autonomy layer on, it cannot touch canon without your yes**, and
+  never in an unattended run.
+
+Where code cannot reach, the rule is still written down, with the incident
+that caused it, and the list of rules no code enforces is published in the
+repo. See [The core](#the-core--never-more-certain-than-its-sources).
+
+### What changes for you
+
+| With a chatbot | With Giovanni |
+|---|---|
+| You correct an answer. Next week you correct it again. | You correct it once. The correction is classified on the spot, and when it repeats it comes back as a proposed standing rule with the reason attached. |
+| You trust the whole answer or none of it. | Every claim is labelled fact, analogy or estimate, and a fact carries a source outside the repo. You know which sentences to lean on. |
+| It agrees with you. | A review returns `SHIP`, `REWRITE` or `KILL` and must argue the strongest case against your draft. |
+| Its memory is one pile of notes. | Memory is tiered by authority. A stale note cannot outrank a decision. |
+| You explain the same job every time. | A sequence you repeat is noticed and proposed as a skill. It starts working only after you say yes. |
+| It starts from zero. | It can read months of your chat history and propose your first skills, in the format you already accept. The history itself never enters the repo. |
+| It forgets what you decided and why. | Every decision is a record with its reasoning, its alternatives and its back-link from canon. |
+
+That is the shift: from somebody who asks a chatbot questions to somebody who
+is raising an assistant. Every correction makes it stricter, and no new rule
+or skill goes live without your yes. (Corrections, skills and history are the
+learning loop, which is opt-in like the rest of the autonomy layer.)
+
+### One mechanism, any domain
+
+Nothing in the plugin knows what your work is.
+
+- **The mechanism is the plugin; the state is your repo.** Memory, canon,
+  decisions and drafts are plain files in git that you own. The plugin updates
+  like any other plugin.
+- **Layers switch off.** A practice with unconnected cases has no use for
+  stakeholder trajectories or a daily digest. Turn them off and their files,
+  rules and commands disappear.
+- **Your domain adds its own rules.** A case file has a phase, a deadline has
+  a source: write that as a lint rule in your repo and it runs next to the
+  plugin's 32.
+- **It works for a principal who never reads a diff.** One inbox, automatic
+  saving outside canon, runs on a clock.
+
+It was distilled from an implementation that runs a multi-stakeholder program
+every day. It also runs in a professional office for a principal who does not
+read diffs.
+
+### The limit, stated once
+
+It is not infallible. No model is, and a README that says otherwise is the
+first thing you should not trust. The claim is narrower and you can check it:
+it does not state more than its sources, it tells you which kind of claim you
+are reading, and a mistake you corrected leaves a rule behind.
 
 ## The problem
 
