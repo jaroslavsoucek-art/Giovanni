@@ -88,7 +88,7 @@ Morgan's bandwidth on the design partner's technical ask (custom multi-entity re
 - **Risk B (active):** Morgan can't ship the multi-entity reporting demo by 2026-06-15. Mitigation: contractor-bridge option available (deferred 2026-05-15); re-evaluate weekly.
 - **Risk C:** Proposal stalls in Karim's procurement over re-papering. Mitigation: pre-empt with legal review of the existing term; offer an addendum rather than a new MSA.
 - **Risk D:** Cohort 2 prospect reference-checks dp1 before the demo and gets a lukewarm read. Mitigation: hold reference asks until 2026-06-15+; brief Priya.
-- ~~Risk E (closed):~~ Departed champion returns to dp1 — unlikely-but-impactful per branch-out 2026-05-12. CLOSED 2026-05-19 (confirmed she started a new role).
+- ~~Risk E (closed):~~ Departed champion returns to dp1. CLOSED 2026-05-19 (confirmed she started a new role).
 
 ## Deliverables
 

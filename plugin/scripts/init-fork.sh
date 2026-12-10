@@ -5,13 +5,13 @@
 # This script creates the state half, from the plugin's skeleton:
 #
 #   1. Copy each template to its runtime filename (constitution, L1 memory,
-#      digest sources/state, triage heuristic, governance config, the
+#      digest sources/state, governance config, the
 #      permission layer of .claude/settings.json, the CLAUDE.md operating
 #      contract) plus the READMEs and per-artifact templates the agents read
 #      at run time (memory/templates/, memory/examples/, …). Existing files
 #      are NEVER overwritten (idempotent; --force to re-copy).
 #   2. Create the runtime memory subdirectories (stakeholders, topics,
-#      decisions, briefs, archive, shadow/*, …) with .gitkeep.
+#      decisions, briefs, archive) with .gitkeep.
 #   3. Seed audit_state.md + the stakeholder roster README.
 #   4. Record the plugin root in .git/ for the git hooks, and mark the
 #      plugin's scripts executable.
@@ -38,7 +38,7 @@
 #   bash <plugin>/scripts/init-fork.sh --force               # re-copy templates over existing runtime files
 #   bash <plugin>/scripts/init-fork.sh --skip-regen          # don't run MAP/INDEX regen
 #   bash <plugin>/scripts/init-fork.sh --project-root <dir>  # scaffold a different directory
-#   bash <plugin>/scripts/init-fork.sh --without predictive,stakeholders,digest
+#   bash <plugin>/scripts/init-fork.sh --without stakeholders,digest
 #                                                            # switch layers off (docs/autonomy.md § Layers)
 #
 # Idempotent — safe to re-run.
@@ -115,7 +115,6 @@ for t in \
     "${SKELETON}/memory/templates/operational-memory.template.md" \
     "${SKELETON}/memory/digest-sources.template.md" \
     "${SKELETON}/memory/digest-state.template.md" \
-    "${SKELETON}/memory/triage-heuristic.template.yaml" \
     "${TEMPLATES}/settings.template.json" \
     "${TEMPLATES}/governance.config.template.yaml" \
     "${TEMPLATES}/CLAUDE.template.md"
@@ -126,8 +125,9 @@ done
 
 for layer in $(printf '%s' "${WITHOUT}" | tr ',' ' '); do
     case "${layer}" in
-        predictive|stakeholders|digest) ;;
-        *) echo "ERROR: unknown layer in --without: ${layer} (known: predictive, stakeholders, digest)" >&2; exit 2 ;;
+        stakeholders|digest) ;;
+        predictive) echo "NOTE: --without predictive is ignored — Giovanni no longer ships that layer." >&2 ;;
+        *) echo "ERROR: unknown layer in --without: ${layer} (known: stakeholders, digest)" >&2; exit 2 ;;
     esac
 done
 
@@ -185,16 +185,15 @@ copy_template "${TEMPLATES}/governance.config.template.yaml"                "doc
 # Layers. --without switches a layer off in the project config; the config then
 # decides what gets scaffolded, now and on every re-run.
 for layer in $(printf '%s' "${WITHOUT}" | tr ',' ' '); do
+    [ "${layer}" = "predictive" ] && continue
     "${GIOVANNI_PY}" "${SCRIPT_DIR}/gconfig.py" --repo "${PROJECT}" set-layer "${layer}" false
     echo "  · layer ${layer}: off"
 done
 layer_on() { "${GIOVANNI_PY}" "${SCRIPT_DIR}/gconfig.py" --repo "${PROJECT}" layer "$1" 2>/dev/null; }
-PREDICTIVE=1; layer_on predictive || PREDICTIVE=0
 STAKEHOLDERS=1; layer_on stakeholders || STAKEHOLDERS=0
 DIGEST=1; layer_on digest || DIGEST=0
 # Template / example files that belong to a switched-off layer are not copied.
 EXCLUDE=""
-[ "${PREDICTIVE}" -eq 0 ] && EXCLUDE="${EXCLUDE} branch-out* shadow* calibration* triage* decided-terms*"
 [ "${STAKEHOLDERS}" -eq 0 ] && EXCLUDE="${EXCLUDE} stakeholder*"
 [ "${DIGEST}" -eq 0 ] && EXCLUDE="${EXCLUDE} digest*"
 
@@ -204,25 +203,17 @@ if [ "${DIGEST}" -eq 1 ]; then
     copy_template "${SKELETON}/memory/digest-sources.template.md"           "memory/digest_sources.md"
     copy_template "${SKELETON}/memory/digest-state.template.md"             "memory/digest_state.md"
 fi
-if [ "${PREDICTIVE}" -eq 1 ]; then
-    copy_template "${SKELETON}/memory/triage-heuristic.template.yaml"       "memory/triage-heuristic.yaml"
-fi
 
 # The permission half of the external write gate + autoMemoryEnabled: false. The
 # hooks ship with the plugin; a plugin cannot carry permissions, so this file does.
 copy_template "${TEMPLATES}/settings.template.json"                         ".claude/settings.json"
 
 # What the agents read at run time: schema READMEs, per-artifact templates, worked
-# examples, the canonical-moves registry. Project-owned so a fork can edit them.
+# examples. Project-owned so a fork can edit them.
 copy_template "${SKELETON}/knowledge/README.md"                             "knowledge/README.md"
 copy_template "${SKELETON}/memory/README.md"                                "memory/README.md"
 copy_dir      "${SKELETON}/memory/templates"                                "memory/templates"
 copy_dir      "${SKELETON}/memory/examples"                                 "memory/examples"
-if [ "${PREDICTIVE}" -eq 1 ]; then
-    copy_dir  "${SKELETON}/memory/branch-out"                               "memory/branch-out"
-    copy_dir  "${SKELETON}/memory/calibration"                              "memory/calibration"
-    copy_dir  "${SKELETON}/memory/shadow"                                   "memory/shadow"
-fi
 copy_dir      "${SKELETON}/deliverables"                                    "deliverables"
 
 # The operating contract. Three cases:
@@ -248,7 +239,6 @@ fi
 # ----- 2. Runtime memory subdirectories -----
 RUNTIME_DIRS="topics decisions briefs archive"
 [ "${STAKEHOLDERS}" -eq 1 ] && RUNTIME_DIRS="stakeholders ${RUNTIME_DIRS}"
-[ "${PREDICTIVE}" -eq 1 ] && RUNTIME_DIRS="${RUNTIME_DIRS} shadow/pending shadow/resolved shadow/expired branch-out calibration/monthly"
 for d in ${RUNTIME_DIRS}
 do
     if [ ! -d "memory/${d}" ]; then

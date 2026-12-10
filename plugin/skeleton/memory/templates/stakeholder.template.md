@@ -267,10 +267,6 @@ board — pattern: she prefers calibrated awareness over discovery surprises
 
 Anti-pattern detection: if the prediction doesn't have a reasoning line
 tied to specific past behavior, it's vibes. Strip it and re-write or delete.
-
-This section pairs with the predictive layer (branch-out) if you run one —
-shadow hypotheses about how a counterparty will move can be seeded from
-here and tracked over time for calibration.
 -->
 
 - **If <event A>, <name> will likely <action>.** Reasoning: <pattern observed from sentiment trajectory / past behavior>.

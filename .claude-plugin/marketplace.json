@@ -10,9 +10,9 @@
     {
       "name": "giovanni",
       "source": "./plugin",
-      "description": "AI Chief of Staff runtime: 4-layer memory with hard limits, daily digest with drift detection, stakeholder trajectories, invisible shadow hypotheses, adversarial-default review, governance lint.",
+      "description": "AI Chief of Staff runtime: 4-layer memory with hard limits, daily digest with drift detection, stakeholder trajectories, adversarial-default review, governance lint.",
       "category": "productivity",
-      "tags": ["chief-of-staff", "memory", "digest", "governance", "prediction", "adversarial-review"]
+      "tags": ["chief-of-staff", "memory", "digest", "governance", "adversarial-review", "autonomy"]
     }
   ]
 }

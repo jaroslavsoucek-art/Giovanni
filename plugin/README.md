@@ -1,6 +1,6 @@
 # Giovanni — AI Chief of Staff plugin
 
-Giovanni is the mechanism of an AI Chief of Staff for Claude Code. It gives one principal who runs a high-context, multi-stakeholder program an assistant that still reads the situation correctly in month six: memory that resists drift, stakeholders modelled as sentiment trajectories, predictions that are scored without contaminating themselves, and review that defaults to critical instead of agreeable.
+Giovanni is the mechanism of an AI Chief of Staff for Claude Code. It gives one principal who runs a high-context, multi-stakeholder program an assistant that still reads the situation correctly in month six: memory that resists drift, stakeholders modelled as sentiment trajectories, and review that defaults to critical instead of agreeable.
 
 The plugin holds the mechanism. The state it operates on lives in **your** repository, in git, and is scaffolded by `/giovanni:init`.
 
@@ -8,12 +8,12 @@ The plugin holds the mechanism. The state it operates on lives in **your** repos
 
 | Component | Count | What it does |
 |---|---|---|
-| Skills | 15 | `/giovanni:init`, `/giovanni:digest`, `/giovanni:branch-out`, `/giovanni:shadow-review`, `/giovanni:calibration-report`, `/giovanni:consistency-check`, `/giovanni:consistency-review`, `/giovanni:pulse`, `/giovanni:market-radar`, `/giovanni:review`, `/giovanni:redline`, `/giovanni:inbox`, `/giovanni:learn`, `/giovanni:learn-history`, `/giovanni:schedule` — see [`skills/README.md`](skills/README.md) |
-| Agents | 9 | `source-puller`, `researcher`, `profile-bootstrap`, `deliverable-reviewer`, `consistency-checker`, `market-radar`, `prediction-runtime`, `adversarial-reviewer`, `history-analyst` — see [`docs/agent-roster.md`](docs/agent-roster.md) |
+| Skills | 12 | `/giovanni:init`, `/giovanni:digest`, `/giovanni:consistency-check`, `/giovanni:consistency-review`, `/giovanni:pulse`, `/giovanni:market-radar`, `/giovanni:review`, `/giovanni:redline`, `/giovanni:inbox`, `/giovanni:learn`, `/giovanni:learn-history`, `/giovanni:schedule` — see [`skills/README.md`](skills/README.md) |
+| Agents | 8 | `source-puller`, `researcher`, `profile-bootstrap`, `deliverable-reviewer`, `consistency-checker`, `market-radar`, `adversarial-reviewer`, `history-analyst` — see [`docs/agent-roster.md`](docs/agent-roster.md) |
 | Hooks | 5 events | `SessionStart` (digest and audit cadence reminders, inbox), `PreToolUse` (external write gate on MCP tools, decision-record check on git commits, confirm paths), `PostToolUse` (regenerate indexes after edits to `knowledge/` or `memory/`, constitution-edit reminder), `Stop` (unmerged-branch and uncommitted-work warnings, autocommit, session record), `UserPromptSubmit` (correction capture). The autonomy hooks are no-ops until configured |
-| Lint | 30 Python rules + bash checks, plus your project's own | `scripts/lint.sh` + `scripts/lint.py`: hard limits on memory size, strikethrough ratio, shard staleness, decision-record trigger conditions, a reversed decision that does not list where the old state still lives, agent-roster drift, a README that no longer names what can be run, domain leak, and more — see [`docs/invariants.md`](docs/invariants.md) |
+| Lint | 27 Python rules + bash checks, plus your project's own | `scripts/lint.sh` + `scripts/lint.py`: hard limits on memory size, strikethrough ratio, shard staleness, decision-record trigger conditions, a reversed decision that does not list where the old state still lives, agent-roster drift, a README that no longer names what can be run, domain leak, and more — see [`docs/invariants.md`](docs/invariants.md) |
 | Digest item ledger | — | `scripts/digest-items.py` is the only writer of `memory/digest_items.yaml`: every drift and ask keeps its state across runs. An item's age is counted in runs you answered, not in runs that rendered it, so a digest on a clock cannot mark something as shown that nobody read — see [`docs/digest.md`](docs/digest.md) § Item ledger |
-| Autonomy layer (opt-in) | — | Switch layers off (`--without predictive,stakeholders,digest`), one inbox every loop writes to, per-path autocommit vs confirm, headless runs on a clock, a learning loop that proposes skills from repetition and rules from corrections — see [`docs/autonomy.md`](docs/autonomy.md) |
+| Autonomy layer (opt-in) | — | Switch layers off (`--without stakeholders,digest`), one inbox every loop writes to, per-path autocommit vs confirm, headless runs on a clock, a learning loop that proposes skills from repetition and rules from corrections — see [`docs/autonomy.md`](docs/autonomy.md) |
 | Templates and skeleton | — | Everything `/giovanni:init` copies into your repo: constitution, memory layers, stakeholder profile, decision record, governance config, `CLAUDE.md` operating contract |
 
 ## Install

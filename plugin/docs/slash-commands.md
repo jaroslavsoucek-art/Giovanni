@@ -5,7 +5,7 @@ Giovanni's invokable surface is a set of slash commands (the registry in `skills
 Two audiences:
 
 1. **Forking principals** customizing Giovanni for a new domain — read the conventions and decide which ones to keep / adapt
-2. **Future architects** adding a tenth command — read the patterns and follow them, or document why you're deviating
+2. **Future architects** adding another command — read the patterns and follow them, or document why you're deviating
 
 ---
 
@@ -28,16 +28,16 @@ The single highest-leverage rule in this doc.
 
 - The mechanics of what the agent does
 - The full protocol that lives in the agent file or workflow file
-- Embedded business logic (e.g. the actual algorithm for calibration aggregation)
+- Embedded business logic (e.g. the actual algorithm for drift detection)
 - Templates / schemas (those live in `memory/templates/`)
 
 If a command file grows past ~250 lines of body content, that's a smell. The mechanics belong elsewhere. The command file is the **invocation contract**, not the implementation.
 
 ### Why this matters
 
-Drift compounds. If the command file embeds 200 lines of business logic, that logic gets out of sync with the agent file's logic — and now there are two sources of truth for "what does `/giovanni:branch-out` actually do". The thin-shell discipline keeps the agent definition as the single source of truth.
+Drift compounds. If the command file embeds 200 lines of business logic, that logic gets out of sync with the agent file's logic — and now there are two sources of truth for "what does `/giovanni:market-radar` actually do". The thin-shell discipline keeps the agent definition as the single source of truth.
 
-The seven non-workflow commands route to a single agent each. `/giovanni:digest` and `/giovanni:consistency-review` are the exceptions — they route to workflow procedures. `/giovanni:digest` routes to `skills/digest/procedure.md`, which internally fans out to `source-puller` agents; `/giovanni:consistency-review` routes to `skills/consistency-review/procedure.md`, an interactive main-thread triage with no agent spawn. Even there, the command files don't embed the procedures; they point at the workflows.
+Four commands route to a single agent each (`/giovanni:consistency-check`, `/giovanni:market-radar`, `/giovanni:review`, `/giovanni:redline`). `/giovanni:digest` and `/giovanni:consistency-review` are the exceptions — they route to workflow procedures. `/giovanni:digest` routes to `skills/digest/procedure.md`, which internally fans out to `source-puller` agents; `/giovanni:consistency-review` routes to `skills/consistency-review/procedure.md`, an interactive main-thread triage with no agent spawn. Even there, the command files don't embed the procedures; they point at the workflows.
 
 ### Anti-pattern catalogue
 
@@ -56,9 +56,9 @@ Consistency across the commands keeps the muscle memory cheap.
 
 | Form | Use for | Example |
 |---|---|---|
-| **Positional** | Required primary arg (one per command max) | `/giovanni:branch-out <situation-slug>` |
+| **Positional** | Required primary arg (one per command max) | `/giovanni:review <draft-path>` |
 | **`--flag`** (boolean) | Switch behavior on/off — no value | `/giovanni:digest --force` |
-| **`--flag value`** or **`--flag=value`** (parameterized) | Pass a value | `/giovanni:calibration-report --month 2026-04` |
+| **`--flag value`** or **`--flag=value`** (parameterized) | Pass a value | `/giovanni:consistency-check --since 2026-04-01` |
 
 Both `--flag value` and `--flag=value` are supported. Internally the parser handles both. Document either form in usage examples; the principal can use whichever.
 
@@ -91,7 +91,7 @@ Not space-separated (would parse as positional). Not repeated flags (`--market U
 - **Required** args go positional (one per command). If absent → STOP with usage hint.
 - **Optional** args go as flags. Defaults documented in the command file's argument-syntax table.
 
-If a command has multiple "required-ish" args (e.g. `/giovanni:branch-out` could in principle require both `--situation-slug` and `--from-digest`), pick **one** as positional and the rest as flags. Two positionals creates ordering ambiguity.
+If a command has multiple "required-ish" args (e.g. `/giovanni:review` could in principle require both the draft path and `--position`), pick **one** as positional and the rest as flags. Two positionals creates ordering ambiguity.
 
 ### What we don't use
 
@@ -140,9 +140,8 @@ A command's pre-flight reads `parsed.positional`, `parsed.flags.get(<name>)`, `p
 
 1. **CWD check.** Working directory is a Giovanni repo. Detection signal: presence of canonical files (`memory/digest_sources.md`, `knowledge/<constitution>.md`, or similar). Failure → STOP with diagnostic.
 2. **Agent definition file present.** `agents/<name>.md` exists. Failure → STOP with the missing path. This catches accidentally-deleted agent files before the `Task` call fails opaquely.
-3. **Required state files / config files present.** Per command — e.g. `/giovanni:branch-out` requires `memory/triage-heuristic.yaml`; `/giovanni:market-radar` requires `memory/intel/market-radar/_scope.md`.
-4. **Cadence guards** (if applicable). E.g. `/giovanni:digest` has a 4 h cadence guard overridable with `--force`. `/giovanni:calibration-report` enforces month boundary (no in-progress months).
-5. **Empty-cohort short-circuit** (where applicable). E.g. `/giovanni:shadow-review` STOPs with informational message if no past-horizon pending and filter matches 0 resolved. `/giovanni:calibration-report` STOPs if no hypotheses match the month.
+3. **Required state files / config files present.** Per command — e.g. `/giovanni:digest` requires `memory/digest_sources.md`; `/giovanni:market-radar` requires `memory/intel/market-radar/_scope.md`.
+4. **Cadence guards** (if applicable). E.g. `/giovanni:digest` has a 4 h cadence guard overridable with `--force`.
 
 ### Pre-flight failure behavior
 
@@ -154,7 +153,7 @@ If pre-flight is too restrictive, the principal sees a clear "fix this precondit
 
 ### What pre-flight does NOT check
 
-- **Domain semantics** — that's the agent's job. E.g. `/giovanni:branch-out` pre-flight does not verify actor profiles are deep enough; that's `prediction-runtime` Step 2 (the hard-stop logic).
+- **Domain semantics** — that's the agent's job. E.g. `/giovanni:review` pre-flight does not judge whether a draft is in scope for adversarial review; that's `adversarial-reviewer`'s call (it surfaces the mismatch in its verdict).
 - **Whether the run "should" happen** — e.g. `/giovanni:market-radar` pre-flight does not pre-decide if a sweep is "worth running". The principal invoked it; the agent runs.
 - **Output side effects** — pre-flight is read-only. The orchestrator may create directories (e.g. `memory/audits/consistency/` if missing) but does not write content files until the agent runs.
 
@@ -162,7 +161,7 @@ If pre-flight is too restrictive, the principal sees a clear "fix this precondit
 
 ## 4. Agent routing pattern
 
-Most commands route to a single agent via `Task`; the autonomy commands (`/giovanni:inbox`, `/giovanni:learn`, `/giovanni:schedule`) and `/giovanni:init` route to scripts. The other exceptions route to workflow procedures: `/giovanni:digest` (workflow with parallel agent fan-out) and `/giovanni:consistency-review` (interactive main-thread triage, no agent spawn).
+Four commands route to a single agent via `Task` (`/giovanni:consistency-check`, `/giovanni:market-radar`, `/giovanni:review`, `/giovanni:redline`); the autonomy commands (`/giovanni:inbox`, `/giovanni:learn`, `/giovanni:schedule`) and `/giovanni:init` route to scripts. The rest route to workflow procedures, among them `/giovanni:digest` (workflow with parallel agent fan-out) and `/giovanni:consistency-review` (interactive main-thread triage, no agent spawn).
 
 ### Single-agent routing (canonical)
 
@@ -187,7 +186,7 @@ The orchestrator passes parsed args as `Task` params. The agent runs in isolated
 The orchestrator MAY:
 
 - Add a one-line pointer ("Review via `/giovanni:consistency-review`")
-- Surface a related-command suggestion ("Run `/giovanni:shadow-review` if accuracy callout was flagged")
+- Surface a related-command suggestion ("Run `/giovanni:review` on the settled decision if a drift candidate was flagged")
 - Append the file path for written artifacts
 
 ### Workflow routing (the `/giovanni:digest` case)
@@ -197,14 +196,13 @@ The orchestrator MAY:
   ↓ pre-flight
   ↓ run Step 0-3 of workflow inline (read state, determine sources, calc window)
   ↓ Step 4: parallel fan-out — single message, N Task calls to source-puller agents
-  ↓ Steps 5-10 inline (synthesis, triage, briefs, shadow lookback, profile signals, drift)
-  ↓ Step 12 render
-  ↓ Step 11 shadow generation (AFTER render — invisibility is binding)
+  ↓ Steps 5-8 inline (synthesis, briefs, profile signals, drift)
+  ↓ Step 9 render
   ↓ state update
   ↓ no auto-commit
 ```
 
-The workflow file (`skills/digest/procedure.md`) defines the 12 steps. The command file points at the workflow and handles orchestration concerns (parallel fan-out, state update, hand-off to drift response sub-flow). The workflow file is the procedural spec; the command file is the runtime contract.
+The workflow file (`skills/digest/procedure.md`) defines the steps. The command file points at the workflow and handles orchestration concerns (parallel fan-out, state update, hand-off to drift response sub-flow). The workflow file is the procedural spec; the command file is the runtime contract.
 
 `/giovanni:consistency-review` follows the same shape minus the fan-out: the command file (`skills/consistency-review/SKILL.md`) handles pre-flight + argument resolution, then runs the interactive triage procedure from `skills/consistency-review/procedure.md` in the main thread — per-finding verdicts come from the principal, so there's no agent to spawn.
 
@@ -231,7 +229,7 @@ Three output modes:
 | Mode | Use for | Examples |
 |---|---|---|
 | **Chat-only** (ephemeral) | Output that doesn't merit persistence — verdicts, summaries, briefings | `/giovanni:review`, `/giovanni:redline`, `/giovanni:digest` (the digest body itself) |
-| **Persistent artifact (unstaged)** | Output that becomes canonical state | `/giovanni:branch-out` (artifact + decision draft + shadow), `/giovanni:shadow-review` (audit log + moved YAMLs), `/giovanni:calibration-report` (report + actor-scores), `/giovanni:consistency-check` (audit report + state), `/giovanni:consistency-review` (state update + accepted diffs), `/giovanni:market-radar` (memo) |
+| **Persistent artifact (unstaged)** | Output that becomes canonical state | `/giovanni:consistency-check` (audit report + state), `/giovanni:consistency-review` (state update + accepted diffs), `/giovanni:market-radar` (memo) |
 | **Both** | Render summary to chat + write artifact | All persistent-artifact commands also relay a summary |
 
 **No command auto-commits.** This is the binding rule that keeps the git log honest.
@@ -244,11 +242,10 @@ Three output modes:
 
 ### How "no auto-commit" plays with workflows
 
-Workflows may write multiple files in one run (e.g. `/giovanni:digest` writes state + briefs + shadow YAMLs). All of these are written **unstaged**. The principal stages and commits in a batch, typically:
+Workflows may write multiple files in one run (e.g. `/giovanni:digest` writes state + item ledger + briefs). All of these are written **unstaged**. The principal stages and commits in a batch, typically:
 
 - `chore(digest): daily sync <YYYY-MM-DD>` for state + briefs
 - `decision: <slug>` for accepted drift patches
-- `chore(shadow): generated <N> hypotheses` (if the principal commits the shadow YAMLs separately, which most don't)
 
 The orchestrator surfaces what was written; the principal decides commit groupings.
 
@@ -256,10 +253,7 @@ The orchestrator surfaces what was written; the principal decides commit groupin
 
 | Command | Path |
 |---|---|
-| `/giovanni:digest` | `memory/digest_state.md`, `memory/digest_items.yaml` (through `scripts/digest-items.py` only), `memory/briefs/<file>.md`, `memory/shadow/{pending,resolved,expired}/<file>.yaml` |
-| `/giovanni:branch-out` | `memory/branch-out/<today>-<slug>.md`, `memory/decisions/<today>-<slug>.md`, `memory/shadow/pending/<file>.yaml` |
-| `/giovanni:shadow-review` | `memory/calibration/audit-log.md` (append), `memory/shadow/{resolved,expired}/<YYYY-MM>/` (moves) |
-| `/giovanni:calibration-report` | `memory/calibration/monthly/<YYYY-MM>.md`, `memory/calibration/actor-scores.yaml` |
+| `/giovanni:digest` | `memory/digest_state.md`, `memory/digest_items.yaml` (through `scripts/digest-items.py` only), `memory/briefs/<file>.md` |
 | `/giovanni:consistency-check` | `memory/audits/consistency/<YYYY-MM-DD>.md`, `memory/audits/consistency/_state.md` (append) |
 | `/giovanni:consistency-review` | `memory/audits/consistency/_state.md` (run entry completed + aggregate precision), accepted diffs applied to target files |
 | `/giovanni:market-radar` | `memory/intel/market-radar/<YYYY-WW>.md` or `memory/intel/market-radar/focused/<YYYY-MM-DD>_<slug>.md` |
@@ -278,8 +272,8 @@ Three failure modes:
 Examples:
 
 - `ERROR: not in a Giovanni repo (no memory/digest_sources.md). Reinvoke from repo root.`
-- `ERROR: prediction-runtime agent definition missing. Cannot run /giovanni:branch-out.`
-- `ERROR: --month <YYYY-MM> is in the future or current. Calibration aggregates completed months only.`
+- `ERROR: consistency-checker agent definition missing. Cannot run /giovanni:consistency-check.`
+- `ERROR: no consistency report for <YYYY-MM-DD>. Run /giovanni:consistency-check first.`
 
 The principal fixes the precondition and reinvokes.
 
@@ -289,11 +283,11 @@ The agent returns a structured error. The orchestrator surfaces it verbatim.
 
 **No retry from orchestrator.** Retry logic belongs to the principal (re-invoke with adjusted args) or to the agent's internal logic (the agent decides whether to retry an external fetch).
 
-**No graceful degradation that hides failure.** If `/giovanni:digest` Step 4 has one source fail, that source's section in Step 12 render shows the error explicitly. Honest reporting > coverage theater.
+**No graceful degradation that hides failure.** If `/giovanni:digest` Step 4 has one source fail, that source's section in Step 9 render shows the error explicitly. Honest reporting > coverage theater.
 
 ### Cadence guard hit
 
-`/giovanni:digest` `--force` overrides; `/giovanni:shadow-review` `--force-review-now` overrides the COI guard (by excluding recent resolutions from the cohort, not by reviewing them); `/giovanni:calibration-report` and `/giovanni:consistency-check` don't have hard cadence guards (only advisories).
+`/giovanni:digest` `--force` overrides; `/giovanni:market-radar` and `/giovanni:consistency-check` don't have hard cadence guards (an advisory at most).
 
 When a cadence guard is hit:
 
@@ -307,17 +301,12 @@ When a cadence guard is hit:
 | Command | Guard type | Default | Override |
 |---|---|---|---|
 | `/giovanni:digest` | hard | 4 h since last run | `--force` |
-| `/giovanni:branch-out` | soft warning | stale draft for today exists | confirm at prompt (`y/N`) |
-| `/giovanni:shadow-review` | advisory | last run < 60 days ago | continue with advisory |
-| `/giovanni:shadow-review` | hard (COI guard) | any cohort hypothesis `resolved_date` < 48 h ago | `--force-review-now` (excludes recent resolutions from the cohort instead of reviewing them) |
-| `/giovanni:calibration-report` | hard | month boundary (no future / current) | none — can't aggregate incomplete months |
-| `/giovanni:calibration-report` | soft warning | report for `<YYYY-MM>` already exists | confirm at prompt (`y/N`) |
 | `/giovanni:consistency-check` | none (manual cadence) | — | — |
 | `/giovanni:consistency-review` | none (run after each `/giovanni:consistency-check` during shadow mode) | — | — |
 | `/giovanni:market-radar` | advisory | scope file > 90d stale | continue with advisory |
 | `/giovanni:review`, `/giovanni:redline` | none | — | — |
 
-The asymmetry reflects domain reality: `/giovanni:digest` mutates state in non-trivial ways, so a hard cadence guard prevents accidental double-runs. Adversarial review is read-only, so no guard needed. Calibration enforces month boundary because aggregating an in-progress month would produce wrong rolling averages.
+The asymmetry reflects domain reality: `/giovanni:digest` mutates state in non-trivial ways, so a hard cadence guard prevents accidental double-runs. Adversarial review is read-only, so no guard needed.
 
 ---
 
@@ -332,16 +321,13 @@ What slash commands must NOT do.
 - **Soften agent output in relay.** Verbatim relay is binding.
 - **Pre-flight that duplicates agent's internal validation.** Pre-flight checks orchestration prerequisites; agents check their own inputs.
 - **Swallow errors silently.** STOP with diagnostic; the principal fixes.
-- **Auto-spawn follow-up workflows.** E.g. `/giovanni:market-radar` does not auto-spawn `/giovanni:branch-out` on a drift candidate. The principal decides.
+- **Auto-spawn follow-up workflows.** E.g. `/giovanni:market-radar` does not auto-spawn `/giovanni:review` on a drift candidate. The principal decides.
 - **Recurse from another agent's context.** Slash commands always spawn from main thread.
 - **Mix internal and external sources.** `/giovanni:digest` pulls internal (chat, email, calendar, project tracker, version control); `/giovanni:market-radar` pulls external (PR, LinkedIn, trade press). They do NOT cross.
 
 ### Command-specific (highlights — full list in each command file)
 
-- **`/giovanni:digest`:** no shadow hypotheses in render (binding invisibility); no sequential source pull in main thread
-- **`/giovanni:branch-out`:** no percentages anywhere; no t+3 predictions; no "recommended move"; no caveat-degraded output when actors are shallow
-- **`/giovanni:shadow-review`:** no skipping adversarial-check; no defaulting to matched when uncertain; no auto-modify of `actor-scores.yaml` (that's `/giovanni:calibration-report`)
-- **`/giovanni:calibration-report`:** no cherry-picking cohort; no generous mixed-verdict aggregation; no auto-applying triage suggestions
+- **`/giovanni:digest`:** no sequential source pull in main thread; no "recommended action" on drift flags; no hand edits to `memory/digest_items.yaml`
 - **`/giovanni:consistency-check`:** no auto-applying proposed diffs; no running on every session-start during shadow mode; no raising the 10-findings cap
 - **`/giovanni:consistency-review`:** no "accept all" without reading findings; no skipping the state-file update; no conflating reject (right finding, wrong diff) with false-positive (wrong finding)
 - **`/giovanni:market-radar`:** no "switch to X" framing for drift candidates; no padding empty memos; no daily cadence
@@ -386,7 +372,6 @@ Severity: low. The lint catches presentation drift, not semantic correctness —
 - **Daily digest workflow:** [`skills/digest/procedure.md`](../skills/digest/procedure.md)
 - **Adversarial review workflow:** [`skills/review/procedure.md`](../skills/review/procedure.md)
 - **Agent design patterns:** [`docs/agents.md`](agents.md)
-- **Predictive layer doc:** [`docs/prediction.md`](prediction.md)
 - **Daily digest policy:** [`docs/digest.md`](digest.md)
 - **Adversarial policy:** [`docs/adversarial.md`](adversarial.md)
 - **Governance:** [`docs/governance.md`](governance.md)

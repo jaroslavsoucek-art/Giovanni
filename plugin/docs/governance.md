@@ -32,7 +32,6 @@ Every piece of content has a target tier. Default is **not** L1. L1 is a restric
 | **Per-person notes** | `memory/stakeholders/<slug>.md` | Memory L3 |
 | **Per-event prep** | `memory/briefs/<YYYY-MM-DD>_<event>.md` | Memory L3 |
 | **Per-topic deep state** | `memory/topics/<slug>.md` (L2 shard) | Memory L2 |
-| **Predictive simulation** | `memory/branch-out/` (only if predictive layer in use) | Memory L3 — see `prediction-architect` |
 | **External market intel** | `memory/intel/` (only if intel layer in use) | Memory L3 |
 | **Audit findings** | `memory/audits/` (only if audit layer in use) | Memory L3 |
 
@@ -278,7 +277,7 @@ resolved_shard_retirement_days: 90
 | `hooks/post-memory-edit.sh` | After Edit/Write to `memory/{topics,decisions,briefs,stakeholders,archive}/*` (except MAP.md) | Regenerates `memory/MAP.md` via `scripts/build-memory-map.sh`. Inline echo confirms refresh. |
 | `hooks/post-constitution-edit-check.sh` | After Edit/Write to `knowledge/<constitution>.md` | Surfaces amendment checklist: supersedes-pointer convention, commit prefix expectation, decision-record back-link reminder. Detects unattached "SUPERSEDED" headers. |
 | `hooks/session-start-audit-check.sh` | At Claude Code session start | Warns if audit cadence overdue, L1 over size, strikethrough creep, consistency-check overdue or its findings untriaged. Surfaces only — never spawns an agent. Silent if state files missing (fresh fork). |
-| `hooks/session-start-digest.sh` | At Claude Code session start | Soft reminders from `memory/digest_state.md`: digest overdue (default 12h, `GIOVANNI_DIGEST_THRESHOLD_HOURS`), expired drift acks, shadow-review cadence overdue. Never blocks; silent on missing/malformed state. |
+| `hooks/session-start-digest.sh` | At Claude Code session start | Soft reminders from `memory/digest_state.md`: digest overdue (default 12h, `GIOVANNI_DIGEST_THRESHOLD_HOURS`), expired drift acks. Never blocks; silent on missing/malformed state. |
 | `hooks/check-decision-records.sh` | Pre-tool-use of `git commit` (matcher `Bash`, self-filters to commit invocations) | Blocks commit if any staged `memory/decisions/*.md` has empty `trigger_conditions`. Override: `GIOVANNI_SKIP_DECISION_CHECK=1`. |
 | `hooks/block-external-writes.sh` | Pre-tool-use of any `mcp__*` tool | Enforces the external write gate in code: write-shaped calls on a demoted channel are **denied**, every other external write is **asked**, reads pass. Demoted channels come from `readonly_channels` in `docs/governance.config.yaml` (or `GIOVANNI_READONLY_CHANNELS`). |
 | `hooks/stop-ephemeral-commit-guard.sh` | Session stop, **only** in an ephemeral environment (`$CLAUDE_CODE_REMOTE`, or `GIOVANNI_EPHEMERAL=1`) | Warns on a dirty tree or unpushed commits. No-op on a persistent machine. |
@@ -323,7 +322,6 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | Rule | Severity | What it checks |
 |---|---|---|
 | `adversarial-verdict-format` | low | Persisted adversarial reviews use the SHIP/REWRITE/KILL enum + count fields (no-op without `memory/intel/adversarial/`) |
-| `branch-out-no-recommendation` | medium / critical | Branch-out artifacts stay generative — no recommendation prose or structure |
 | `constitution-anchors` | medium | Every constitution H2/H3 has `{#anchor-id}` |
 | `decision-trigger-conditions` | critical | Decision records have non-empty trigger conditions |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
@@ -335,8 +333,6 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `l1-byte-size` | high | L1 byte size — the cap the line count is blind to |
 | `l1-strikethrough-ratio` | medium / critical | Strikethrough ratio vs threshold |
 | `mcp-uuid-pin` | high | No hardcoded UUID MCP server prefixes in the plugin's agents / skills / hooks or the project's `.claude/` (they are valid for one install) |
-| `no-percentages-in-predictions` | high | Predictive artifacts use the three-tier enum, never numeric probabilities |
-| `shadow-expired-pending` | medium / high | Pending shadow hypotheses not past `horizon_at`; resolved ones carry a filled `adversarial_check` |
 | `slash-command-registry` | low | `skills/README.md` registry table in sync with command files |
 | `stakeholder-frontmatter` | medium | Stakeholder profiles match the documented frontmatter schema (required fields, enums, slug ↔ filename) |
 | `stakeholder-slug-exists` | medium | `key_stakeholders` slugs resolve to profile files |
@@ -396,7 +392,7 @@ Staleness checks and the regen scripts depend on full git history (last-commit d
 
 ## Consistency checks (shadow mode + promotion criteria) {#consistency-checks}
 
-Deterministic lint catches what regex and YAML parsing can reach. Semantic drift — memory contradicting the constitution, decisions not propagated, rosters out of sync, superseded terms resurfacing — needs LLM judgment. That lives in `/giovanni:consistency-check` (6 semantic checks, executed by the consistency-checker agent) with `/giovanni:consistency-review` as the per-finding triage workflow.
+Deterministic lint catches what regex and YAML parsing can reach. Semantic drift — memory contradicting the constitution, decisions not propagated, rosters out of sync, superseded terms resurfacing — needs LLM judgment. That lives in `/giovanni:consistency-check` (8 semantic checks, executed by the consistency-checker agent) with `/giovanni:consistency-review` as the per-finding triage workflow.
 
 **Shadow mode (mandatory on adoption).** A new semantic check ships in shadow: every run is reviewed manually via `/giovanni:consistency-review`, findings are scored (accept / reject / defer / false-positive), and precision accumulates in `memory/audits/consistency/_state.md`. During shadow, findings are recorded only — never surfaced in session-start hooks or digests. Typical shadow window: 4 weeks from adoption (`shadow_mode_end_date` in `_state.md`).
 
@@ -478,7 +474,6 @@ Note the shape of it: nothing failed. No hook fired, no lint finding, no error. 
 
 - **Memory templates + L1/L2/L3 schema** → `memory-architect` (already done).
 - **Stakeholder profile schema** → `stakeholder-architect`. Governance enforces file placement (`memory/stakeholders/<slug>.md`) but not the field schema.
-- **Predictive layer file types** (branch-out / shadow / calibration) → `prediction-architect`. Governance lint enforces placement only.
 - **Daily digest mechanics** → `digest-architect`. Governance provides `digest_state.md` placement convention; content schema belongs to digest-architect.
 - **Adversarial review workflow** → `adversarial-architect`.
 

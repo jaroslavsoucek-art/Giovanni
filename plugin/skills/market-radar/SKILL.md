@@ -80,13 +80,13 @@ Before spawning `giovanni:market-radar`:
    - Writes memo to `memory/intel/market-radar/<YYYY-WW>.md` (default) or `memory/intel/market-radar/focused/<YYYY-MM-DD>_<slug>.md` (focused)
    - Returns summary (default: 5-line top-line; focused: full TL;DR + Material shifts section verbatim)
 5. **Relay agent output verbatim** to chat. For focused mode, the principal sees the substantive content immediately (no waiting for next digest delivery).
-6. **Do NOT commit.** Memo stays unstaged. Principal reviews drift candidates and decides whether to escalate (`/giovanni:branch-out` for strategic drift) or batch-commit.
+6. **Do NOT commit.** Memo stays unstaged. Principal reviews drift candidates and decides whether to escalate (see Drift escalation) or batch-commit.
 
 ## Drift escalation
 
 If the agent surfaces drift candidates (event contradicts a settled decision), the principal may:
 
-- **Flag for `/giovanni:branch-out`** — strategic drift warrants active simulation
+- **Flag for decision** — strategic drift warrants an explicit decision by the principal
 - **Flag for adversarial review** — the settled decision itself may need redline
 - **Monitor only** — context-enriching but not action-forcing
 
@@ -126,7 +126,7 @@ This binding rule reflects that market-radar is intelligence, not strategy. The 
 - **Agent (executor):** `${CLAUDE_PLUGIN_ROOT}/agents/market-radar.md`
 - **Scope file:** `memory/intel/market-radar/_scope.md` (fork-maintained: competitor matrix, sources, material-event filter, settled decisions reference)
 - **Constraint source:** constitution settled decisions (per scope file pointers)
-- **Related commands:** `/giovanni:branch-out` (drift escalation), `/giovanni:review` (adversarial review of settled decision if reopening)
+- **Related commands:** `/giovanni:review` (adversarial review of settled decision if reopening)
 - **Anti-stylization policy:** `${CLAUDE_PLUGIN_ROOT}/docs/agents.md` § Anti-patterns
 
 ## Anti-patterns (binding)

@@ -207,38 +207,12 @@ def check_sources(repo: Path, r: Report) -> None:
     r.add(PASS, "digest-sources", f"{len(real)} sources configured ({kinds})")
 
 
-def check_triage(repo: Path, r: Report) -> None:
-    triage = repo / "memory" / "triage-heuristic.yaml"
-    if not triage.is_file():
-        r.add(WARN, "triage-heuristic",
-              "memory/triage-heuristic.yaml absent — branch-out triage uses defaults")
-        return
-    if not HAVE_YAML:
-        r.add(WARN, "triage-heuristic", "PyYAML missing — cannot validate triage schema")
-        return
-    try:
-        data = yaml.safe_load(triage.read_text(encoding="utf-8", errors="ignore"))
-    except yaml.YAMLError as e:
-        r.add(FAIL, "triage-heuristic", f"unparseable YAML — {e}")
-        return
-    if not isinstance(data, dict):
-        r.add(FAIL, "triage-heuristic", "not a YAML mapping")
-        return
-    missing = [k for k in ("active_branch_out", "shadow_only", "specificity_gate")
-               if k not in data]
-    if missing:
-        r.add(FAIL, "triage-heuristic", f"missing required keys: {', '.join(missing)}")
-        return
-    r.add(PASS, "triage-heuristic",
-          "schema present (active_branch_out / shadow_only / specificity_gate)")
-
-
 def check_constitution(repo: Path, r: Report) -> None:
     # Default fork constitution path; forks may rename via governance config.
     candidates = list((repo / "knowledge").glob("*.md")) if (repo / "knowledge").is_dir() else []
     canon = repo / "knowledge" / "constitution.md"
     if canon.is_file():
-        r.add(PASS, "constitution", "knowledge/constitution.md present (Step 10 drift anchor)")
+        r.add(PASS, "constitution", "knowledge/constitution.md present (Step 8 drift anchor)")
     elif candidates:
         names = ", ".join(p.name for p in candidates if p.name not in ("INDEX.md", "README.md"))
         r.add(WARN, "constitution",
@@ -256,7 +230,7 @@ def check_stakeholders_and_xref(repo: Path, r: Report) -> None:
     )
     if not profiles:
         r.add(WARN, "stakeholders",
-              "no stakeholder profiles — briefs will be proxy-only (Step 7 degrades)")
+              "no stakeholder profiles — briefs will be proxy-only (Step 6 degrades)")
     else:
         depths = 0
         for p in profiles:
@@ -289,18 +263,6 @@ def check_stakeholders_and_xref(repo: Path, r: Report) -> None:
               + ", ".join(unresolved[:6]))
     else:
         r.add(PASS, "topic-xref", "all topic key_stakeholders resolve to profiles")
-
-
-def check_shadow_dirs(repo: Path, r: Report) -> None:
-    pending = repo / "memory" / "shadow" / "pending"
-    resolved = repo / "memory" / "shadow" / "resolved"
-    if pending.is_dir() and resolved.is_dir():
-        n_pending = len(list(pending.glob("*.yaml")))
-        r.add(PASS, "shadow-layer",
-              f"shadow/pending + resolved present ({n_pending} pending — Step 8/11 targets)")
-    else:
-        r.add(WARN, "shadow-layer",
-              "memory/shadow/{pending,resolved} missing — predictive integration inert")
 
 
 def check_render_contract(repo: Path, r: Report) -> None:
@@ -345,10 +307,8 @@ def main(argv: list[str]) -> int:
     check_preflight_markers(repo, r)
     check_state(repo, r)
     check_sources(repo, r)
-    check_triage(repo, r)
     check_constitution(repo, r)
     check_stakeholders_and_xref(repo, r)
-    check_shadow_dirs(repo, r)
     check_render_contract(repo, r)
     r.render()
     return 1 if r.failed else 0

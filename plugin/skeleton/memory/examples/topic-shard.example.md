@@ -96,7 +96,7 @@ Morgan's bandwidth on the design partner 1 technical ask (custom multi-entity re
 - **Risk B (active):** Morgan can't ship multi-entity reporting by 2026-06-15 demo target. Mitigation: contractor-bridge decision available (deferred 2026-05-15); re-evaluate weekly.
 - **Risk C:** Karim asks for pricing-v2 details before board vote 2026-06-09. Mitigation: hold position "we're updating pricing model, can share specifics post-board mid-June"; do not pre-commit.
 - **Risk D:** Cohort 2 prospect reference-checks dp1 and Karim gives lukewarm response. Mitigation: time outreach so first call (2026-05-27) precedes any reference call; brief Priya to delay any reference asks until 2026-06-15+.
-- ~~Risk E (closed):~~ Diane returns to dp1 — unlikely-but-impactful per branch-out 2026-05-12. CLOSED 2026-05-19 (confirmed she started new role).
+- ~~Risk E (closed):~~ Diane returns to dp1 — unlikely but impactful. CLOSED 2026-05-19 (confirmed she started new role).
 
 ## Deliverables
 

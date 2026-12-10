@@ -181,7 +181,7 @@ fi
         echo "- **Living constitution:** [${CONSTITUTION_FILE}](${CONSTITUTION_FILE}) — single source of truth, supersedes any contradicting doc"
     fi
     if [ -d "${REPO_ROOT}/memory" ]; then
-        echo "- **Working memory:** [../memory/](../memory/) — stakeholders, briefs, decisions, archive (plus optional branch-out, shadow, calibration, intel, watch)"
+        echo "- **Working memory:** [../memory/](../memory/) — stakeholders, briefs, decisions, archive (plus optional intel, watch)"
     fi
     if [ -f "${REPO_ROOT}/CLAUDE.md" ]; then
         echo "- **Claude instructions:** [../CLAUDE.md](../CLAUDE.md) — agent behaviour rules"

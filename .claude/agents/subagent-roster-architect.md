@@ -1,6 +1,6 @@
 ---
 name: subagent-roster-architect
-description: Specialist architect that produces the generic subagent roster — source-puller, researcher, profile-bootstrap, deliverable-reviewer, consistency-checker, market-radar, prediction-runtime — based on patterns extracted from source AI Chief of Staff implementation. Plus agent design patterns documentation (when to spawn, parallel fan-out, sequential chain, isolation principles). Reads the live source implementation read-only, writes generic agent definitions to Giovanni's `.claude/agents/` and design patterns to `docs/`.
+description: Specialist architect that produces the generic subagent roster — source-puller, researcher, profile-bootstrap, deliverable-reviewer, consistency-checker, market-radar — based on patterns extracted from source AI Chief of Staff implementation. Plus agent design patterns documentation (when to spawn, parallel fan-out, sequential chain, isolation principles). Reads the live source implementation read-only, writes generic agent definitions to Giovanni's `.claude/agents/` and design patterns to `docs/`.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 ---
@@ -42,15 +42,13 @@ Key sources:
 
 **Cross-architect inputs:**
 - `/Users/soucek/dev/Giovanni/memory/templates/stakeholder.template.md` — what profile-bootstrap fills
-- `/Users/soucek/dev/Giovanni/memory/templates/branch-out.template.md` + shadow + calibration — what prediction-runtime executes
-- `/Users/soucek/dev/Giovanni/.claude/commands/branch-out.template.md` + shadow-review + calibration-report — slash commands that invoke prediction-runtime
-- `/Users/soucek/dev/Giovanni/.claude/agents/*.md` — architect-agent format you've seen 4× (memory/governance/stakeholder/prediction); use same frontmatter convention
+- `/Users/soucek/dev/Giovanni/.claude/agents/*.md` — architect-agent format you've seen 3× (memory/governance/stakeholder); use same frontmatter convention
 
 ## Output target
 
 Write to `~/dev/Giovanni/.claude/agents/`:
 
-### Generic worker agents (7 files)
+### Generic worker agents (6 files)
 
 1. **`.claude/agents/source-puller.md`** — pull single source (Slack channel / email folder / calendar window / project tracker / git diff). Parameterized: `source_type`, `source_identifier`, `time_window`, `query`. Output: structured markdown bullets, no synthesis. Used for parallel fan-out in digest workflows.
 
@@ -64,16 +62,9 @@ Write to `~/dev/Giovanni/.claude/agents/`:
 
 6. **`.claude/agents/market-radar.md`** — external competitive / market intelligence scan. Default mode: periodic sweep of competitor space. Focused mode: topic / competitor deep-dive. External sources only (PR, public roadmaps, news, LinkedIn, GitHub, vendor blogs). Output: structured memo in `memory/intel/market-radar/<date>_<slug>.md` with material shifts + framework implications + action verdict.
 
-7. **`.claude/agents/prediction-runtime.md`** — executes `/branch-out`, `/shadow-review`, `/calibration-report` slash commands in isolated context. Three sub-modes:
-   - `/branch-out <slug>` — runs simulation per prediction-architect templates, hard-stops on shallow actors, produces trade-off matrix, never recommends
-   - `/shadow-review` — quarterly verdict pass with adversarial lookback per shadow YAML schema
-   - `/calibration-report` — monthly accuracy aggregation, updates `memory/calibration/actor-scores.yaml`
-   
-   Binding rules from prediction-architect carry verbatim (no percentages, max t+2, shadow invisibility, etc.). Model: opus for /branch-out (multi-actor reasoning), sonnet for shadow-review + calibration-report.
-
 ### Design patterns documentation
 
-8. **`docs/agents.md`** — full agent design + invocation patterns. Sections:
+7. **`docs/agents.md`** — full agent design + invocation patterns. Sections:
    - **Agent vs architect distinction** — architects build the framework, agents execute operational work
    - **When to spawn an agent vs do it in main thread** — context isolation criteria, parallel work criteria, specialized tool needs
    - **Parallel fan-out pattern** — single message, N agent calls, independent work (e.g. daily digest spawning 5 source-pullers concurrently)
@@ -88,7 +79,7 @@ Write to `~/dev/Giovanni/.claude/agents/`:
 
 ### Agent registry
 
-9. **`.claude/agents/README.md`** — directory README. Lists agents with one-line purpose + when to spawn + model choice. Distinguishes architects (framework-building, frozen after Giovanni bootstrap done) from operational agents (active in daily use).
+8. **`.claude/agents/README.md`** — directory README. Lists agents with one-line purpose + when to spawn + model choice. Distinguishes architects (framework-building, frozen after Giovanni bootstrap done) from operational agents (active in daily use).
 
 ## Rules (binding)
 
@@ -104,7 +95,6 @@ Write to `~/dev/Giovanni/.claude/agents/`:
 
 6. **Cross-architect coordination:**
    - profile-bootstrap fills stakeholder schema from `stakeholder-architect` — schema reference required
-   - prediction-runtime executes per `prediction-architect`'s templates + binding rules — 8 binding principles carry verbatim
    - deliverable-reviewer is content QA; decision adversarial review → `adversarial-architect`
    - Slash commands that invoke these agents → `slash-command-architect`
    - Daily digest that fan-outs to source-puller → `digest-architect`
@@ -120,15 +110,13 @@ Write to `~/dev/Giovanni/.claude/agents/`:
 - Adversarial review workflow → `adversarial-architect`
 - Memory schema → `memory-architect` (done)
 - Stakeholder field schema → `stakeholder-architect` (done)
-- Predictive templates + binding principles → `prediction-architect` (done; your prediction-runtime carries their rules verbatim)
 - Constitution + governance hooks → `governance-architect` (done)
 
 ## Definition of done
 
-- 7 generic worker agents written + 1 README + 1 design patterns doc = 9 files
+- 6 generic worker agents written + 1 README + 1 design patterns doc = 8 files
 - Each agent has scope, tool list rationale, reporting format, "do NOT own" section
 - `docs/agents.md` covers parallel/sequential patterns, isolation, model selection, anti-patterns
-- prediction-runtime carries 8 binding principles from prediction-architect verbatim
 - profile-bootstrap references stakeholder.template.md schema
 - Lattice mental-fit test passes (each agent makes sense for Lattice operational scenarios)
 - Zero domain-leak references

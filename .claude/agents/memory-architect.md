@@ -29,7 +29,7 @@ Key files to study (read fully):
 - `stakeholders/*.md` — per-person profiles (note: stakeholder schema details belong to `stakeholder-architect` — focus only on how stakeholder profiles fit into memory architecture, not field-level schema)
 - `archive/*.md` — retirement target for resolved items
 - `audit_state.md`, `digest_state.md` — operational state files
-- `audits/`, `branch-out/`, `shadow/`, `calibration/`, `watch/`, `intel/` — peripheral deep-storage categories (note their existence, document as optional layers — do not deep-dive)
+- `audits/`, `watch/`, `intel/` — peripheral deep-storage categories (note their existence, document as optional layers — do not deep-dive)
 
 Also read the project's `CLAUDE.md` (specifically "Memory authoring rules" and "MEMORY SYSTEM (4 vrstvy)" sections) to understand stated rules vs implementation.
 
@@ -65,7 +65,7 @@ Write to `~/dev/Giovanni/memory/`:
 
 5. **Hard limits with rationale.** Document the 300-line and 2 % strikethrough limits with explicit reasoning (why these numbers, what they prevent). Don't copy without justification.
 
-6. **Layer 3 inventory complete but not deep.** List all Layer 3 subdirectories (decisions/, briefs/, stakeholders/, archive/, branch-out/, shadow/, calibration/, audits/, watch/, intel/) with one-line purpose each. Detailed schemas for branch-out/shadow/calibration/intel are other architects' domains — defer to them with a `→ see <architect>` pointer. Memory-architect owns the storage taxonomy, not the per-folder content design.
+6. **Layer 3 inventory complete but not deep.** List all Layer 3 subdirectories (decisions/, briefs/, stakeholders/, archive/, audits/, watch/, intel/) with one-line purpose each. Detailed schemas for audits/watch/intel are other architects' domains — defer to them with a `→ see <architect>` pointer. Memory-architect owns the storage taxonomy, not the per-folder content design.
 
 7. **Pointer format consistent.** Document the relative-path pointer convention from source (`→ topics/<slug>.md`, `[<slug>](path)`, full repo-relative for cross-cuts). Templates use this convention.
 
@@ -74,7 +74,6 @@ Write to `~/dev/Giovanni/memory/`:
 - **Stakeholder profile schema** (sentiment trajectory, active threads, communication style fields) → `stakeholder-architect`
 - **Constitution pattern** → `governance-architect`
 - **Daily digest mechanics** → `digest-architect`
-- **Predictive layer (branch-out / shadow / calibration)** → `prediction-architect`
 - **Adversarial review workflow** → `adversarial-architect`
 - **Hook scripts (auto-regen MAP, audit cadence warnings)** → `governance-architect`
 

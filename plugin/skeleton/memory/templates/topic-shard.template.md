@@ -55,16 +55,8 @@ related_topics: []
 # references topic B in `related_topics`, B should reference A too.
 
 # ============================================================================
-# OPTIONAL FIELDS — uncomment only if the corresponding L3 layer is in use
+# OPTIONAL FIELDS — uncomment only if in use
 # ============================================================================
-
-# related_branch_outs: []
-# # Paths to predictive simulations (see prediction-architect).
-# # Omit if no predictive layer.
-
-# related_shadows: []
-# # Paths to shadow hypotheses tracking this topic (see prediction-architect).
-# # Omit if no shadow layer.
 
 # affects_gates: []
 # # Milestone gate IDs this topic blocks/unblocks (e.g. ["G09", "G15"]).
@@ -151,7 +143,6 @@ What would cause this topic to advance, branch, or close. These are the
 
 Use this section as input to:
 - watch-list scans (governance-architect)
-- branch-out predictive simulations (prediction-architect)
 - decision record `trigger_conditions` fields (when graduating a sub-decision)
 -->
 

@@ -7,7 +7,6 @@ Operational execution: spawn `giovanni:adversarial-reviewer` agent (`${CLAUDE_PL
 Related — distinct workflow, not interchangeable:
 
 - **Content QA** (consistency, voice, provenance, broken cross-refs) → `giovanni:deliverable-reviewer` agent. Both can run on the same artifact for different layers.
-- **Predictive lookback** (adversarial check against shadow-hypothesis verdicts) → `/giovanni:shadow-review` slash command running through `giovanni:prediction-runtime`. Same default-skeptical principle, applied to predictions instead of drafts.
 
 ---
 
@@ -32,7 +31,6 @@ Any of the following invokes adversarial review:
 - **Position papers** — fundraise narratives, board materials, strategy memos
 - **Public / external communications** — customer messages, partner letters, press releases
 - **High-stakes internal communications** — escalations, comp / hiring / board-level proposals
-- **Predictive forecasts** — branch-out artifacts on user request, shadow-hypothesis verdicts on user request
 
 ### Out of scope — route elsewhere
 
@@ -119,7 +117,7 @@ Rules of the gate:
 
 Adversarial review is not "list a few gaps and walk away". The reviewer must construct the **explicit strongest counter-argument** to the draft's central position.
 
-Binding prompt (mirrored from the predictive layer's adversarial lookback discipline):
+Binding prompt:
 
 > **What are the strongest arguments this position is WRONG, even if the draft initially makes it sound right? Is any of that true?**
 
@@ -197,7 +195,6 @@ This is not a real-time calibration loop (yet). The pattern surfaces at quarterl
 | Adjacent | Relationship |
 |---|---|
 | `giovanni:deliverable-reviewer` (content QA) | Different layer, same artifact. Adversarial = "should we send this at all"; content QA = "is what we're sending mechanically correct". Both can run on the same file; neither replaces the other. |
-| `/giovanni:shadow-review` (predictive lookback) | Same default-skeptical principle, applied to predictions instead of drafts. The shadow-hypothesis template's `adversarial_check` field is this principle inside the predictive layer. |
 | `giovanni:researcher` → adversarial-reviewer (sequential chain) | Pattern documented in `${CLAUDE_PLUGIN_ROOT}/docs/agents.md` §9: research output (e.g. constitution patch proposal) gets adversarial review before the main thread applies. |
 | Constitution patches | Always get adversarial review before commit. Constitution is the canonical doc; bad patches propagate. |
 

@@ -34,7 +34,6 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `hook-syntax` | every `hooks/*.sh` parses (`bash -n`) | critical | lint.sh |
 | `script-syntax` | every `scripts/*.sh` and `scripts/git-hooks/*` parses | critical | lint.sh |
 | `adversarial-verdict-format` | review output carries a verdict in the declared shape | medium | lint.py |
-| `branch-out-no-recommendation` | branch-out artifacts present trade-offs, never a recommended move | high | lint.py |
 | `constitution-anchors` | every H2/H3 in the constitution has a stable `{#anchor}` | medium | lint.py |
 | `decision-trigger-conditions` | every decision record has non-empty `trigger_conditions` | high | lint.py |
 | `deliverables-registry` | every `deliverables/` item has a lifecycle entry | medium | lint.py |
@@ -43,8 +42,6 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `hooks-portable-date` | hooks use no single-platform commands | high | lint.py |
 | `l1-size` | L1 operational memory within its line budget | high / critical | lint.py |
 | `l1-strikethrough-ratio` | strikethrough in L1 below threshold (soft-delete creep) | medium | lint.py |
-| `no-percentages-in-predictions` | predictions use tiers, never percentages | high | lint.py |
-| `shadow-expired-pending` | no shadow hypothesis sits pending past its horizon | medium | lint.py |
 | `slash-command-registry` | commands referenced in docs exist, and vice versa | medium | lint.py |
 | `stakeholder-frontmatter` | stakeholder profiles carry the required fields | medium | lint.py |
 | `stakeholder-slug-exists` | every referenced stakeholder slug resolves to a profile | medium | lint.py |
@@ -74,7 +71,7 @@ Hooks warn or gate in the moment. They are **additive** to lint, never a substit
 | `post-memory-edit.sh` | `memory/MAP.md` never drifts from `memory/` | regenerates |
 | `post-constitution-edit-check.sh` | constitution amendments follow the supersede + changelog convention | reminds |
 | `session-start-audit-check.sh` | audit cadence, L1 size, strikethrough creep, consistency-check cadence + pending triage | warns |
-| `session-start-digest.sh` | digest cadence, expired drift acks, shadow-review cadence | warns |
+| `session-start-digest.sh` | digest cadence, expired drift acks; records the plugin root for the git gates and reinstalls an outdated Giovanni pre-commit hook after a plugin update | warns |
 | `check-decision-records.sh` | no commit with an empty `trigger_conditions` | blocks |
 | `check-unmerged-claude-branches.sh` | no forgotten unmerged `claude/*` branches | warns |
 | `block-external-writes.sh` | external writes gated per action; demoted channels denied | gates |
@@ -95,8 +92,6 @@ Every hook is shell form — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<file>.sh"` — 
 | `trajectory-cap` | a stakeholder profile keeps its 10 newest trajectory entries; older ones live verbatim in `stakeholders/_history/<slug>.md` | 14 d | light audit, second step |
 | `audit-full` | section-by-section L1 review, shard graduation, archival | 35 d | hook warns |
 | `shard-retirement` | resolved shards move to `topics/_resolved/` | 60 d | full audit |
-| `shadow-review` | shadow hypotheses audited for calibration | 90 d | hook warns |
-| `calibration-report` | actor-score calibration written up | monthly | `/giovanni:calibration-report` |
 | `consistency-check` | 8 semantic drift checks the linter cannot reach, incl. knowledge↔knowledge and outbound published pages | weekly | `/giovanni:consistency-check` |
 | `re-grounding` | every FACT promoted to canon or shipped in a deliverable has a primary anchor verified this cycle | at the two gates | constitution amendment · deliverable ship |
 
@@ -147,7 +142,7 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 
 - **Rule:** before any ranked output, check whether any correction this cycle lowered an item's stakes. If every correction raised urgency, say so.
 - **Why:** both errors from the same morning in the source (a rotted silence counter, see `silence-counter-verified`, and the retracted position above) raised urgency. Neither lowered it. Random retrieval noise points both ways. A system whose job is ranking priorities pulls toward overstating stakes, because stakes are what justify a rank.
-- **Enforced by:** digest Step 10.6 renders `⚠ asymmetry: <N>↑ / 0↓`. The same flag three runs in a row means the bias belongs to the render step and needs a structural fix, not another reminder.
+- **Enforced by:** digest Step 8.6 renders `⚠ asymmetry: <N>↑ / 0↓`. The same flag three runs in a row means the bias belongs to the render step and needs a structural fix, not another reminder.
 
 ### `subagent-transcript-ban`
 
@@ -210,4 +205,10 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 
 | Id | Retired | Reason |
 |---|---|---|
-| — | — | Nothing retired yet. When something is, its row stays here forever and its id is never reused. |
+| `branch-out-no-recommendation` | 0.3.0 (2026-12-10) | Lint rule of the removed predictive layer (branch-out artifacts stayed generative, no recommended move). |
+| `no-percentages-in-predictions` | 0.3.0 (2026-12-10) | Lint rule of the removed predictive layer (three likelihood tiers, never numeric probabilities). |
+| `shadow-expired-pending` | 0.3.0 (2026-12-10) | Lint rule of the removed predictive layer (no shadow hypothesis pending past its horizon). |
+| `shadow-review` | 0.3.0 (2026-12-10) | 90-day cadence of the removed predictive layer (adversarial lookback over shadow hypotheses). |
+| `calibration-report` | 0.3.0 (2026-12-10) | Monthly cadence of the removed predictive layer (per-actor calibration report). |
+
+All five went with one decision: the predictive layer was removed after the source implementation ran it for six months and it decided nothing in the principal's domain. A row stays here forever and its id is never reused.

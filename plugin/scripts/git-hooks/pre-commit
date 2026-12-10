@@ -48,12 +48,16 @@
 # in the framework repo because its denylist names the source domain) is copied in, or
 # the domain-leak check would run with an empty denylist and pass.
 #
-# WHY ANY CHANGE UNDER THE SOURCE DIRS TRIGGERS ALL GENERATORS
+# WHY EVERY COMMIT REGENERATES, NOT ONLY ONE THAT TOUCHES THE SOURCE DIRS
 # The source started with a precise list of which paths feed which generator. The
 # list rotted twice in a month (the map also reads the constitution's line count and
-# a newer memory subdirectory), and each time a commit went out with a stale map. A
-# regen that changes nothing stages nothing, so running it more often costs a second,
-# not correctness.
+# a newer memory subdirectory), and each time a commit went out with a stale map. The
+# next version triggered on any staged change under the source dirs — and that still
+# missed one case: a plugin update that changes what a generator prints. The indexes
+# are then stale with no source change at all, and every commit outside the source
+# dirs is blocked by the lint until somebody happens to touch memory. So the regen
+# runs on every commit. A regen that changes nothing stages nothing, and the
+# HEAD + staged worktree is built for the lint gate anyway.
 
 set -uo pipefail
 
@@ -152,7 +156,6 @@ regen() {
 }
 
 STAGED=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMRD)
-GEN_RE="^(${KNOWLEDGE_DIR}/|${MEMORY_DIR}/|\.claude/|plugin/|CLAUDE\.md$|${DELIVERABLES_DIR}/_registry\.yaml$)"
 
 # One HEAD+staged worktree serves both the regen and the lint gate.
 if [ -n "${STAGED}" ] && ! build_stage_worktree; then
@@ -166,7 +169,7 @@ if [ -n "${STAGED}" ] && ! build_stage_worktree; then
 fi
 
 NEED_INDEX=0; NEED_MAP=0; NEED_REG=0
-if [ -n "${STAGED}" ] && echo "${STAGED}" | grep -qE "${GEN_RE}"; then
+if [ -n "${STAGED}" ]; then
     [ -f "${INDEX_OUT}" ] && [ -f "${PLUGIN}/scripts/build-knowledge-index.sh" ] && NEED_INDEX=1
     [ -f "${MAP_OUT}" ] && [ -f "${PLUGIN}/scripts/build-memory-map.sh" ] && NEED_MAP=1
     [ -f "${DELIVERABLES_DIR}/_registry.yaml" ] && [ -f "${PLUGIN}/scripts/build-deliverables-registry.py" ] \

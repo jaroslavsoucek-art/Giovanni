@@ -6,94 +6,96 @@
 
 | Surface | Count |
 |---|---|
-| plugin skills (`skills/*/SKILL.md`) | 11 |
+| plugin skills (`skills/*/SKILL.md`) | 12 |
 | plugin agents (`agents/*.md`) | 8 |
-| plugin hooks (`hooks/*.sh`) | 9 |
-| plugin lint rules (`scripts/lint_rules/*.py`) | 25 |
+| plugin hooks (`hooks/*.sh`) | 14 |
+| plugin lint rules (`scripts/lint_rules/*.py`) | 27 |
 | project workflows (`.claude/workflows/*.md`) | 0 |
 | project commands (`.claude/commands/*.md`) | 0 |
-| project agents (`.claude/agents/*.md`) | 9 |
+| project agents (`.claude/agents/*.md`) | 8 |
 | project hooks (`.claude/hooks/*.sh`) | 0 |
 | project skills (`.claude/skills/*/`) | 0 |
 
 ## plugin hooks.json (event → registered commands)
 
-- **PostToolUse** (3): `hooks/post-constitution-edit-check.sh`, `hooks/post-knowledge-edit.sh`, `hooks/post-memory-edit.sh`
-- **PreToolUse** (2): `hooks/block-external-writes.sh`, `hooks/check-decision-records.sh`
-- **SessionStart** (2): `hooks/session-start-audit-check.sh`, `hooks/session-start-digest.sh`
-- **Stop** (2): `hooks/check-unmerged-claude-branches.sh`, `hooks/stop-ephemeral-commit-guard.sh`
+- **PostToolUse** (3): `"hooks/post-constitution-edit-check.sh"`, `"hooks/post-knowledge-edit.sh"`, `"hooks/post-memory-edit.sh"`
+- **PreToolUse** (3): `"hooks/block-external-writes.sh"`, `"hooks/check-decision-records.sh"`, `"hooks/pre-edit-confirm.sh"`
+- **SessionStart** (3): `"hooks/session-start-audit-check.sh"`, `"hooks/session-start-digest.sh"`, `"hooks/session-start-inbox.sh"`
+- **Stop** (4): `"hooks/check-unmerged-claude-branches.sh"`, `"hooks/stop-autocommit.sh"`, `"hooks/stop-ephemeral-commit-guard.sh"`, `"hooks/stop-session-record.sh"`
+- **UserPromptSubmit** (1): `"hooks/prompt-correction.sh"`
 
 ## plugin skills (directory → SKILL.md + procedure)
 
 | file | lines | bytes | hash |
 |---|---|---|---|
-| `skills/branch-out/SKILL.md` | 103 | 7085 | `c6e5c7fc92` |
-| `skills/calibration-report/SKILL.md` | 105 | 6554 | `8cebafd15d` |
-| `skills/consistency-check/SKILL.md` | 119 | 8044 | `9ce96cb78a` |
-| `skills/consistency-review/SKILL.md` | 81 | 5312 | `b1e933bc9a` |
-| `skills/consistency-review/procedure.md` | 142 | 7709 | `303dbfe4d4` |
-| `skills/digest/SKILL.md` | 105 | 7999 | `b6cba26eab` |
-| `skills/digest/procedure.md` | 566 | 40282 | `1b1b9080ff` |
+| `skills/consistency-check/SKILL.md` | 119 | 8063 | `92136d0ed1` |
+| `skills/consistency-review/SKILL.md` | 81 | 5429 | `846ea04e47` |
+| `skills/consistency-review/procedure.md` | 145 | 8566 | `5ed82564f0` |
+| `skills/digest/SKILL.md` | 107 | 8568 | `dd31985d4c` |
+| `skills/digest/procedure.md` | 474 | 36463 | `a9d0ff9d57` |
+| `skills/inbox/SKILL.md` | 57 | 2871 | `07b8a12e87` |
 | `skills/init/SKILL.md` | 59 | 4128 | `3e82e58968` |
-| `skills/market-radar/SKILL.md` | 140 | 9392 | `db50e11a1a` |
-| `skills/pulse/SKILL.md` | 70 | 4390 | `dea3a0b35b` |
-| `skills/redline/SKILL.md` | 111 | 5927 | `e865b4790a` |
-| `skills/review/SKILL.md` | 120 | 7581 | `880d988a7e` |
-| `skills/review/procedure.md` | 239 | 15256 | `b3d9166e0e` |
-| `skills/shadow-review/SKILL.md` | 125 | 9845 | `eda7937faf` |
+| `skills/learn-history/SKILL.md` | 54 | 4565 | `48625fda7f` |
+| `skills/learn-history/procedure.md` | 70 | 4404 | `224b7b5c47` |
+| `skills/learn/SKILL.md` | 69 | 4161 | `de5ab165c1` |
+| `skills/market-radar/SKILL.md` | 140 | 9327 | `ad766f3c5c` |
+| `skills/pulse/SKILL.md` | 70 | 4454 | `db92f53a73` |
+| `skills/redline/SKILL.md` | 111 | 5921 | `1e91d2da5a` |
+| `skills/review/SKILL.md` | 120 | 7554 | `10aa16c8f6` |
+| `skills/review/procedure.md` | 236 | 14589 | `a297081641` |
+| `skills/schedule/SKILL.md` | 40 | 1988 | `7d2e86f5ce` |
 
 ## plugin agents
 
 | file | lines | bytes | hash |
 |---|---|---|---|
-| `agents/adversarial-reviewer.md` | 215 | 14246 | `85ab172dd0` |
-| `agents/consistency-checker.md` | 279 | 16731 | `74480f26ae` |
+| `agents/adversarial-reviewer.md` | 213 | 13875 | `1a9c5d228b` |
+| `agents/consistency-checker.md` | 287 | 17881 | `a226b131f0` |
 | `agents/deliverable-reviewer.md` | 137 | 6699 | `1713c1245b` |
-| `agents/market-radar.md` | 248 | 12041 | `9bcdefa461` |
-| `agents/prediction-runtime.md` | 467 | 22829 | `50ed6f5136` |
-| `agents/profile-bootstrap.md` | 181 | 10109 | `35f7201555` |
-| `agents/researcher.md` | 149 | 6716 | `d3ca7eb57a` |
-| `agents/source-puller.md` | 135 | 10623 | `d375b92a3a` |
+| `agents/history-analyst.md` | 87 | 7347 | `9b3aa74caa` |
+| `agents/market-radar.md` | 251 | 12629 | `a7bdcb0cbc` |
+| `agents/profile-bootstrap.md` | 180 | 10834 | `7e853860f0` |
+| `agents/researcher.md` | 149 | 6700 | `4614a0fc5f` |
+| `agents/source-puller.md` | 142 | 11058 | `b99923e651` |
 
 ## plugin hooks
 
 | file | lines | bytes | hash |
 |---|---|---|---|
-| `hooks/block-external-writes.sh` | 128 | 5334 | `8fed6e379d` |
-| `hooks/check-decision-records.sh` | 132 | 4682 | `fd1e4d53b8` |
-| `hooks/check-unmerged-claude-branches.sh` | 60 | 2215 | `4bc64f4fc9` |
-| `hooks/post-constitution-edit-check.sh` | 96 | 3354 | `9d2d685ac8` |
-| `hooks/post-knowledge-edit.sh` | 73 | 2571 | `cfcfadbd8a` |
-| `hooks/post-memory-edit.sh` | 78 | 2765 | `12720118c4` |
-| `hooks/session-start-audit-check.sh` | 132 | 5842 | `f1af753cb0` |
-| `hooks/session-start-digest.sh` | 174 | 7384 | `f72339ac37` |
-| `hooks/stop-ephemeral-commit-guard.sh` | 49 | 1807 | `ba02c2db80` |
+| `hooks/block-external-writes.sh` | 34 | 1940 | `54f47ec9a9` |
+| `hooks/check-decision-records.sh` | 65 | 2496 | `364c8c9331` |
+| `hooks/check-unmerged-claude-branches.sh` | 46 | 2168 | `3a76faf044` |
+| `hooks/post-constitution-edit-check.sh` | 58 | 2686 | `b6f6875cfe` |
+| `hooks/post-knowledge-edit.sh` | 37 | 1892 | `7df23cab42` |
+| `hooks/post-memory-edit.sh` | 43 | 2140 | `c7067010c8` |
+| `hooks/pre-edit-confirm.sh` | 19 | 947 | `17cee98a55` |
+| `hooks/prompt-correction.sh` | 16 | 798 | `6e7629091e` |
+| `hooks/session-start-audit-check.sh` | 103 | 5316 | `a5b9abeebe` |
+| `hooks/session-start-digest.sh` | 93 | 5128 | `2463b8a5ef` |
+| `hooks/session-start-inbox.sh` | 19 | 948 | `a3a6911361` |
+| `hooks/stop-autocommit.sh` | 22 | 1122 | `9349ce60af` |
+| `hooks/stop-ephemeral-commit-guard.sh` | 36 | 1700 | `3cd569b960` |
+| `hooks/stop-session-record.sh` | 21 | 1031 | `fcefa9aa1a` |
 
 ## project agents
 
 | file | lines | bytes | hash |
 |---|---|---|---|
-| `.claude/agents/README.md` | 18 | 2308 | `1f85993be1` |
-| `.claude/agents/adversarial-architect.md` | 144 | 11429 | `b0d2e4b873` |
-| `.claude/agents/digest-architect.md` | 174 | 12672 | `09f59a660e` |
-| `.claude/agents/governance-architect.md` | 172 | 13239 | `015dd5cc6d` |
-| `.claude/agents/memory-architect.md` | 101 | 8542 | `7a7b0bf0b0` |
-| `.claude/agents/prediction-architect.md` | 208 | 16397 | `7d76bb033a` |
-| `.claude/agents/slash-command-architect.md` | 153 | 10903 | `c69b3e9c8c` |
-| `.claude/agents/stakeholder-architect.md` | 140 | 12868 | `2b4801812c` |
-| `.claude/agents/subagent-roster-architect.md` | 150 | 13057 | `52f63f101d` |
-
-## project hooks
-
-| file | lines | bytes | hash |
-|---|---|---|---|
+| `.claude/agents/README.md` | 17 | 2095 | `b62acbea68` |
+| `.claude/agents/adversarial-architect.md` | 141 | 10894 | `8f9a92bfb2` |
+| `.claude/agents/digest-architect.md` | 159 | 10330 | `16ef5ee250` |
+| `.claude/agents/governance-architect.md` | 169 | 12954 | `a1dda63df7` |
+| `.claude/agents/memory-architect.md` | 100 | 8361 | `c95d6f9803` |
+| `.claude/agents/slash-command-architect.md` | 127 | 8442 | `7bc5c1ee81` |
+| `.claude/agents/stakeholder-architect.md` | 138 | 12617 | `4a39b109a1` |
+| `.claude/agents/subagent-roster-architect.md` | 138 | 11646 | `cde051636d` |
 
 ## root files
 
 | file | lines | bytes | hash |
 |---|---|---|---|
-| `CLAUDE.md` | 89 | 6680 | `0c35a6bc17` |
-| `plugin:templates/CLAUDE.template.md` | 156 | 13690 | `1bf088e4f1` |
-| `plugin:docs/invariants.md` | 161 | 13913 | `7fb5d0c0c8` |
-| `plugin:scripts/lint.sh` | 314 | 12199 | `ea931f1866` |
-| `plugin:scripts/lint.py` | 339 | 11841 | `c14558365f` |
+| `CLAUDE.md` | 87 | 7902 | `c88d109246` |
+| `plugin:templates/CLAUDE.template.md` | 176 | 17545 | `828b6324bd` |
+| `plugin:docs/invariants.md` | 214 | 24761 | `033fffb1a6` |
+| `plugin:scripts/lint.sh` | 330 | 13385 | `96f36f6aa2` |
+| `plugin:scripts/lint.py` | 397 | 15436 | `fb6776e3f0` |

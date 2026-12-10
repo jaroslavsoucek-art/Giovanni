@@ -62,8 +62,3 @@
 ## What would be a win
 
 Sarah leaves the 1:1 with calibrated awareness of dp1 risk (treating it as managed not crisis), confirmed support for VP Eng hire-close, an agreement to redline Series B narrative v0.3, and a clear trigger rule for when dp1 escalates to board.
-
-## Predictive layer
-
-- **Decision draft pending this meeting:** `memory/decisions/2026-05-26-series-b-narrative-v0.4-direction.md` (will only be created if Sarah's input materially shifts direction).
-- **Shadow hypothesis active:** Sarah pushes for bridge round suggestion (horizon t+1; if she does, signal Series B confidence concern is higher than she's shown).

@@ -39,8 +39,6 @@ Fixture content rules: synthetic test domain only (Lattice Finance cast), Englis
 - `l1-strikethrough-ratio` — pass: no strikethrough; fail: ratio over the (overridden) max
 - `decision-trigger-conditions` — pass: filled trigger section; fail: empty section
 - `topic-shard-frontmatter` — pass: complete frontmatter; fail: missing fields + bad status
-- `shadow-expired-pending` — pass: pending inside horizon + resolved with adversarial_check; fail: pending past horizon + resolved with empty adversarial_check
-- `branch-out-no-recommendation` — pass: generative trade-off matrix; fail: recommendation prose + section
 - `stakeholder-frontmatter` — pass: schema-complete profile; fail: missing fields, bad enums, slug↔filename mismatch
 - `deliverables-registry` — pass: registry ↔ files consistent; fail: invalid status, orphan entry, unregistered file
 - `registry-stale` — pass: REGISTRY.md matches regen; fail: REGISTRY.md stale vs `_registry.yaml`
@@ -50,4 +48,4 @@ Fixture content rules: synthetic test domain only (Lattice Finance cast), Englis
 - `readme-surface` — pass: README names the workflow, the command and the skill; fail: `fixture-flow` is missing while `st-fixture-flow` is present (substring matching would pass it)
 - `digest-items-ledger` — pass: a valid ledger + a verbal ack in the state file; fail: the same ledger + a digest drift ack kept as a line in the state file
 
-Checks without fixtures (covered by lint runs against the real repo for now): `index-stale`, `map-stale`, `hook-syntax`, `script-syntax` (need a git repo / scripts tree inside the fixture), `digest-state-freshness` (needs date manipulation), `constitution-anchors`, `domain-leak`, `adversarial-verdict-format`, `no-percentages-in-predictions`, `slash-command-registry`, `stakeholder-slug-exists`. Follow-up can extend.
+Checks without fixtures (covered by lint runs against the real repo for now): `index-stale`, `map-stale`, `hook-syntax`, `script-syntax` (need a git repo / scripts tree inside the fixture), `digest-state-freshness` (needs date manipulation), `constitution-anchors`, `domain-leak`, `adversarial-verdict-format`, `slash-command-registry`, `stakeholder-slug-exists`. Follow-up can extend.

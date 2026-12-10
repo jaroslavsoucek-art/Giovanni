@@ -6,9 +6,6 @@
 #   1. last_run_timestamp is older than $GIOVANNI_DIGEST_THRESHOLD_HOURS
 #      (default 12h) → digest reminder
 #   2. one or more active acks are past expires_at → expired-drift flag
-#   3. last_shadow_review_date is older than its review_cadence_days OR null
-#      while the framework has been active > cadence days → shadow review
-#      reminder
 #
 # All warnings are SOFT — the hook never blocks the session start. It exits 0
 # in all paths.
@@ -22,7 +19,6 @@
 #   GIOVANNI_MEMORY_DIR                  default "memory"
 #   GIOVANNI_DIGEST_STATE_FILE           default "digest_state.md"
 #   GIOVANNI_DIGEST_THRESHOLD_HOURS      default 12
-#   GIOVANNI_SHADOW_REVIEW_CADENCE_DAYS  default 90
 
 set +e
 # Run only under Claude Code: the helpers live at a literal path under the plugin root.
@@ -36,6 +32,23 @@ GIT_DIR_PATH=$(git -C "${REPO_ROOT}" rev-parse --git-common-dir 2>/dev/null)
 if [ -n "${GIT_DIR_PATH}" ]; then
     case "${GIT_DIR_PATH}" in /*) ;; *) GIT_DIR_PATH="${REPO_ROOT}/${GIT_DIR_PATH}" ;; esac
     printf '%s\n' "${CLAUDE_PLUGIN_ROOT}" > "${GIT_DIR_PATH}/giovanni-plugin-root" 2>/dev/null || true
+    # A plugin update replaces the plugin, not the copy of its pre-commit hook that
+    # install-hooks.sh left in the project. The marker above then points the old hook
+    # at the new generators and the new lint: an old hook that regenerates the indexes
+    # only when their sources are staged, next to a generator whose output changed,
+    # blocks every commit outside those sources with `index-stale`. So when the
+    # installed hook is ours and no longer the one this plugin ships, install again.
+    # A hook that is not ours is left alone.
+    GIT_HOOK="$(git -C "${REPO_ROOT}" rev-parse --git-path hooks 2>/dev/null)/pre-commit"
+    case "${GIT_HOOK}" in /*|[A-Za-z]:*) ;; *) GIT_HOOK="${REPO_ROOT}/${GIT_HOOK}" ;; esac
+    SHIPPED_HOOK="${CLAUDE_PLUGIN_ROOT}/scripts/git-hooks/pre-commit"
+    if [ -f "${GIT_HOOK}" ] && [ -f "${SHIPPED_HOOK}" ] \
+        && grep -q 'Giovanni pre-commit' "${GIT_HOOK}" 2>/dev/null \
+        && ! cmp -s "${GIT_HOOK}" "${SHIPPED_HOOK}"; then
+        bash "${CLAUDE_PLUGIN_ROOT}/scripts/install-hooks.sh" --project-root "${REPO_ROOT}" >/dev/null 2>&1 || true
+        # install-hooks.sh records the plugin root in its own form; keep the session's.
+        printf '%s\n' "${CLAUDE_PLUGIN_ROOT}" > "${GIT_DIR_PATH}/giovanni-plugin-root" 2>/dev/null || true
+    fi
 fi
 
 MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
@@ -43,17 +56,12 @@ STATE_FILENAME="${GIOVANNI_DIGEST_STATE_FILE:-digest_state.md}"
 STATE_FILE="${REPO_ROOT}/${MEMORY_DIR}/${STATE_FILENAME}"
 THRESHOLD_HOURS=${GIOVANNI_DIGEST_THRESHOLD_HOURS:-12}
 THRESHOLD_SECONDS=$((THRESHOLD_HOURS * 3600))
-SHADOW_CADENCE_DAYS=${GIOVANNI_SHADOW_REVIEW_CADENCE_DAYS:-90}
 [ -f "${STATE_FILE}" ] || exit 0
 WARNINGS=""
 
 iso_to_epoch() {
     [ -z "$1" ] && return 1
     "${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" epoch iso "$1" 2>/dev/null || return 1
-}
-date_to_epoch() {
-    [ -z "$1" ] && return 1
-    "${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" epoch date "$1" 2>/dev/null || return 1
 }
 
 NOW_EPOCH=$(date -u +%s)
@@ -63,7 +71,7 @@ if [ -n "${TS}" ]; then
         AGE=$((NOW_EPOCH - TS_EPOCH))
         if [ "${AGE}" -ge "${THRESHOLD_SECONDS}" ]; then
             AGE_HOURS=$((AGE / 3600))
-            WARNINGS="${WARNINGS}🔄 Digest stale: last run ${AGE_HOURS}h ago (cutoff ${THRESHOLD_HOURS}h). Consider running \`/giovanni:digest\` — pulls sources, drift detection, briefs for ≤48h events, predictive lookback. Skip with one word if you're already mid-task.\n"
+            WARNINGS="${WARNINGS}🔄 Digest stale: last run ${AGE_HOURS}h ago (cutoff ${THRESHOLD_HOURS}h). Consider running \`/giovanni:digest\` — pulls sources, drift detection, briefs for ≤48h events. Skip with one word if you're already mid-task.\n"
         fi
     else
         # Not a timestamp. On a fresh scaffold it is the template placeholder: no digest
@@ -79,28 +87,6 @@ EXPIRED_COUNT=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" a
 if [ "${EXPIRED_COUNT:-0}" -gt 0 ]; then
     WARNINGS="${WARNINGS}⚠ ${EXPIRED_COUNT} active ack(s) past expiry in ${MEMORY_DIR}/${STATE_FILENAME}. Next \`/giovanni:digest\` will re-evaluate the underlying drift; either patch canonical state or extend the ack consciously.\n"
 fi
-
-LAST_SR=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" field "${STATE_FILE}" '^- last_shadow_review_date:' first)
-case "${LAST_SR}" in
-    null|"")
-        if [ -n "${TS}" ]; then
-            if TS_EPOCH=$(iso_to_epoch "${TS}"); then
-                AGE_DAYS=$(( (NOW_EPOCH - TS_EPOCH) / 86400 ))
-                if [ "${AGE_DAYS}" -gt "${SHADOW_CADENCE_DAYS}" ]; then
-                    WARNINGS="${WARNINGS}⚠ /giovanni:shadow-review has never run; framework active >${SHADOW_CADENCE_DAYS}d. Pending shadow hypotheses are accumulating without verdict. Run \`/giovanni:shadow-review\` at next convenience.\n"
-                fi
-            fi
-        fi
-        ;;
-    *)
-        if SR_EPOCH=$(date_to_epoch "${LAST_SR}"); then
-            AGE_DAYS=$(( (NOW_EPOCH - SR_EPOCH) / 86400 ))
-            if [ "${AGE_DAYS}" -gt "${SHADOW_CADENCE_DAYS}" ]; then
-                WARNINGS="${WARNINGS}⚠ /giovanni:shadow-review overdue: ${AGE_DAYS}d since ${LAST_SR} (cadence ${SHADOW_CADENCE_DAYS}d). Resolved-but-unverified shadow hypotheses are skewing calibration.\n"
-            fi
-        fi
-        ;;
-esac
 
 [ -z "${WARNINGS}" ] && exit 0
 "${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" context SessionStart "$(printf '%b' "${WARNINGS}")"

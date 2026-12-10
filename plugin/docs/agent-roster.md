@@ -1,6 +1,6 @@
 # Agent roster
 
-Giovanni's operational subagents. Each lives at `agents/<name>.md` in the plugin (this roster sits in `docs/` because a plugin's `agents/` directory may hold nothing but agent definitions) and is spawned via the `Agent` tool as **`giovanni:<name>`** — the plugin namespaces every agent, so `subagent_type: giovanni:prediction-runtime`, never the bare name. The roster below keeps the bare names because that is what the files are called; prefix when you spawn.
+Giovanni's operational subagents. Each lives at `agents/<name>.md` in the plugin (this roster sits in `docs/` because a plugin's `agents/` directory may hold nothing but agent definitions) and is spawned via the `Agent` tool as **`giovanni:<name>`** — the plugin namespaces every agent, so `subagent_type: giovanni:source-puller`, never the bare name. The roster below keeps the bare names because that is what the files are called; prefix when you spawn.
 
 The framework-building **architect agents** (memory-architect, governance-architect, …) are not here. They ran once, during Giovanni's own bootstrap, and live in the framework repo's `agents/`; a fork or a plugin install never needs them.
 
@@ -17,7 +17,6 @@ Design philosophy + invocation patterns: see [`docs/agents.md`](agents.md).
 | [`deliverable-reviewer`](../agents/deliverable-reviewer.md) | Pre-share content QA pass — consistency, diff vs prior, provenance, voice match. SHIP / REWRITE / KILL verdict. Read-only. | opus | After writing any deliverable in `deliverables/`; before sharing externally |
 | [`consistency-checker`](../agents/consistency-checker.md) | Semantic drift checks across memory + constitution + agent roster + decision records. Surfaces contradictions that deterministic lint can't catch. | sonnet | Via `/giovanni:consistency-check` — NOT auto. Cadence is configurable per fork. |
 | [`market-radar`](../agents/market-radar.md) | Proactive external competitive / market intelligence scan. Default = periodic sweep; focused = topic / market / competitor deep-dive | opus | Via `/giovanni:market-radar`. Manual cadence; weekly default. |
-| [`prediction-runtime`](../agents/prediction-runtime.md) | Executes `/giovanni:branch-out` (active simulation), `/giovanni:shadow-review` (quarterly verdict pass), `/giovanni:calibration-report` (monthly aggregation). Carries the 8 binding principles. | opus | Via slash commands — never invoked directly by user. |
 | [`adversarial-reviewer`](../agents/adversarial-reviewer.md) | Adversarial review of strategic drafts — SHIP / REWRITE / KILL verdict with strongest counter-case construction. Default-critical mode, no flattery. | opus | Via `/giovanni:review` or `/giovanni:redline`; or when draft contains `[REVIEW]` tag or message starts with `review:` / `redline:` / `before send:` |
 
 ## When to spawn (rules of thumb)
@@ -35,7 +34,7 @@ Detailed criteria in [`docs/agents.md`](agents.md).
 
 > Any agent that writes under `memory/` MUST run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/build-memory-map.sh"` as its final step before reporting, or the map-stale lint check fails on the next commit.
 
-Currently applies to: `profile-bootstrap` (stakeholder profiles), `consistency-checker` (audit reports + state), `market-radar` (intel memos), `prediction-runtime` (branch-out artifacts, shadow YAMLs, decision drafts, calibration reports). Each of these agents carries a one-line post-write step referencing this rule. When adding a new writing agent, add the step — don't rediscover the gap.
+Currently applies to: `profile-bootstrap` (stakeholder profiles), `consistency-checker` (audit reports + state), `market-radar` (intel memos). Each of these agents carries a one-line post-write step referencing this rule. When adding a new writing agent, add the step — don't rediscover the gap.
 
 ## Frontmatter convention (all agents)
 

@@ -199,14 +199,12 @@ readonly_channels: []
 
 # A layer set to false is off: init does not scaffold it, its lint rules
 # no-op (they declare LAYER = "<name>"), its skills refuse to run.
-# Set at scaffold time with `init-fork.sh --without predictive,stakeholders,digest`
+# Set at scaffold time with `init-fork.sh --without stakeholders,digest`
 # or edit here. See docs/autonomy.md § Layers.
 #
-#   predictive    branch-out, shadow hypotheses, calibration
 #   stakeholders  per-person sentiment-trajectory profiles
 #   digest        the daily multi-source digest (digest_sources/state, source-puller)
 layers:
-  predictive: true
   stakeholders: true
   digest: true
 

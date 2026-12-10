@@ -121,8 +121,8 @@ prediction of what they'll push on.
 
 For each: what they'll say, why they'll say it, how to address.
 
-This is the predictive layer of brief prep — what should be hard before the
-meeting starts.
+This is where brief prep anticipates what will be hard before the meeting
+starts.
 -->
 
 - **They'll likely say:** <prediction>. **Because:** <their interest>. **Response:** <how to handle>.
@@ -170,19 +170,3 @@ meeting, not just a list of items.
 -->
 
 <One-sentence win condition.>
-
-## Predictive layer (optional)
-
-<!--
-If you run a predictive layer (see prediction-architect), reference relevant
-artifacts:
-- Shadow hypotheses tracking this counterparty's likely moves
-- Branch-out simulations of meeting outcomes
-- Decision drafts pending the meeting
-
-Omit this section entirely if you don't run those layers.
--->
-
-- **Shadow [<id>] horizon t+1 / t+2** — <hypothesis tracked>
-- **Decision draft:** `memory/decisions/<...>` *(pending this meeting's outcome)*
-- **Branch-out:** `memory/branch-out/<...>` *(scenarios for this meeting)*

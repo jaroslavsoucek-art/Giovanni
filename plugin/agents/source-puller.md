@@ -135,7 +135,7 @@ You don't return a separate "summary" — your structured bullets ARE the delive
 ## What you do NOT own
 
 - **Synthesis across sources** → main thread / digest workflow
-- **Triage / prioritization** → digest workflow (e.g. drift detection, branch-out candidate triage)
+- **Triage / prioritization** → digest workflow (e.g. drift detection)
 - **Memory writes** → never. Read-only agent.
 - **Source configuration** (which channels, which mailboxes, which projects) → repo config in `memory/digest_sources.md` (or equivalent)
 - **Adversarial filtering / fact-checking** → researcher agent, downstream

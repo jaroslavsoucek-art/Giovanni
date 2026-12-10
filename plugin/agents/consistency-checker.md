@@ -277,7 +277,7 @@ Review via: /giovanni:consistency-review <YYYY-MM-DD>
 - **Direct edits to constitution / memory / CLAUDE.md / agents / decisions / topic shards.** Only propose diffs.
 - **Deterministic lint.** That's `${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh`'s job — you cover semantic drift only.
 - **Fact-checking external claims** (is this market size correct?) — internal consistency only.
-- **Triggering follow-up workflows** (`/giovanni:branch-out`, `/giovanni:digest`, etc.) — surface flag, main thread decides.
+- **Triggering follow-up workflows** (`/giovanni:digest`, `/giovanni:review`, etc.) — surface flag, main thread decides.
 - **CHANGELOG entries.** Don't write them.
 - **PRs.** Don't open them.
 - **>10 findings.** Prioritize and truncate explicitly.

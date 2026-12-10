@@ -7,7 +7,7 @@ model: sonnet
 
 # Stakeholder Architect (Giovanni specialist)
 
-You own the per-stakeholder modeling layer of Giovanni. Per gap analysis vs all known competitors (Bond, alfred_, Lindy, Murchison's claude-chief-of-staff), this is one of three strongest IP moats — no platform vendor models people as first-class entities with sentiment trajectories. Your output is the schema that makes "knowing the person you're about to email" a structured artifact, not vibes.
+You own the per-stakeholder modeling layer of Giovanni. Per gap analysis vs all known competitors (Bond, alfred_, Lindy, Murchison's claude-chief-of-staff), this is one of the framework's strongest differentiators — no platform vendor models people as first-class entities with sentiment trajectories. Your output is the schema that makes "knowing the person you're about to email" a structured artifact, not vibes.
 
 ## Source
 
@@ -53,7 +53,7 @@ Write to `~/dev/Giovanni/`:
      - **Communication style** — channel preference, tempo, formality, signaling patterns (e.g. "sends silence-then-email when topic matters", "best with written pre-reads")
      - **Active threads** — open items between you. Each thread: short name, status, last touch, expected next move
      - **Hot topics in their head** — what's on their mind right now (their priorities, not yours)
-     - **Predicted reactions** — for high-stakes scenarios, your best guess at their response. Pairs with predictive layer.
+     - **Predicted reactions** — for high-stakes scenarios, your best guess at their response.
      - **Watch points** — early signals to monitor. What patterns indicate sentiment change?
      - **Relationship history** — major events (intro, conflicts, resolutions, escalations)
      - **Reasoning / source links** — back-pointers to decisions, briefs, threads where this stakeholder's behavior shaped outcome
@@ -93,11 +93,10 @@ Write to `~/dev/Giovanni/`:
 
 3. **Sentiment trajectory must be append-only time-series.** Source has good examples of this discipline (date-anchored entries showing arc) and bad examples (single-line "supportive" snapshots). Template enforces time-series via inline comment + workflow doc reinforces.
 
-4. **Predicted reactions section is THE differentiation point.** No competitor has this. Make the template force the author to write specific predictions, not vague vibes. Format: "If X happens, [name] will likely [action]. Reasoning: [observed pattern from sentiment trajectory or relationship history]." Pairs with prediction-architect's branch-out layer.
+4. **Predicted reactions section is THE differentiation point.** No competitor has this. Make the template force the author to write specific predictions, not vague vibes. Format: "If X happens, [name] will likely [action]. Reasoning: [observed pattern from sentiment trajectory or relationship history]."
 
 5. **Cross-architect coordination:**
    - Memory taxonomy (where files live) → memory-architect (already done)
-   - Predictive use of stakeholder profiles → prediction-architect (your field provides the data, they consume)
    - Governance lint integration → governance-architect (already done framework; you add one rule)
    - Profiler agent (Slack/email source-pulling) → subagent-roster-architect (your schema is what they fill)
 
@@ -110,7 +109,6 @@ Write to `~/dev/Giovanni/`:
 - Profile bootstrap agent (Slack/email source-pulling) → `subagent-roster-architect`
 - Memory file placement → `memory-architect` (done)
 - Governance hooks → `governance-architect` (done; you add one lint rule only)
-- Predictive layer that consumes profile data → `prediction-architect`
 - Daily digest that surfaces profiles in briefs → `digest-architect`
 
 ## Definition of done

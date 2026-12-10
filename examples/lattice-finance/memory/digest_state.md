@@ -8,8 +8,7 @@ Lattice Finance fork — operational state for the daily digest workflow
 reminders. The digest workflow reads + writes it each run.
 
 Persistence: this file IS committed to git. State changes commit in batch with
-related principal action (drift confirms, ack additions, shadow lookback
-resolutions). Do NOT commit on every digest run — only when the principal acts.
+related principal action (drift confirms, ack additions). Do NOT commit on every digest run — only when the principal acts.
 
 ============================================================================
 -->
@@ -24,38 +23,12 @@ The timestamp is the upper bound of the LAST run's window. The next run uses
 it as the lower bound — so the window is `[timestamp, now]`.
 -->
 
-## Shadow review cadence
-
-- last_shadow_review_date: null
-- review_cadence_days: 90
-
-<!--
-last_shadow_review_date is null until /shadow-review runs the first time.
-The digest workflow flags `⚠ /shadow-review due` in render output if
-(today - last_shadow_review_date) > review_cadence_days, or if the field is
-null AND the framework has been running > review_cadence_days.
--->
-
-## Shadow generation stats
-
-<!--
-Rolling counts. Reset by /calibration-report at month boundary. Used by
-prediction-architect's calibration aggregation + triage threshold review.
--->
-
-- generated_today: 0
-- rejected_specificity_today: 0
-- expired_no_ground_truth_today: 0
-- hard_fail_triggered_today: false
-- last_generated: null
-- lookback_resolved_today: null
-
 ## Brief generation stats
 
 <!--
 Counts how many briefs were generated / refreshed this cycle. Useful for
 detecting brief-spam (cadence too loose) or brief-drought (eligibility
-criteria too tight). Surfaced in monthly calibration report.
+criteria too tight).
 -->
 
 - generated_today: 0
@@ -74,7 +47,7 @@ Expiry rules:
   underlying drift signals a documentation gap that should be patched, not
   permanently silenced.
 - Expired acks auto-move to "## Expired acks" at next digest run.
-- Re-evaluation: if drift still applies after expiry, re-flag (Step 10).
+- Re-evaluation: if drift still applies after expiry, re-flag (Step 8).
 -->
 
 - [ack 2026-06-20 expires 2026-06-27] SOC 2 mid-audit draft findings not yet reflected in pricing-v2 shard — known, awaiting compliance-vendor-x final report (~2026-06-13 slipped, now expected this week). | source: digest 2026-06-20 #3 | trigger: drift (a) — pricing-v2 shard assumes clean SOC 2 close; findings pending could shift seat-expansion timing.
@@ -83,7 +56,7 @@ Expiry rules:
 
 <!--
 Append-only audit trail. Useful for:
-- /calibration-report (which drifts kept resurfacing → documentation gap)
+- Spotting drifts that keep resurfacing (→ documentation gap)
 - Pattern analysis (drift category vs ack frequency)
 
 Format same as active acks but marked expired.

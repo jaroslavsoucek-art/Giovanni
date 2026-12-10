@@ -1,8 +1,8 @@
 # Daily Digest — policy + rationale
 
-The daily digest is the **operational tempo** of Giovanni. Each run pulls from configured sources, detects drift between memory and reality, generates briefs for upcoming high-prep events, and feeds the predictive layer with shadow lookback + new shadow hypotheses. Without the digest, the rest of the framework is a static archive.
+The daily digest is the **operational tempo** of Giovanni. Each run pulls from configured sources, detects drift between memory and reality, and generates briefs for upcoming high-prep events. Without the digest, the rest of the framework is a static archive.
 
-This document is the **policy + rationale** for the digest. The 12-step procedure lives in [`skills/digest/procedure.md`](../skills/digest/procedure.md). The state file template is at [`memory/digest-state.template.md`](../memory/digest-state.template.md). The sources config template is at [`memory/digest-sources.template.md`](../memory/digest-sources.template.md).
+This document is the **policy + rationale** for the digest. The 9-step procedure lives in [`skills/digest/procedure.md`](../skills/digest/procedure.md). The state file template is at [`memory/digest-state.template.md`](../memory/digest-state.template.md). The sources config template is at [`memory/digest-sources.template.md`](../memory/digest-sources.template.md).
 
 ---
 
@@ -48,8 +48,6 @@ The `priority` field on each source is a **synthesis hint**, not a strict orderi
 - `priority: high` — always include in render even if volume is low (e.g. DMs to the principal: low volume, high signal)
 - `priority: medium` — include if volume warrants
 - `priority: low` — include as cluster bullets if relevant, otherwise summarize
-
-Priority is NOT a triage signal for branch-out / shadow eligibility — that's Step 6 (triage classification) which uses different criteria.
 
 ### What counts as a "well-targeted" source
 
@@ -274,66 +272,9 @@ Tight eligibility = each brief gets the principal's full attention = the brief a
 
 ---
 
-## Shadow generation discipline
-
-The digest is **not** the primary place to generate shadow hypotheses. The primary place is `/giovanni:branch-out` (active simulation surfaces multiple hypotheses per simulation). The digest's role is:
-
-1. **Catch passive signals** that don't warrant active simulation but have predictable follow-ups
-2. **Feed shadow lookback** at horizon dates (Step 8 = resolve, Step 11 = generate new)
-3. **Maintain the shadow pending pool** between branch-out runs
-
-### Specificity gate, not coverage
-
-Shadow generation is gated by `memory/triage-heuristic.yaml` `specificity_gate`:
-
-- Prediction must be one sentence, specific
-- `expected_signal.search_terms` ≥ 2 keywords
-- `expected_signal.source_channels` ≥ 1
-
-**Fewer-but-testable beats many-but-vague.** A vague shadow hypothesis is calibration noise — it resolves ambiguously either way and corrupts the per-actor accuracy score. The gate refuses to generate vague hypotheses; rejected counts feed monthly calibration tracking as a discipline-health metric.
-
-### Volume caps
-
-- Soft cap: 15/day (`shadow_only.daily_max`). Above this, calibration becomes noisy.
-- Hard fail: 25/day (`shadow_only.hard_fail_max`). If exceeded, the digest **aborts shadow generation** and flags `⚠ Shadow volume hard-fail` for triage heuristic review.
-
-Hard fail is NOT silent threshold creep. It signals that the digest's triage is too generous AND should be tightened.
-
-### Invisibility is binding
-
-Shadow hypotheses are **invisible** to the principal at generation time. They appear in `memory/shadow/pending/` but are not surfaced in the digest output, brief content, or any other principal-facing channel until `/giovanni:shadow-review` reveals as a batch.
-
-This is the **anti-self-fulfilling prophecy** rule — the single most important constraint in the predictive layer. See [`docs/prediction.md`](prediction.md) § Shadow invisibility for the full rationale.
-
-If a digest output mentions any pending shadow hypothesis, that's a bug. Lint cannot catch this directly (free text), but human review at fork bootstrap should verify the workflow output template never includes shadow content.
-
----
-
-## Shadow lookback discipline
-
-Step 8 (shadow lookback) runs through `memory/shadow/pending/` and resolves hypotheses past their `horizon_at`. Two rules govern lookback quality:
-
-### Adversarial default
-
-When a signal looks like it matches a prediction, the agent applies the adversarial prompt:
-
-> What are the STRONGEST arguments this hypothesis was NOT actually fulfilled, even if the agent initially read the signal as a match?
-
-Default verdict on uncertainty: `falsified`. Generosity = motivated reasoning = calibration corruption. See [`docs/prediction.md`](prediction.md) § Adversarial lookback.
-
-### No auto-promote of expired → resolved
-
-If a hypothesis passes its horizon with **no matching signal and no contradicting signal**, the verdict is `expired`, NOT `resolved-no`. Expired hypotheses do NOT count toward accuracy — there's no ground truth.
-
-Auto-promoting expired to falsified inflates the falsification count, biases the calibration, and makes the agent look more accurate at "calling things won't happen" than it actually is. Expired is a separate bucket for a reason.
-
-Step 8 moves expired hypotheses to `memory/shadow/expired/<YYYY-MM>/`. A high expired count is itself a signal — the specificity gate may be too loose (predictions are untestable as written).
-
----
-
 ## Profile refresh trigger — NOT auto-spawn
 
-The digest flags stakeholders with new signal in the window (Step 9). It does **not** auto-spawn the `profile-bootstrap` agent.
+The digest flags stakeholders with new signal in the window (Step 7). It does **not** auto-spawn the `profile-bootstrap` agent.
 
 ### Why no auto-spawn
 
@@ -346,7 +287,7 @@ Three reasons:
 ### What the digest does
 
 - Lists "Stakeholder updates" with names + signal counts in the render
-- Flags sentiment shifts as drift candidates (Step 10)
+- Flags sentiment shifts as drift candidates (Step 8)
 - Flags `profile bootstrap pending` for stakeholders with ≥3 signals but no profile
 - Flags `cooling: <name>` for profiles with no signal in >30 days
 
@@ -378,12 +319,6 @@ Symptom: the digest detects a sentiment shift and spawns `profile-bootstrap` (re
 
 Fix: never. The digest **flags** candidates. The principal **invokes**. See § Profile refresh trigger.
 
-### Shadow generation without specificity gate
-
-Symptom: shadow hypotheses generated with one-keyword `search_terms`, no `source_channels`, or vague `prediction`.
-
-Fix: the specificity gate refuses these. Rejected count goes into `digest_state.md` for calibration tracking. Bypassing the gate destroys per-actor accuracy.
-
 ### Source config bloat
 
 Symptom: `memory/digest_sources.md` grows to 10+ sources over time. Each source individually defensible; collectively the digest becomes noise.
@@ -402,12 +337,6 @@ Symptom: digest generates briefs for every calendar entry including low-prep eve
 
 Fix: tighten `calendar.brief_eligibility`. Better: fewer high-signal briefs than many low-signal ones.
 
-### Render shadow leakage
-
-Symptom: digest output mentions a pending shadow hypothesis ("we predict X will happen by Y date").
-
-Fix: the rendered output template explicitly omits shadow content. If shadow text leaks, it's a workflow bug. Bootstrap-time human review should verify the render template.
-
 ---
 
 ## Constitution integration
@@ -419,7 +348,6 @@ Key bindings to encode in constitution:
 - Daily digest is the operational tempo (cadence override only via decision record)
 - Drift acks have default 7-day expiry; permanent acks (`9999-12-31`) require explicit rationale
 - Briefs auto-generate for ≤48 h high-prep events, NOT all calendar entries
-- Shadow hypotheses are invisible at generation time (binding rule from `docs/prediction.md`)
 - Profile refresh is principal-invoked, never auto-spawned by digest
 - Digest output is NEVER auto-committed; principal reviews state changes in batch
 
@@ -434,9 +362,6 @@ Key bindings to encode in constitution:
 - **Source-puller agent:** [`agents/source-puller.md`](../agents/source-puller.md)
 - **Profile-bootstrap agent:** [`agents/profile-bootstrap.md`](../agents/profile-bootstrap.md)
 - **Brief template:** [`memory/templates/brief.template.md`](../memory/templates/brief.template.md)
-- **Shadow hypothesis template:** [`memory/templates/shadow-hypothesis.template.md`](../memory/templates/shadow-hypothesis.template.md)
-- **Triage heuristic:** [`memory/triage-heuristic.template.yaml`](../memory/triage-heuristic.template.yaml)
-- **Predictive layer rationale:** [`docs/prediction.md`](prediction.md)
 - **Governance:** [`docs/governance.md`](governance.md)
 - **Lint rule (state freshness):** [`scripts/lint_rules/digest_state_freshness.py`](../scripts/lint_rules/digest_state_freshness.py)
 - **Example output (Lattice):** [`memory/examples/digest.example.md`](../memory/examples/digest.example.md)

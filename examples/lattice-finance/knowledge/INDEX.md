@@ -6,12 +6,9 @@
 
 | File | One-line | Last modified | Size |
 |---|---|---|---|
-| [constitution.md](constitution.md) | Lattice Finance — Living Constitution | 2026-06-22 | 31K |
+| [constitution.md](constitution.md) | Lattice Finance — Living Constitution | 2026-12-10 | 31K |
 
 ## Cross-references
 
 - **Living constitution:** [constitution.md](constitution.md) — single source of truth, supersedes any contradicting doc
-- **Working memory:** [../memory/](../memory/) — stakeholders, briefs, decisions, archive (plus optional branch-out, shadow, calibration, intel, watch)
-
-<!-- This is a content-only fork snapshot. A real full-clone fork also carries
-../CLAUDE.md and ../.claude/agents/, and the regen script lists them here. -->
+- **Working memory:** [../memory/](../memory/) — stakeholders, briefs, decisions, archive (plus optional intel, watch)

@@ -11,10 +11,7 @@ Design patterns + argument syntax conventions: see [`docs/slash-commands.md`](..
 | Command | One-liner | Argument syntax | Routes to | Typical cadence |
 |---|---|---|---|---|
 | [`/giovanni:init`](init/SKILL.md) | Scaffold the memory / knowledge / governance layers in the current repo from the plugin's skeleton. Idempotent. | `[--force]` | `scripts/init-fork.sh` | once per repo |
-| [`/giovanni:digest`](digest/SKILL.md) | Daily digest — parallel source pull, drift detection, brief gen, shadow lookback, render. Drifts and asks keep their state across runs in an item ledger (seen = answered, not rendered) | `[--force] [--source <name>]` | `digest/procedure.md` + N × `giovanni:source-puller` (parallel) | daily |
-| [`/giovanni:branch-out`](branch-out/SKILL.md) | Active predictive simulation on a situation. Hard-stops on shallow actors. | `<situation-slug> [--from-digest]` | `giovanni:prediction-runtime` (mode: branch-out) | ad hoc (triggered by digest active candidates) |
-| [`/giovanni:shadow-review`](shadow-review/SKILL.md) | Quarterly audit of shadow hypotheses with adversarial lookback discipline. COI guard stops self-review of <48h resolutions. | `[--sample N] [--actor <slug>] [--window <YYYY-MM>] [--horizon <YYYY-MM-DD>] [--force-review-now]` | `giovanni:prediction-runtime` (mode: shadow-review) | quarterly |
-| [`/giovanni:calibration-report`](calibration-report/SKILL.md) | Monthly per-actor + per-tier accuracy aggregation. Updates `actor-scores.yaml`. | `[--month <YYYY-MM>]` | `giovanni:prediction-runtime` (mode: calibration-report) | monthly (1st of month) |
+| [`/giovanni:digest`](digest/SKILL.md) | Daily digest — parallel source pull, drift detection, brief gen, render. Drifts and asks keep their state across runs in an item ledger (seen = answered, not rendered) | `[--force] [--source <name>]` | `digest/procedure.md` + N × `giovanni:source-puller` (parallel) | daily |
 | [`/giovanni:consistency-check`](consistency-check/SKILL.md) | 8 semantic drift checks — memory + constitution + agent roster + decisions + decided-terms + knowledge↔knowledge + outbound published pages | `[--check <id>] [--since <YYYY-MM-DD>] [--write]` | `giovanni:consistency-checker` | weekly (recommended) |
 | [`/giovanni:consistency-review`](consistency-review/SKILL.md) | Per-finding triage of a consistency report — accept-diff / reject / defer / false-positive, precision tally | `[<YYYY-MM-DD>]` | `consistency-review/procedure.md` (interactive main-thread) | after each `/giovanni:consistency-check` during shadow mode |
 | [`/giovanni:pulse`](pulse/SKILL.md) | Weekly state-of-the-work read per work-block — code over tracker. Answers "where does each piece stand", not "what happened". | `[since=<YYYY-MM-DD>] [block=<slug>] [quick]` | main thread (+ agents per source) | weekly |
@@ -30,9 +27,9 @@ Design patterns + argument syntax conventions: see [`docs/slash-commands.md`](..
 
 ### Argument syntax
 
-- **Positional** for required primary arg (e.g. `<situation-slug>`, `<draft-path>`)
-- **`--flag`** for boolean (e.g. `--force`, `--from-digest`)
-- **`--flag value`** or **`--flag=value`** for parameterized (e.g. `--month 2026-04`, `--check=memory-blockers-vs-constitution`)
+- **Positional** for required primary arg (e.g. `<draft-path>`)
+- **`--flag`** for boolean (e.g. `--force`, `--write`)
+- **`--flag value`** or **`--flag=value`** for parameterized (e.g. `--since 2026-04-01`, `--check=memory-blockers-vs-constitution`)
 - Quoted strings supported for multi-word values (e.g. `--position "we should renew"`)
 - Comma-separated for multi-value (e.g. `--market US,EU`)
 
@@ -54,8 +51,7 @@ Pre-flight failure → STOP with explicit diagnostic. No graceful degradation.
 | Behavior | Commands |
 |---|---|
 | Render to chat only (no persistent artifact) | `/giovanni:digest` (the digest body), `/giovanni:review`, `/giovanni:redline` |
-| Render to chat + write persistent artifact | `/giovanni:digest` (state + briefs + shadow), `/giovanni:branch-out` (branch-out artifact + decision draft + shadow), `/giovanni:shadow-review` (audit log + moved YAMLs), `/giovanni:calibration-report` (report + actor-scores), `/giovanni:consistency-check` (audit report + state), `/giovanni:consistency-review` (state update + accepted diffs), `/giovanni:market-radar` (memo) |
-| Mutate `actor-scores.yaml` | only `/giovanni:calibration-report` |
+| Render to chat + write persistent artifact | `/giovanni:digest` (state + briefs), `/giovanni:consistency-check` (audit report + state), `/giovanni:consistency-review` (state update + accepted diffs), `/giovanni:market-radar` (memo) |
 | Write project scaffolding | only `/giovanni:init` |
 
 **No skill auto-commits.** Principal reviews + commits in batch. This is the binding rule that keeps the git log audit-trail honest. The one opt-in exception is the autonomy profile (`docs/autonomy.md`): a Stop *hook*, not a skill, commits the paths a project lists under `autonomy.auto_commit_paths`, and never its `confirm_paths`.
@@ -64,7 +60,7 @@ Pre-flight failure → STOP with explicit diagnostic. No graceful degradation.
 
 Skills route to either:
 
-- **A single agent** via `Agent` (`/giovanni:branch-out`, `/giovanni:shadow-review`, `/giovanni:calibration-report`, `/giovanni:consistency-check`, `/giovanni:market-radar`, `/giovanni:review`, `/giovanni:redline`)
+- **A single agent** via `Agent` (`/giovanni:consistency-check`, `/giovanni:market-radar`, `/giovanni:review`, `/giovanni:redline`)
 - **A procedure file** — with embedded parallel agent fan-out (`/giovanni:digest`), or interactive main-thread triage with no agent spawn (`/giovanni:consistency-review`)
 - **A script** (`/giovanni:init`)
 

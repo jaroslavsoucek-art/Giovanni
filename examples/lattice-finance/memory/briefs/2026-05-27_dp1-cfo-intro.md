@@ -55,8 +55,3 @@
 ## What would be a win
 
 Alex + Priya leave with Karim's real decision criterion, a warm reception of the ROI framing, no pricing-as-hike misread, and agreement to receive a tailored proposal by 2026-06-04 — moving the renewal from "inherited line item under audit" to "actively managed account." A signed renewal is NOT the goal of this call; a clear path is.
-
-## Predictive layer
-
-- **Branch-out:** `memory/branch-out/2026-05-21-dp1-renewal-call-2026-05-27.md` simulates this call across actor moves (no recommended move — generative).
-- **Shadow hypothesis (resolved post-call):** `memory/shadow/resolved/2026-06/2026-05-21-lattice-design-partner-1-roi-pricing-concession-a9b2.yaml` — whether the ROI framing shifts Karim toward openness on the pricing-v2 transition.

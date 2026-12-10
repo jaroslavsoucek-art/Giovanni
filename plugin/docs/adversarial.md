@@ -30,7 +30,7 @@ Three reinforcing mechanisms:
 
 1. **Prompt-level reversal.** The `adversarial-reviewer` agent description and workflow doc explicitly forbid softening preambles, validation phrases, and symmetric pro/con framing. The prompt opens with `Your job: find what's weak`, not `Help the user improve this`.
 2. **Verdict enum forcing.** Three buckets — SHIP / REWRITE / KILL — with no compound forms. Removes the soft middle where "MOSTLY SHIP" or "MILD REWRITE" would dilute the verdict.
-3. **Strongest counter-case requirement.** The reviewer must construct the explicit counter-argument, not just list gaps. Default-skeptical lookback, mirroring the same discipline from the predictive layer.
+3. **Strongest counter-case requirement.** The reviewer must construct the explicit counter-argument, not just list gaps. Default-skeptical, not default-confirming.
 
 These three together turn review from advisory to adversarial.
 
@@ -104,7 +104,7 @@ Then update the workflow doc to remove the "default mode is adversarial" line.
 
 ### Why this is discouraged
 
-Disabling adversarial mode is reversing the framework's core design choice. The fork still gets memory, governance, prediction, stakeholder modeling — all working as designed. But the review layer becomes indistinguishable from any other AI tool. The user loses the friction that surfaces weak positions before they ship.
+Disabling adversarial mode is reversing the framework's core design choice. The fork still gets memory, governance, stakeholder modeling — all working as designed. But the review layer becomes indistinguishable from any other AI tool. The user loses the friction that surfaces weak positions before they ship.
 
 If a fork user is considering the override, the framework's recommendation is to instead:
 
@@ -170,14 +170,6 @@ Documented in [`docs/agents.md`](agents.md) §9 (sequential composition):
 - `researcher` → `adversarial-reviewer` — research output (e.g. constitution patch proposal) gets adversarial review before the main thread commits. Catches motivated reasoning in the research that confirmed the user's prior.
 - Constitution patches → `adversarial-reviewer` — constitution is the canonical doc; bad patches propagate. Adversarial review is mandatory before commit, regardless of whether the patch came from a decision record, research output, or direct authoring.
 
-### Distinct layer: predictive adversarial lookback
-
-The predictive layer (branch-out + shadow hypotheses + calibration) has its own adversarial discipline — the shadow-hypothesis template's `adversarial_check` field carries the same default-skeptical posture, applied to forecast verdicts instead of draft positions:
-
-> What are the STRONGEST arguments this hypothesis was NOT fulfilled, even if the agent initially read the signal as a match?
-
-Same principle, different surface. The predictive layer applies it inside `/giovanni:shadow-review`; the draft-review layer applies it inside `adversarial-reviewer`. Both fall out of the same binding rule: **default-skeptical, not default-confirming.**
-
 ---
 
 ## 6. Strongest counter-case principle
@@ -220,7 +212,7 @@ Healthy: roughly 30-50% REWRITE for high-stakes drafts, 10-20% KILL when the use
 
 These ratios are not enforced; they're diagnostic. The patterns surface at quarterly memory audit and stakeholder-discrepancy review.
 
-This is documented here as policy. A real-time calibration loop for the adversarial layer is **not** built — the calibration discipline lives in the predictive layer. Adversarial review depends on user feedback (was the SHIP verdict right? did the KILL prevent a real problem?) rather than automated tracking.
+This is documented here as policy. A real-time calibration loop for the adversarial layer is **not** built. Adversarial review depends on user feedback (was the SHIP verdict right? did the KILL prevent a real problem?) rather than automated tracking.
 
 Future direction: persistent log of adversarial verdicts (`memory/intel/adversarial/`) with outcome backlinks ("the SHIP verdict from 2026-04-12 — did the draft land or did it get pushback we should have caught?"). For now, the persistent log is optional (see workflow doc), and the lint rule for the format is permissive.
 
