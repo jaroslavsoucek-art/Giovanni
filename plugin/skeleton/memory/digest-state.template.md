@@ -91,6 +91,12 @@ criteria too tight). Surfaced in monthly calibration report.
 ## Active acks
 
 <!--
+VERBAL acks only: the principal said "X changed" in chat, outside a digest
+(procedure § Memory ack flow). An ack on a drift the digest rendered
+(`#N ignore Nd`) does NOT go here. It lives in memory/digest_items.yaml,
+written by scripts/digest-items.py verdict, and a line here would be a second
+source of truth (lint: digest-items-ledger).
+
 Format:
 - [ack <YYYY-MM-DD> expires <YYYY-MM-DD>] <one-line description> | source: <chat <date> | digest <date> #N> | trigger: <why this ack was added>
 

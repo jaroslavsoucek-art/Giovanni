@@ -3,6 +3,7 @@
 **Trigger:** `/giovanni:digest` (slash command). Runs the procedure below.
 **Companion docs:** [`${CLAUDE_PLUGIN_ROOT}/docs/digest.md`](${CLAUDE_PLUGIN_ROOT}/docs/digest.md) (policy + rationale), [`${CLAUDE_PLUGIN_ROOT}/docs/prediction.md`](${CLAUDE_PLUGIN_ROOT}/docs/prediction.md) (binding rules the predictive steps enforce), [`${CLAUDE_PLUGIN_ROOT}/docs/governance.md`](${CLAUDE_PLUGIN_ROOT}/docs/governance.md) (cadence + ack mechanics).
 **State file:** `memory/digest_state.md` (per `memory/digest-state.template.md`).
+**Item ledger:** `memory/digest_items.yaml` — the state of every drift and ask across runs. Read and written only through `${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py` (`open` · `emit` · `verdict` · `stats`); the first `emit` creates it.
 **Sources config:** `memory/digest_sources.md` (per `memory/digest-sources.template.md`).
 
 ---
@@ -37,6 +38,19 @@ Parse `memory/digest_state.md` for:
 - `shadow_generation_stats` — running counts for monthly calibration aggregation
 
 Hold these in working memory for Steps 5, 8, 10, 11, 12.
+
+**Then read the item ledger:** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py open`. It sorts every drift and ask the digest still owes the principal:
+
+| Bucket | What it means | What this run does with it |
+|---|---|---|
+| `VERDICT` | seen `verdict_after_seen` times (default 3) without a decision | first in Asks, with fixed options: the principal has looked at it enough |
+| `UNSEEN` | rendered before, but the principal answered none of those runs | render in full, as if new. **Rendered is not seen** |
+| `ASKS` | an ask the principal has seen once or twice | into Asks, with the number of sightings |
+| `CARRY` | a drift the principal has seen without deciding | one line, not the full flag |
+| `ACK EXPIRED` | an `ignore Nd` that ran out | Step 10 re-evaluates; if the drift is gone, `emit` closes it |
+| `ACKED` · `CLOSED` | decided | **do not flag the same key again** (Step 10.3) |
+
+An item's age is counted in **sightings** (runs the principal answered), never in runs. A digest on a clock renders items nobody is there to read. In the source implementation a run on a public holiday rendered four drifts; the next run carried them as "shown, no verdict", one line each, although the principal had never seen them. On the same morning an ask was escalated to "decide now" after two sightings, because three runs had rendered it.
 
 ---
 
@@ -346,11 +360,11 @@ For each new fact / decision from Step 4/5 (post-synthesis):
    - (e) Profile sentiment shift unprocessed in canonical state
    - (f) Other domain-specific drift definitions configured in fork
 
-3. **Filter through `active_acks`:** if a drift candidate matches an active ack, suppress it (the principal has already chosen to ignore for N days).
+3. **Give every candidate its key, then filter.** The key is the drift's fingerprint: `<type>|<anchor>`, where the type is the letter of the definition above and the anchor is what the drift is *about* (a canonical file and line, a decision record, a profile), never its wording. A drift that is reworded tomorrow must land on the same key. Suppress a candidate whose key is `ACKED` or `CLOSED` in the ledger (Step 1), and one that matches a verbal ack in `active_acks`. A closed key that comes back for a genuinely new reason is flagged with `--reopen` at emit, and the render says what is new.
 
-4. **Re-evaluate expired acks:** if an ack from `digest_state.md` has expired AND the underlying drift still applies, re-flag.
+4. **Re-evaluate expired acks:** a key under `ACK EXPIRED` in the ledger, or an expired verbal ack in `digest_state.md`, is checked again. Still applies → flag it (it re-enters as unseen). Gone → do nothing; `emit` closes the ledger item.
 
-5. **Output to Step 12 render:** numbered drift flags with actionable choices (`confirm` / `ignore Nd` / `patch <file>:<change>`). See `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Ack flow for the full state machine.
+5. **Output to Step 12 render:** numbered drift flags with actionable choices (`confirm` / `ignore Nd` / `patch <file>:<change>` / `discuss`). `UNSEEN` and new drifts render in full; `CARRY` drifts render as one line. See `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Ack flow for the full state machine.
 
 6. **Asymmetric test.** Before rendering the ranked sections (Active blockers, Asks, branch-out candidates), count this run's corrections to existing claims: how many raised an item's stakes, how many lowered them. If every correction went up (and there were at least two), add `⚠ asymmetry: <N>↑ / 0↓` to System hygiene. Random retrieval noise points both ways. A system whose job is ranking priorities pulls toward overstating stakes, because stakes are what justify a rank. When the same flag shows up three runs in a row, the bias is a property of the render step and needs a structural fix (for example, a mandatory "what calmed down since last run" block before Asks), not another reminder.
 
@@ -417,11 +431,13 @@ Active blockers — delta since last run
   No change: <count> (<names>)
 
 Asks (things only the principal can unblock)
-  #A1 <question — one sentence, decidable as written>
+  ‼ #A1 VERDICT (seen 3×) <question> — options: <a> | <b> | drop it
+  #A2 <question — one sentence, decidable as written>
       proposed: <the answer you would give if it were yours to give>
       unblocks: <what moves the moment it is answered>
-      tier: now | this week | when convenient
-  #A2 …
+      tier: now | this-week | when-convenient
+      seen: <N>× (omit for a new ask)
+  #A3 …
 
 Stakeholder updates
   Touched this window: <names with new signal>
@@ -432,8 +448,9 @@ Stakeholder updates
 ‼ Drift flags
   #1 [source: <source>] claims <X>
        <canonical-file>:<line> says <Y>
-       action? confirm | ignore Nd | patch <file>:<change>
+       action? confirm | ignore Nd | patch <file>:<change> | discuss
   #2 …
+  carried (seen, no verdict yet): #3 <one line> · #4 <one line>
 
 ‼ Active branch-out candidates (max 3, per Step 6 triage)
   - <situation-slug> — <1-line context> · actors: <list> · horizon: <days>
@@ -452,6 +469,7 @@ Active acks
 System hygiene (flags only when applicable)
   ⚠ /giovanni:shadow-review due (last <date> > <cadence> days ago)
   ⚠ asymmetry: <N>↑ / 0↓ — every correction this run raised urgency (Step 10.6)
+  <the line `digest-items.py stats` prints — waiting / unseen / runs not answered>
   ⚠ <N> shadow hypotheses expired without ground truth (specificity gate review needed)
   ⚠ Shadow volume hard-fail (>25) — triage heuristics need review
   ⚠ Source pull failed: <source> — <error>
@@ -466,6 +484,22 @@ Drift items are numbered so the principal can reference `#N` in their response; 
 
 `unblocks` is the anti-padding field. If nothing moves when the question is answered, it is not an ask — it is curiosity, and it belongs nowhere in the digest.
 
+### Record what was rendered
+
+Right after the render, one call tells the ledger what this run showed:
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py emit --run <YYYY-MM-DD> \
+  --item "#A1 ;; ask|<anchor> ;; this-week ;; <title, one line> ;; <src>" \
+  --item "#1 ;; <type>|<anchor> ;; - ;; <title, one line> ;; <src>" …
+```
+
+- One `--item` per drift and per ask that was rendered, carried ones included, with the id it had in this render.
+- `src` names the sources to re-read before acting on the item (the thread, the tracker task, the file). The response sub-flows below depend on it.
+- An item its **source** closed since the last run (the task was done, the thread answered it) is not rendered; pass `--close "<key>=<anchor of what closed it>"` instead. That is different from the principal deciding, and the ledger records which it was.
+- `emit` does not mark anything as seen. Only the principal's answer does (`verdict`, below).
+- A refusal (`REFUSED …`, exit 1) writes nothing and says why: a closed or acked key flagged again, an ask without a tier. Fix the item, not the ledger.
+
 ### Update `memory/digest_state.md`
 
 - `last_run_timestamp = window_end` from Step 3 — **not** `now()` (ISO 8601 UTC)
@@ -473,7 +507,7 @@ Drift items are numbered so the principal can reference `#N` in their response; 
 
 The window is meant to be contiguous: each run starts exactly where the previous one ended. Writing `now()` here breaks that silently. Everything that happened between the end of the pull window and the moment the state is written falls into a gap that no run ever pulls. In the source implementation, one run closed its window at 05:10 and wrote its state at 05:45. That left a 35-minute hole across every lane, and nothing reported it because each run looked complete on its own terms.
 - `source_health` — per source: consecutive failure count, and **one terse sentence** on the last failure. Reset to 0 on any successful pull, including a recovery after a passed probe.
-- Move expired acks (from Step 1) to `## Expired acks` section
+- Move expired **verbal** acks (from Step 1) to `## Expired acks` section. Drift acks are not here: they live in the item ledger.
 - Update `shadow_generation_stats`:
   - `generated_today` — total this cycle
   - `rejected_specificity_today` — count from Step 11 specificity gate rejections
@@ -500,25 +534,53 @@ This is the binding rule that prevents the digest from silently churning the git
 
 ---
 
-## Drift response sub-flow
+## Response sub-flow — the principal answers a run
 
-After the digest renders, the principal responds to flagged drifts.
+After the digest renders, the principal responds: to drifts, to asks, to some of them, or just "seen it". **Every answer is recorded first**, before anything is acted on:
 
-**`drift #N confirm`:**
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py verdict --run <date of the run they answered> \
+  --msg "<the principal's message, verbatim>" [--set "<id>=closed|discuss|ignore:<days>|acked:<date>"]…
+```
+
+- The message is the evidence and goes in verbatim. `<id> = <answer>` pairs in it are read automatically (`#1 = confirm; #A2 = discuss; #3 = ignore 14 d`). A reply in the principal's own words is passed as it is, and your reading of it goes in `--set`. A drift answer that is neither `confirm…`, `patch…`, `ignore N d` nor `discuss` is refused until `--set` says what it means: the ledger does not guess.
+- **Answering a run marks every item of that run as seen once**, including the ones the answer does not mention. "Saw it, nothing today" is an answer.
+- `--run` is the run the principal answered, which is not always today's. Numbers from yesterday's render belong to yesterday's run.
+
+Then act on each verdict:
+
+**`#N confirm`:**
 1. Propose specific patch (file + line + diff).
 2. Wait for `commit` or principal-supplied refinement.
 3. On `commit`: Edit + `git add` + `git commit` with appropriate prefix (`decision:` or `docs(<canonical>):`) + check whether `CHANGELOG.md` needs update.
 
-**`drift #N ignore Nd`** (where N is days):
-1. Append to `memory/digest_state.md` § Active acks:
-   ```
-   - [ack <today> expires <today+Nd>] <drift summary> | source: digest <today> #N
-   ```
-2. No git commit (state file is committed separately, in batch).
+**`#N ignore Nd`** (where N is days): nothing more to do. The ledger holds the ack and its expiry; Step 10 will not flag the key until it runs out. Do **not** also write a line into `digest_state.md` § Active acks (lint: `digest-items-ledger`).
 
-**`drift #N patch <text>`:**
+**`#N patch <text>`:**
 1. Use principal-supplied text as the patch.
 2. Otherwise behaves like `confirm` flow.
+
+**`#N discuss` / `#A<N> discuss`:** the item stays open and counts as seen. It comes back as a carried line (drift) or in Asks (ask) until it is decided.
+
+**`#A<N> <answer>`:** the ask is closed with the answer verbatim. Then do the step the answer unblocks, with one check first:
+
+> **Before drafting anything on an ask, read the tail of every source in its `src`** — the thread *including replies*, the tracker task's comments, the attachments — from the day the ask was first rendered. If the principal has already answered there, or the counterparty has, the step is done: say so and write no draft.
+
+This check exists because the digest sees the principal's own actions outside the main chat channel poorly. In the source implementation it produced the same failure three times in two weeks. Four drafts queued for sending had been sent weeks earlier. A debt to a sponsor was stamped "not sent" after reading a channel listing, which does not return replies in threads, where the answer had been sitting for six weeks. And a reply was drafted to a question the principal had answered the day before in the tracker. A channel listing is not the thread: read the thread (→ `docs/invariants.md#source-tail-first`).
+
+---
+
+## Unattended run — the digest on a clock
+
+A digest started by a scheduler (`GIOVANNI_HEADLESS=1`, see `${CLAUDE_PLUGIN_ROOT}/docs/autonomy.md` § Schedule, or a scheduled task of a desktop app) runs with nobody there. It is the same procedure with these differences:
+
+- **Never wait for the principal.** Every prompt is a stopped run. Step 0.2 on a first run (no seed timestamp) does not ask: it puts one line into the inbox ("the digest needs a start date") and ends.
+- **The run ends at the write.** It renders (the render is the record of the run), calls `emit`, writes the state file, and stops. It does **not** call `verdict`: nobody answered, and that is exactly why this run's items stay `UNSEEN`. Its last line says where the answer belongs: a new session. Verdicts, drafts and follow-up work happen there, not in the run's own session.
+- **No external write, no commit beyond `autonomy.auto_commit_paths`, no canon edit.** A canon patch is always a drift for the principal. A `confirm_paths` edit is denied in a headless run by `pre-edit-confirm.sh`; do not route around it.
+- **Shell only through scripts that are in the allow list.** No ad-hoc `python3 -c`, heredoc, `curl` or `cat >>`. A step that would need one is skipped with a line in System hygiene (`⚠ <step> skipped: needs ad-hoc code`) and a proposal for a script in the inbox. `digest-items.py` must be allowed too; if it is not, read `memory/digest_items.yaml` directly for Step 1, skip `emit`, and write the whole prepared `emit` command into the inbox so the next attended session runs it first.
+- **A lane that needs an approval it does not have is skipped and named**, never worked around. The fix for a run that stopped at a prompt is a script or a rule, not a standing "allow".
+
+Why the run ends at the write: in the source implementation, on the first day after this seam was decided, the principal kept working in the scheduled run's own session. Sixty percent of that session's cost was work done after the digest had finished, because every further turn re-read the whole run (context grew from 109k to 516k tokens). A headless `claude -p` run ends by construction. A scheduled task in a desktop app does not: it leaves a session open that can be typed into, and there the rule is yours to keep.
 
 ---
 

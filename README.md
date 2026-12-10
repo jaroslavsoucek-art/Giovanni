@@ -245,23 +245,52 @@ domain-specific implementation; no proprietary content carried over. See
 | **4-layer memory** | `plugin/skeleton/memory/` (templates, examples, README — copied into your repo by `/giovanni:init`) | MAP → operational shortcut → topic shards → deep storage. Graduation criteria, hard limits, audit cadence. |
 | **Living constitution** | `plugin/skeleton/knowledge/` | Single source of truth, commit-traceable, anchor IDs, supersedes-pointer, auto-INDEX. |
 | **Per-stakeholder profiles** | `plugin/skeleton/memory/templates/stakeholder.template.md`, `plugin/docs/stakeholder-profiles.md` | Sentiment-trajectory time-series, communication style, predicted reactions, 6-value relationship-type enum. |
-| **Daily digest** | `plugin/skills/digest/`, `plugin/skeleton/memory/digest-*.template.md`, `plugin/docs/digest.md` | 12-step procedure, parallel source-puller fan-out, drift detection with ack expiry, brief auto-gen ≤48h, predictive integration. |
+| **Daily digest** | `plugin/skills/digest/`, `plugin/skeleton/memory/digest-*.template.md`, `plugin/docs/digest.md` | 12-step procedure, parallel source-puller fan-out, drift detection with ack expiry, brief auto-gen ≤48h, predictive integration. Drifts and asks keep their state across runs in an item ledger with one writer (`plugin/scripts/digest-items.py`): an item is "seen" when the principal answered the run, not when a run rendered it. |
 | **Predictive layer** *(the moat)* | `plugin/skeleton/memory/templates/{branch-out,shadow-hypothesis,calibration-actor-score}.*`, `plugin/skeleton/memory/branch-out/canonical-moves.md`, `plugin/docs/prediction.md` | Branch-out (3-tier, no %, hard-stop shallow). Shadow hypotheses (invisible at generation). Per-actor monthly calibration. |
-| **Agents** | `plugin/agents/` (operational, shipped) · `.claude/agents/` (framework architects, not shipped) | 8 operational workers as `giovanni:<name>` — generic, model-tagged, tool-scoped, isolated context. Roster: `plugin/docs/agent-roster.md`. |
-| **Skills** | `plugin/skills/` | `/giovanni:init`, `digest`, `branch-out`, `shadow-review`, `calibration-report`, `consistency-check`, `consistency-review`, `pulse`, `market-radar`, `review`, `redline`, `inbox`, `learn`, `schedule`. Procedures sit beside the skill that runs them. |
+| **Agents** | `plugin/agents/` (operational, shipped) · `.claude/agents/` (framework architects, not shipped) | 9 operational workers as `giovanni:<name>` — generic, model-tagged, tool-scoped, isolated context. Roster: `plugin/docs/agent-roster.md`. |
+| **Skills** | `plugin/skills/` | `/giovanni:init`, `digest`, `branch-out`, `shadow-review`, `calibration-report`, `consistency-check`, `consistency-review`, `pulse`, `market-radar`, `review`, `redline`, `inbox`, `learn`, `learn-history`, `schedule`. Procedures sit beside the skill that runs them. |
 | **Adversarial-as-default review** | `plugin/agents/adversarial-reviewer.md`, `plugin/skills/review/procedure.md`, `plugin/docs/adversarial.md` | `SHIP / REWRITE / KILL` (no compounds), strongest-counter-case requirement, default-critical. |
 | **Autonomy layer** *(opt-in)* | `plugin/docs/autonomy.md`, `plugin/scripts/{inbox,schedule,mine-workflows,gconfig}.py`, `plugin/hooks/lib/{autonomy,learning}.py` | Switchable layers (`init-fork.sh --without …`), project-owned lint rules, one inbox every loop writes to, per-path autocommit vs confirm, headless runs on a clock, a learning loop that proposes skills from repeated workflows and rules from repeated corrections. For instances nobody maintains by hand. |
-| **Governance + lint + CI** | `plugin/scripts/lint.{sh,py}`, `plugin/scripts/lint_rules/`, `plugin/scripts/build-*`, `plugin/scripts/init-fork.sh`, `plugin/scripts/install-hooks.sh`, `plugin/hooks/`, `.github/workflows/ci.yml` | Pluggable lint (26 Python rules + 5 bash checks, plus project-owned rules — `bash plugin/scripts/lint.sh --list`) that knows the plugin surface from the project state, INDEX/MAP/REGISTRY auto-regen, hard-limit enforcement, audit cadence, scaffolder, digest-readiness harness, CI. |
+| **Governance + lint + CI** | `plugin/scripts/lint.{sh,py}`, `plugin/scripts/lint_rules/`, `plugin/scripts/build-*`, `plugin/scripts/init-fork.sh`, `plugin/scripts/install-hooks.sh`, `plugin/hooks/`, `.github/workflows/ci.yml` | Pluggable lint (30 Python rules + 5 bash checks, plus project-owned rules — `bash plugin/scripts/lint.sh --list`) that knows the plugin surface from the project state, INDEX/MAP/REGISTRY auto-regen, hard-limit enforcement, audit cadence, scaffolder, digest-readiness harness, CI. |
 
 ## Stats
 
 Loose by design — the live lists are one command away (`bash plugin/scripts/lint.sh --list`, `claude plugin details giovanni`).
 
-- 8 architect agents (framework, `.claude/agents/`) + 8 operational agents (plugin) = 16
-- 14 skills · 3 procedures · 31 lint checks (26 Python rules + 5 bash) · 14 hooks
+- 8 architect agents (framework, `.claude/agents/`) + 9 operational agents (plugin) = 17
+- 15 skills · 4 procedures · 35 lint checks (30 Python rules + 5 bash) · 14 hooks
 - 13 memory templates + 12 worked Lattice examples · 1 living-constitution template · 1 operating contract (`plugin/templates/CLAUDE.template.md`)
-- 10 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
+- 12 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
 - 1 fully-filled reference instance (`examples/lattice-finance/`) validated in CI
+
+## Releasing
+
+**Bump `version` in `plugin/.claude-plugin/plugin.json`, or the release reaches
+nobody.** Claude Code detects a plugin update by that string and nothing else.
+Commits merged to `main` under an unchanged version stay invisible to every
+installed copy: `claude plugin update` answers "already at the latest version".
+Checked on 2026-12-10 with Claude Code 2.1.317 — a new commit at an unchanged
+`0.2.0` was not delivered, the same commit at `0.2.1` was.
+
+1. Bump `version` in the PR that should reach users, or in a
+   `chore(release):` commit right after the merge.
+2. Keep the version in `plugin.json` only. The marketplace entry carries none;
+   set in both places, `plugin.json` wins silently and the two drift.
+3. Do not drop the field. Without it the commit SHA becomes the version and
+   every push to `main` is a release, unfinished work included.
+
+Installed copies then update with two commands, in this order — the second one
+alone does not reliably refresh the marketplace — and a restart of Claude Code:
+
+```bash
+claude plugin marketplace update giovanni
+claude plugin update giovanni@giovanni
+```
+
+The next session start re-records the plugin root for the git hooks, so
+`install-hooks.sh` does not need to run again. Auto-update is off by default
+for marketplaces outside Anthropic's own, and it keys on the same version
+string, so it does not change the rule above.
 
 ## Contributing
 

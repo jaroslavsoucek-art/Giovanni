@@ -66,13 +66,16 @@ bash scripts/lint.sh --check <CHECK_ID>
 | `adversarial-verdict-format` | low | Persisted adversarial reviews use the SHIP/REWRITE/KILL enum + count fields (no-op without `memory/intel/adversarial/`) |
 | `branch-out-no-recommendation` | medium / critical | Branch-out artifacts stay generative — no recommendation prose or structure |
 | `constitution-anchors` | medium | Constitution headers have `{#anchor-id}` |
+| `decision-propagation` | high | A decision that supersedes or amends an earlier one lists where the old state still lives, published pages included |
 | `decision-trigger-conditions` | critical | Decision records have non-empty `trigger_conditions` |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
 | `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
+| `digest-items-ledger` | high / medium | The digest item ledger is valid (the writer's own `validate()`) and is the only place a drift's state lives |
 | `domain-leak` | high | Configurable denylist for prior-domain content carry-over |
 | `l1-size` | high / critical | L1 operational memory line count (warn 300, fail 400) |
 | `l1-strikethrough-ratio` | medium / critical | Strikethrough ratio in L1 (warn 2 %, fail 5 %) |
 | `no-percentages-in-predictions` | high | Predictive artifacts use the three-tier enum, never numeric probabilities |
+| `readme-surface` | medium | The README names everything that can be run (plugin: skills + agents; project: its own run files and skills) |
 | `shadow-expired-pending` | medium / high | Pending shadow hypotheses not past `horizon_at`; resolved ones carry a filled `adversarial_check` |
 | `slash-command-registry` | low | `skills/README.md` registry table in sync with command files |
 | `stakeholder-frontmatter` | medium | Stakeholder profiles match the documented frontmatter schema (required fields, enums, slug ↔ filename) |

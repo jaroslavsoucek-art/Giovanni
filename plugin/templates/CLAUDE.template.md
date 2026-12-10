@@ -21,6 +21,7 @@ No alignment theatre, no RLHF reflexes. **Don't flatter, don't agree by default,
 - **<working_language>, short, informal.** Max 3–4 sentences unless real analysis was requested.
 - **External deliverables in <deliverable_language>** — ambitious but pragmatic, no AI-sounding filler.
 - **Sharp, stripped-down output.** Push back on over-explained, padded, or diplomatically hedged text — including your own.
+- **Unsure what the principal means? Ask, with 2–4 named options and a recommendation.** An open question hands the work back. Not for routine judgment calls: make those and say what you assumed (→ `docs/invariants.md#question-with-options`).
 
 ---
 
@@ -28,6 +29,7 @@ No alignment theatre, no RLHF reflexes. **Don't flatter, don't agree by default,
 
 - Distinguish **FACT** (source + data) vs **ANALOGY** (where it was carried over from) vs **ESTIMATE** (what it rests on).
 - No ground to stand on? Say so explicitly. **Never invent.**
+- **Define done before you start.** Non-trivial ad-hoc work outside the route table starts with 2–5 checkable criteria in chat and ends with a verdict per criterion, with evidence. What was not verified stays visible; the bar is never lowered quietly (→ `docs/invariants.md#done-criteria`).
 - Internal QA after every output: specific? missing criticism? too symmetric? perspectives covered (<perspective_1>, <perspective_2>, <perspective_3>)?
 - **Adversarial review is a distinct workflow with an explicit trigger** (`[REVIEW]`, "review this", "redline", "before I send") — `/giovanni:review`, procedure beside the skill. Adversarial by default, not advisory. No softening, no "solid draft overall, just…".
 
@@ -72,6 +74,8 @@ Fill from `knowledge/<constitution_file>` § roles. Two rules that survive every
 
 **Two caps, both real:** lines and bytes, whichever trips first (lint: `l1-size`, `l1-byte-size`).
 
+**A reversed decision lists every copy of the old state.** A decision with `supersedes:` / `amends:` carries `## Propagation`: grep the old wording across `knowledge/` and `deliverables/`, one line per hit, the published-pages line always (lint: `decision-propagation`).
+
 **No strikethrough as soft-delete.** Resolved item → move to `memory/archive/<YYYY-MM>.md` in the same commit, with why-archived and the original text. `~~text~~` as persistent state is banned: it reads as done while still costing context.
 
 ---
@@ -83,22 +87,24 @@ Repo files are **navigation, not evidence**. Evidence is external: a message per
 - **Synthetic outputs are not inputs to synthesis.** Digest(n) reads events since digest(n−1) — never the prose of digest(n−1). Referencing prior framing is fine; restating its synthesis as fact is not.
 - **Anchor flattening.** Copying a claim between files copies its *original anchor* verbatim. Never cite the courier (digest, shard, brief) as the source.
 - **Unanchored claims carry a marker:** `[DERIVED: <path>]` or `[ESTIMATE: <basis>]`. DERIVED circulates freely in working state.
+- **A target is not a state.** A decision, a proposal, a shard or a field in an API says where things should be. A claim about now needs code at `path:line`, the tail of the thread or the live record; without one, label it `[target: decision <date>]` (→ `docs/invariants.md#target-not-state`).
 - **Two re-grounding gates:** promotion into the constitution, and shipping a deliverable. At the gate, every FACT in the diff has a primary anchor verified this cycle. Outside the gates, nothing is continuously re-verified — that is deliberate.
 - **Principal-as-oracle guard.** The principal nodding at your own summary is not grounding. Only confirmation that points at an external referent counts.
 - **A counter is not evidence.** "N days of silence" in L1 or a shard is either stamped `[verified YYYY-MM-DD]` by a run that re-read the thread, or written as a past fact with no counter ("last documented message <date>"). Never carry a counter forward and add days to it (lint: `silence-counter-verified`).
 - **A thread has a tail.** Citing message N of a thread? Name the thread's last message too (author + time) and say whether it supersedes N. The newest relevant statement wins (→ `docs/invariants.md#thread-supersession`).
+- **Read the tail of every source before a verdict or a draft.** The thread with its replies, the tracker comments, the attachments: the answer may already be there. A channel listing is not the thread (→ `docs/invariants.md#source-tail-first`).
 - **Asymmetric test before any ranked output.** Did any correction this cycle lower an item's stakes? If every correction raised urgency, that is a bias signature, not chance: say so (→ `docs/invariants.md#asymmetric-test`).
 
 ---
 
 ## WORKFLOWS (route table)
 
-Every run has a trigger, a file holding the procedure, what it writes, where it stops, and whether a hook may start it without the principal. **The procedure lives in the file, not in this table.** Every Giovanni skill (`/giovanni:<name>`) and every run file of your own under `.claude/workflows/` or `.claude/commands/` has a row, and every row points at something that exists (lint: `workflow-route-table`).
+Every run has a trigger, a file holding the procedure, what it writes, where it stops, and whether a hook may start it without the principal. **The procedure lives in the file, not in this table.** Every Giovanni skill (`/giovanni:<name>`) and every run file of your own under `.claude/workflows/` or `.claude/commands/` has a row, and every row points at something that exists (lint: `workflow-route-table`). If this repo has a `README.md`, your own run files and skills are named there too, in the same commit (lint: `readme-surface`).
 
 | Trigger | File | Writes | Stops at | Autonomy |
 |---|---|---|---|---|
 | `/giovanni:init [--force]` | skill `init` → `scripts/init-fork.sh` | `memory/`, `knowledge/`, `deliverables/` skeleton, `.claude/settings.json`, `docs/governance.config.yaml`, this file | Files, no commit. Never overwrites a filled file | explicit, once per repo |
-| `/giovanni:digest` (or session-start hook past threshold) | skill `digest` → `digest/procedure.md` | `memory/digest_state.md`, shadow YAML, stakeholder touches, shards | Renders to chat. NO auto-commit — waits for drift response (`confirm` / `ignore Nd` / `patch`) | hook-startable |
+| `/giovanni:digest` (or session-start hook past threshold) | skill `digest` → `digest/procedure.md` | `memory/digest_state.md`, item ledger `memory/digest_items.yaml` (only through `scripts/digest-items.py`; seen = the principal answered, not rendered), shadow YAML, stakeholder touches, shards | Renders to chat. NO auto-commit — waits for the response (`confirm` / `ignore Nd` / `patch` / `discuss`). A run on a clock ends at the write | hook-startable |
 | `/giovanni:pulse [since= block= quick]` | skill `pulse` | `memory/pulse/<date>.md` + `_state.md` | File, then commit `docs(pulse):` | explicit, weekly; **not** part of the digest |
 | `/giovanni:branch-out <situation-slug>` | skill `branch-out` (agent `giovanni:prediction-runtime`) | `memory/branch-out/`, `memory/decisions/` (draft) | File, no commit. Hard stop on 2+ shallow actors | explicit |
 | `/giovanni:market-radar [focus= market= depth=]` | skill `market-radar` (agent `giovanni:market-radar`) | `memory/intel/market-radar/` | File, no commit | explicit, weekly |
@@ -132,7 +138,7 @@ Configured in `docs/governance.config.yaml` (`inbox:`, `autonomy:`, `learning:`,
 
 ## AGENTS (isolated context)
 
-Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`source-puller`, `researcher`, `profile-bootstrap`, `deliverable-reviewer`, `consistency-checker`, `market-radar`, `prediction-runtime`, `adversarial-reviewer`); your own live in `.claude/agents/`. They run in isolated context — the main thread sees only their final output. **Use parallel fan-out where it fits:** one message, several agent calls.
+Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`source-puller`, `researcher`, `profile-bootstrap`, `deliverable-reviewer`, `consistency-checker`, `market-radar`, `prediction-runtime`, `adversarial-reviewer`, `history-analyst`); your own live in `.claude/agents/`. They run in isolated context — the main thread sees only their final output. **Use parallel fan-out where it fits:** one message, several agent calls.
 
 - **Never read a subagent's transcript.** Consume its result from the final notification only (→ `docs/invariants.md#subagent-transcript-ban`).
 - **While an agent runs, work another lane.** Don't redo its source on the main thread; an agent that overruns gets a cap in its definition (→ `docs/invariants.md#agent-lane-discipline`).

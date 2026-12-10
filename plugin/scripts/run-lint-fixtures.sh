@@ -92,13 +92,14 @@ for fixture_dir in "${FIXTURES}"/*/; do
     run_one "${check_id}" fail
 done
 
-# Decision tests for hooks. Not lint fixtures, but they ride the same gate (pre-push + CI):
-# a hook that decides on tool names has to be re-checked whenever the names can move.
+# Decision and replay tests. Not lint fixtures, but they ride the same gate (pre-push + CI):
+# a hook that decides on tool names has to be re-checked whenever the names can move, and a
+# script that is the only writer of a ledger has to replay the sequence it was written for.
 echo ""
-echo "Hook decision tests"
+echo "Decision and replay tests"
 echo ""
 . "${REPO_ROOT}/hooks/lib/env.sh"
-for hook_test in test-external-write-gate.py; do
+for hook_test in test-external-write-gate.py test-digest-items.py; do
     if "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" | sed 's/^/  /'; [ "${PIPESTATUS[0]}" -eq 0 ]; then
         PASS_COUNT=$((PASS_COUNT + 1))
     else

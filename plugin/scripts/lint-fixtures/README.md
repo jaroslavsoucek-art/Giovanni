@@ -46,5 +46,8 @@ Fixture content rules: synthetic test domain only (Lattice Finance cast), Englis
 - `registry-stale` — pass: REGISTRY.md matches regen; fail: REGISTRY.md stale vs `_registry.yaml`
 - `silence-counter-verified` — pass: stamped counter, past-fact form, counter in a comment, resolved shard; fail: unstamped counter in L1 + stale stamp in an active shard (clock pinned via `GIOVANNI_SNAPSHOT_DATE`)
 - `rules-register-pointers` — pass: every `docs/invariants.md#<id>` pointer has an entry; fail: one pointer dangles
+- `decision-propagation` — pass: a reversal whose `## Propagation` has the published-pages line; fail: the same record without that line (one defect apart)
+- `readme-surface` — pass: README names the workflow, the command and the skill; fail: `fixture-flow` is missing while `st-fixture-flow` is present (substring matching would pass it)
+- `digest-items-ledger` — pass: a valid ledger + a verbal ack in the state file; fail: the same ledger + a digest drift ack kept as a line in the state file
 
 Checks without fixtures (covered by lint runs against the real repo for now): `index-stale`, `map-stale`, `hook-syntax`, `script-syntax` (need a git repo / scripts tree inside the fixture), `digest-state-freshness` (needs date manipulation), `constitution-anchors`, `domain-leak`, `adversarial-verdict-format`, `no-percentages-in-predictions`, `slash-command-registry`, `stakeholder-slug-exists`. Follow-up can extend.

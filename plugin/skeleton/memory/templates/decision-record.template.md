@@ -43,6 +43,12 @@ status: draft
 # related_knowledge: [<repo-relative-path>, ...]
 # # Knowledge docs that need patching as a consequence.
 
+# supersedes: [<repo-relative path of the decision this one replaces>]
+# amends: [<repo-relative path of the decision this one changes in part>]
+# # Either field non-empty makes the `## Propagation` section below mandatory
+# # (lint: decision-propagation). The old record gets `status: superseded` and a
+# # pointer to this one in the same commit.
+
 # affects_constitution_sections: []
 # # If the decision changes a canonical fact, list the constitution sections
 # # that need updating. governance-architect's audit verifies these were
@@ -145,6 +151,40 @@ That's fine — implications are the executable part of a decision.
 
 - <Implication>
 - <Implication>
+
+## Propagation
+
+<!--
+ONLY for a decision that reverses or amends an earlier one (`supersedes:` /
+`amends:` in the frontmatter). Delete the section otherwise.
+
+The old state does not live in one place. It lives in every table row, draft,
+published page and deliverable that was written while it was true. A reversal
+that reaches this record and the first document that comes to mind leaves the
+sibling copies behind, and each of them will be read as current by somebody.
+
+How to fill it: grep the OLD wording (the number, the name, the term) across
+`knowledge/` and `deliverables/`. Do not list from memory. One line per hit,
+ticked when it is patched. Three kinds of line are expected:
+
+- canon rows:            knowledge/<file>.md:<line>
+- live deliverables:     deliverables/<file>
+- published pages:       the pages outside the repo that carry the old state,
+                         or the literal line "Published pages: none".
+                         THIS LINE IS MANDATORY (lint: decision-propagation) —
+                         a page outside the repo is the copy no grep will find.
+
+If the reversal makes a term wrong from now on, add it to the decided-terms
+registry (memory/audits/consistency/decided-terms.yaml) in the same commit, so
+the consistency check catches the next copy that appears.
+
+The lint checks that the section and the published line exist. Whether the list
+is complete is judgement; the consistency check measures it afterwards.
+-->
+
+- [ ] knowledge/<file>.md:<line> — <what it still says>
+- [ ] deliverables/<file> — <what it still says>
+- [ ] Published pages: <page(s) that carry the old state | none>
 
 ## Trigger conditions (re-evaluate)
 
