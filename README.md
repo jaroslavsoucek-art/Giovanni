@@ -263,6 +263,35 @@ Loose by design — the live lists are one command away (`bash plugin/scripts/li
 - 12 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
 - 1 fully-filled reference instance (`examples/lattice-finance/`) validated in CI
 
+## Releasing
+
+**Bump `version` in `plugin/.claude-plugin/plugin.json`, or the release reaches
+nobody.** Claude Code detects a plugin update by that string and nothing else.
+Commits merged to `main` under an unchanged version stay invisible to every
+installed copy: `claude plugin update` answers "already at the latest version".
+Checked on 2026-12-10 with Claude Code 2.1.317 — a new commit at an unchanged
+`0.2.0` was not delivered, the same commit at `0.2.1` was.
+
+1. Bump `version` in the PR that should reach users, or in a
+   `chore(release):` commit right after the merge.
+2. Keep the version in `plugin.json` only. The marketplace entry carries none;
+   set in both places, `plugin.json` wins silently and the two drift.
+3. Do not drop the field. Without it the commit SHA becomes the version and
+   every push to `main` is a release, unfinished work included.
+
+Installed copies then update with two commands, in this order — the second one
+alone does not reliably refresh the marketplace — and a restart of Claude Code:
+
+```bash
+claude plugin marketplace update giovanni
+claude plugin update giovanni@giovanni
+```
+
+The next session start re-records the plugin root for the git hooks, so
+`install-hooks.sh` does not need to run again. Auto-update is off by default
+for marketplaces outside Anthropic's own, and it keys on the same version
+string, so it does not change the rule above.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Hard "no domain content" rule,
