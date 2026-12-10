@@ -18,12 +18,11 @@ Window: 2026-05-25T07:12Z (yesterday's digest) → 2026-05-26T06:30Z (this run).
 30-hour window because Monday's run was a full weekend recap + week-ahead.
 
 What's NOT shown in this example (by design — binding rules):
-  - The shadow hypotheses generated during Step 11 (invisibility rule)
   - Auto-spawned profile refresh edits (digest flags, principal invokes)
   - Any auto-commits (digest never commits)
 
 Coherence: cross-references resolve against memory/examples/* — Sarah profile,
-DP1 topic shard, brief example, branch-out artifact.
+DP1 topic shard, brief example.
 ============================================================================
 -->
 
@@ -66,7 +65,7 @@ Today (Tuesday 2026-05-26)
 
 Week ahead (through Friday 2026-05-29)
   2026-05-27 13:00  DP1 renewal call (Karim Solanki + Helios leadership team)
-                    context: memory/topics/dp1-renewal.md + memory/branch-out/2026-05-21-dp1-renewal-call-2026-05-27.md
+                    context: memory/topics/dp1-renewal.md
                     brief: memory/briefs/2026-05-27_dp1-cfo-intro.md (REFRESHED — see below)
   2026-05-28 11:00  VP Eng reference call 3 (peer reference, not yet named) — brief due in 2 days
   2026-05-29 15:00  Compliance-vendor-x findings review (Morgan + Alex)    — brief due 2026-05-29
@@ -88,9 +87,7 @@ Stakeholder updates
 ‼ Drift flags
   #1 [source: email — mira.kovac@helios-mfg.eu] claims the 2026-05-27 call has Helios leadership team (group CFO + treasury lead + Karim) on the line — 3 Helios-side attendees, not 1:1.
        memory/topics/dp1-renewal.md:64 says "first direct call set 2026-05-27" implying 1:1 (Alex + Priya / Karim).
-       memory/branch-out/2026-05-21-dp1-renewal-call-2026-05-27.md frames actor "Karim Solanki" as single counterparty for predictions.
-       The branch-out trade-off matrix may need re-running with 3-counterparty dynamic before the call — at minimum, predicted-actor-responses column for Karim doesn't model group-call posture.
-       action? confirm | ignore 7d | patch memory/topics/dp1-renewal.md (+ flag branch-out re-run)
+       action? confirm | ignore 7d | patch memory/topics/dp1-renewal.md
 
   #2 [source: chat #strategy-private — morgan-chen] claims "dp1 multi-entity reporting MVP 70% done, no contractor needed."
        memory/decisions/2026-05-15-dp1-tech-ask-scope-cap.md says contractor is "available trigger if Morgan slips multi-entity reporting MVP date (2026-06-15)".
@@ -101,11 +98,6 @@ Stakeholder updates
        Sarah's monthly 1:1 is 4 hours away. v0.3 was supposed to be in her hands before the meeting.
        memory/stakeholders/sarah-vyas.md says her pattern is "pre-reads land better than verbal walkthroughs" — sending v0.3 within the next 2 hours preserves the pattern; later than that, this 1:1 becomes a verbal pre-walk-through (not her preferred frame).
        action? confirm (will send by 09:00) | ignore (acknowledge slip; verbal walkthrough at 16:00) | patch <text>
-
-‼ Active branch-out candidates (max 3, per Step 6 triage — 1 candidate today)
-  - dp1-renewal-call-reframe-2026-05-27 — 2026-05-27 call shifted from 1:1 to group call (3 Helios attendees). Existing branch-out modeled single-counterparty dynamic; group dynamic introduces coalition behavior the matrix doesn't cover. · actors: lattice-design-partner-1, helios-group-cfo (new — no profile), sarah-vyas (downstream after t+2) · horizon: 2 days
-    launch: /branch-out dp1-renewal-call-reframe-2026-05-27
-    ⚠ NOTE: branch-out will hard-stop on actor depth check — helios-group-cfo has no profile. Either bootstrap (insufficient signal — first contact tomorrow) or accept that the simulation cannot run for the group-call dimension and re-use existing branch-out as Karim-only model.
 
 Briefs generated this cycle (≤48 h events)
   2026-05-26_sarah-monthly.md — REFRESHED
@@ -123,7 +115,6 @@ Active acks
   none active
 
 System hygiene (flags only when applicable)
-  ⚠ 1 shadow hypothesis expired without ground truth in last 30 days (id: 2026-04-26-marcus-liu-board-observer-engagement-signal-7c1e — horizon 2026-05-26 passed today, no signal observed). Specificity gate may need review for board-observer-class predictions — search_terms were too generic ("board", "marcus") to be operationally testable. /shadow-review when convenient.
   Brief stats: 2 refreshed, 0 generated, 1 skipped (Morgan weekly sync — internal recurring, no eligibility match)
 ```
 
@@ -138,25 +129,19 @@ COMMENTARY (not part of the digest output — illustrative of digest discipline)
 
 2. **DP1 topic shard sync**: Risk profile in shard (memory/examples/topic-shard.example.md) listed "2026-05-27 first Karim Solanki call" — the digest's drift #1 says new context shifts that to a group call. Drift is real, not invented.
 
-3. **Branch-out artifact sync**: memory/examples/branch-out.example.md modeled actors as [lattice-design-partner-1, sarah-vyas, morgan-chen]. The drift #1 surfaces that group-call dynamic introduces helios-group-cfo who isn't in the actor set — the active branch-out candidate flags the hard-stop on missing profile depth, which is the binding rule from docs/prediction.md.
-
-4. **Operational memory sync**: memory/examples/operational-memory.example.md says VP Eng hire is finalist Alina Crisan, target offer 2026-06-02. The digest confirms reference call 1 done + call 2 done positive. Alina is at 3 signals threshold for profile bootstrap — exactly the heuristic from Step 9.
-
-5. **Shadow lookback example**: the expired Marcus Liu hypothesis is plausible context — Marcus is the board observer with quarterly cadence; a passive shadow about his engagement signals would naturally lack specificity. The system-hygiene flag is the binding rule from Step 8: "if no expected_signal match AND no contradicting signal → expired, do NOT count toward accuracy".
+3. **Operational memory sync**: memory/examples/operational-memory.example.md says VP Eng hire is finalist Alina Crisan, target offer 2026-06-02. The digest confirms reference call 1 done + call 2 done positive. Alina is at 3 signals threshold for profile bootstrap — exactly the heuristic from Step 7.
 
 ### What this example does NOT include (by binding rule)
 
-- **No shadow hypothesis content surfaced.** Step 11 generated some today (passive signals from morgan-chen reassurance and sarah-vyas Tideway forward), but the digest output never quotes them. Binding rule 6 from docs/prediction.md.
-- **No auto-spawned profile-bootstrap for Alina Crisan.** Step 9 flags her but the principal decides. Rule from docs/digest.md § Profile refresh trigger.
+- **No auto-spawned profile-bootstrap for Alina Crisan.** Step 7 flags her but the principal decides. Rule from docs/digest.md § Profile refresh trigger.
 - **No auto-commits.** State updates + brief refreshes sit unstaged. Alex reviews + commits in batch.
-- **No "recommended" verb on the dp1-renewal-call-reframe candidate.** The digest surfaces; the principal decides. Rule from docs/prediction.md § No-recommendation principle.
 
 ### What pickup work this digest enables
 
 Alex's likely next actions reading this digest at 06:35:
 
 1. Send v0.3 to Sarah by 09:00 (drift #3 confirm path).
-2. Decide on group-call branch-out (likely accept "cannot run as group-call sim" + re-use Karim-only branch-out + refactor briefs).
+2. Confirm drift #1 and patch the DP1 shard: the 2026-05-27 call is a group call, not a 1:1.
 3. Tell Priya to spin up Helios group-CFO context dossier (new Asana task already created automatically? No — it was created by Priya at 06:02 per the digest. So actually Alex's job is to review the dossier scope, not create it).
 4. Decide on Alina bootstrap timing.
 5. Walk into 16:00 1:1 with refreshed brief.

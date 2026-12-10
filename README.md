@@ -7,7 +7,7 @@
 You run a high-context, multi-stakeholder program — as a founder, chief of
 staff, head of strategy / legal / operations. Your reality is a moving
 time-series: what each stakeholder believes **this month** vs last, why each
-decision was made, what counterparties are likely to do next. You want an AI
+decision was made, which commitments are still open. You want an AI
 assistant that still reads the situation correctly in **month six**, not just
 on day one.
 
@@ -19,15 +19,15 @@ fixed by a better prompt:
 |---|---|---|
 | **Context rot** | A single growing notes/`CLAUDE.md` file becomes a junk drawer within ~4 weeks. Canon, this-week's blockers, and dead items pile into one place until the agent can't tell what's *true* from what's merely *tracked* — and acts on the wrong tier. | **4-layer memory** (MAP → operational shortcut → topic shards → deep storage) with classify-before-append discipline, graduation criteria, and hard limits *with teeth* (300-line L1, 2% strikethrough, 14d/35d audit cadence). |
 | **Stale stakeholder snapshots** | You stored a one-time bio for a counterparty. The relationship moved — souring since a specific meeting — and the snapshot silently went wrong. | **Stakeholder profiles as sentiment-trajectory time-series** (append-only), with a 6-value relationship-type enum and a *predicted-reactions* section tied to observed patterns. |
-| **Prediction contamination** | The moment you read "expect Sarah to push back on Series B timing," you walk in framing the conversation around it. The prediction self-fulfills or self-prevents; the model's "track record" becomes a record of *how surfacing changed your behavior*, not how well it reads people. | **Invisible shadow hypotheses** — predictions the principal never sees during the window (see [The moat](#the-moat--invisible-shadow-hypotheses)). |
 | **Honesty erosion** | RLHF trains the base model helpful-then-*agreeable*. Any review function regresses to "overall solid draft, just one concern…" — surfacing nothing you couldn't see, until you stop asking because it never changes anything. | **Adversarial-as-default review**: forced `SHIP / REWRITE / KILL` enum (no compounds), a *mandatory strongest-counter-case*, default-critical — an explicit reversal of the agreeableness bias, not an opt-in flavor. |
 | **Canon ↔ reality drift** | A decision gets made but never propagates to the source-of-truth doc. Memory starts contradicting the constitution. A superseded term resurfaces. Nobody notices until a call is made on stale canon. | **Living constitution** (single source of truth, anchor IDs, supersedes-pointers, decision back-links) + **daily-digest drift detection** + a pluggable **lint/governance** layer that fails the build on contradictions. |
+| **Nobody maintains it** | The system assumes a principal who reads diffs, runs audits on a cadence and remembers to say "remember this". Most do not. State never gets committed, audits never run, reminders nag into a void, and by month three the repo describes a world that ended in month one. | **Autonomy layer** *(opt-in)*: one inbox every loop writes to, autocommit per path with canon held for a one-word yes, runs on a clock, and a learning loop that proposes skills and rules from repeated work (see [When nobody maintains it](#when-nobody-maintains-it--the-autonomy-layer)). |
 
 ## What this is
 
 Giovanni hands you the system layer *underneath* the prompts: memory that
-resists drift, stakeholders modeled as trajectories, predictions that are
-testable without contaminating themselves, and governance that keeps an AI
+resists drift, stakeholders modeled as trajectories, a daily digest that
+catches where reality left the canon behind, and governance that keeps an AI
 honest instead of agreeable.
 
 It ships as **one Claude Code plugin** (`plugin/`) — skills, agents, hooks,
@@ -64,58 +64,82 @@ If you just want a personal Chief of Staff, you never touch Boss. If you're
 rolling Giovanni out across a team, Boss is how the individual instances add
 up to more than their sum.
 
-## The moat — invisible shadow hypotheses
+## How it runs — the daily loop
 
-Most AI assistants either don't predict counterparty behavior, or predict it
-**in plain sight** — which contaminates the prediction (see the table above).
-Giovanni's predictive layer is three pieces, designed against that trap:
+Everything hangs on one loop. The digest pulls from your sources, compares what
+it found with what the repo claims, and puts the differences in front of you as
+decisions. What you decide goes back into the repo, and the next run starts
+from there.
 
 ```mermaid
-flowchart LR
-    digest["Daily digest +<br/>stakeholder updates"] -->|"writes silently"| shadow["📦 Shadow hypotheses<br/>memory/shadow/pending/<br/><br/>Invisible to principal.<br/>Not in digest, not in briefing, not in chat."]
-    shadow -->|"+90 days"| review["🔍 /giovanni:shadow-review<br/>quarterly adversarial lookback<br/>'where did the model miss?'<br/>default-skeptical on uncertainty"]
-    review -->|"per-actor verdict"| calibration["📊 /giovanni:calibration-report<br/>monthly · per-actor · per-tier<br/>design-target (unvalidated): 60–80 / 20–40 / 5–15 %"]
-    calibration -.tunes.-> branchout["🔮 /giovanni:branch-out<br/>3 tiers (no percentages)<br/>max t+2 horizon<br/>hard-stop on shallow actors"]
-    situation["High-stakes situation"] -->|"active query"| branchout
-    branchout -->|"visible to principal"| principal["👤 Principal acts on<br/>3-tier scenario tree"]
+flowchart TB
+    sources["Your sources<br/>chat · email · calendar · tracker · git"]
+    state["Your repo<br/>memory/ · knowledge/ · item ledger"]
+    digest["/giovanni:digest<br/>parallel pull → synthesis → briefs → drift detection"]
+    render["Morning render<br/>drift flags · asks · briefs for the next 48 h"]
+    you["You answer<br/>confirm · ignore Nd · patch · discuss"]
+    sources --> digest
+    state --> digest
+    digest --> render
+    render --> you
+    you -->|"verdicts and patches"| state
 ```
 
-1. **Branch-out** *(visible)* — active simulation for a specific situation.
-   Three likelihood tiers, **no fake percentages** (numeric probabilities on
-   small-N stakeholder predictions are vibes with arithmetic decoration). Max
-   `t+2` horizon. **Hard-stop on shallow actors**: if 2+ key actors have <5
-   observed touches, `/giovanni:branch-out` refuses to run rather than emit
-   caveat-degraded "best effort" predictions.
+Three rules keep the loop honest:
 
-2. **Shadow hypotheses** *(invisible — the moat)* — predictions the principal
-   **never sees** during the prediction window. Stored in
-   `memory/shadow/pending/`, absent from digests / briefs / chat. They become
-   visible only at `/giovanni:shadow-review`, after the horizon has passed and
-   the outcome is structurally determined. The quarterly review runs an
-   **adversarial lookback** — *"what are the strongest arguments this was NOT
-   fulfilled?"* — default-skeptical, because generous verdicts inflate
-   accuracy and corrupt calibration. `>80%` accuracy triggers an immediate
-   re-audit (it usually means tier labels drifted).
+1. **Rendered is not seen.** A drift or an ask counts as seen only when you
+   answered the run that showed it. The item ledger (`memory/digest_items.yaml`,
+   one writer: `plugin/scripts/digest-items.py`) tracks that, so a digest that
+   ran on a clock while nobody read it does not quietly downgrade its findings
+   to "already shown".
+2. **Nothing is committed for you by default.** The digest writes state and
+   briefs unstaged; you review and commit. The autonomy layer changes that per
+   path, never for canon.
+3. **A review that cannot say no is not a review.** `/giovanni:review` returns
+   `SHIP / REWRITE / KILL` with a mandatory strongest counter-case. There is no
+   "overall solid, one concern".
 
-3. **Per-actor calibration** *(monthly)* — `/giovanni:calibration-report`
-   aggregates hit rates **per actor, per tier**. Framework-level accuracy is
-   meaningless; what matters is *which specific stakeholders the model reads
-   well*. The score tunes the triage heuristic that gates branch-out runs.
+Policy and rationale: [`plugin/docs/digest.md`](plugin/docs/digest.md),
+[`plugin/docs/adversarial.md`](plugin/docs/adversarial.md).
 
-The shadow piece is what *lets you measure* — over months, once enough
-hypotheses resolve — whether the model actually *sees* your stakeholders or
-just generates plausible narrative. The mechanism is designed so you can't
-fake your way through it; that measurement has **not happened yet** (no real
-shadow hypotheses have resolved — see [Status](#status)). The machinery is
-built; the track record is not. Full binding rationale:
-[`plugin/docs/prediction.md`](plugin/docs/prediction.md).
+### When nobody maintains it — the autonomy layer
+
+The default contract is: the agent proposes, the principal reviews, the
+principal commits. Hand that to someone who does not read diffs and it fails in
+a predictable order. The autonomy layer is the answer for that principal. It is
+opt-in, and a no-op until configured in `docs/governance.config.yaml`.
+
+```mermaid
+flowchart TB
+    loops["Hooks · digest · audits · scheduled runs"]
+    work["A session's edits"]
+    inbox["Inbox<br/>one list of what needs you"]
+    auto["Committed on its own<br/>reversible · inside the repo · outside canon"]
+    ask["Waits for a one-word yes<br/>canon · deletion · anything leaving the machine"]
+    learn["Learning loop<br/>repeated workflows → proposed skills<br/>repeated corrections → proposed rules"]
+    loops --> inbox
+    work --> auto
+    work --> ask
+    work --> learn
+    learn -->|"proposals"| inbox
+```
+
+**The rule:** anything reversible inside the repo outside canon happens on its
+own. Canon, deletion, and anything that leaves the machine waits for a one-word
+yes. Nothing outside the repo is ever done on a yes that was not asked for item
+by item.
+
+Layers a domain does not need can be switched off at scaffold time
+(`/giovanni:init --without stakeholders,digest`): their files are not
+scaffolded, their lint rules no-op, their skills stop in pre-flight. Full
+description: [`plugin/docs/autonomy.md`](plugin/docs/autonomy.md).
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    P[Principal / you] --> Skills["Plugin skills<br/>/giovanni:digest · /giovanni:branch-out · /giovanni:review · /giovanni:shadow-review · ..."]
-    Skills --> Workers["Plugin agents<br/>isolated context, tool-scoped<br/>(giovanni:source-puller, giovanni:researcher, giovanni:adversarial-reviewer, giovanni:prediction-runtime, ...)"]
+    P[Principal / you] --> Skills["Plugin skills<br/>/giovanni:digest · /giovanni:review · /giovanni:consistency-check · /giovanni:inbox · ..."]
+    Skills --> Workers["Plugin agents<br/>isolated context, tool-scoped<br/>(giovanni:source-puller, giovanni:researcher, giovanni:adversarial-reviewer, giovanni:consistency-checker, ...)"]
     Workers --> State
     subgraph State["Your repo — commit-tracked state"]
       direction LR
@@ -123,7 +147,7 @@ flowchart TB
       K["Living constitution<br/>knowledge/<br/>anchored, supersedes-pointer"]
       ST["Stakeholder profiles<br/>per-actor time-series"]
     end
-    State --> Procedures["Procedures<br/>daily digest · branch-out · shadow lookback · calibration"]
+    State --> Procedures["Procedures<br/>daily digest · adversarial review · consistency check · audits"]
     Procedures -.feeds back.-> State
     Governance["Plugin governance<br/>lint · hooks · INDEX/MAP auto-regen<br/>hard limits · audit cadence"] -.governs.- State
     Governance -.governs.- Workers
@@ -141,9 +165,8 @@ git repo full of Markdown.
 Reading templates is abstract. [`examples/lattice-finance/`](examples/lattice-finance/)
 is a **complete filled instance** on a synthetic domain (Alex Park / Lattice
 Finance — a Series A treasury-automation SaaS): a real constitution, four
-stakeholder profiles as trajectories, topic shards, decision records, a
-predictive layer (branch-out + shadow + calibration), runtime digest config,
-and a rendered digest transcript. It exists to prove the templates compose
+stakeholder profiles as trajectories, topic shards, decision records, runtime
+digest config, and a rendered digest transcript. It exists to prove the templates compose
 into a coherent operational instance — and it is **validated in CI** on every
 commit:
 
@@ -158,8 +181,8 @@ python3 plugin/scripts/run-digest-dryrun.py --repo-root examples/lattice-finance
   assistant that *remembers across weeks* without rotting into noise.
 - People who already use Claude Code and want **schema-level discipline**
   instead of stitching together yet another prompt library.
-- Builders who want to study **one worked architecture** of memory +
-  governance + predictive simulation before designing their own.
+- Builders who want to study **one worked architecture** of memory,
+  governance and review discipline before designing their own.
 
 Not for: people looking for an out-of-the-box assistant. The work is in
 filling Giovanni with your domain context and running it for months.
@@ -186,6 +209,10 @@ one, with a one-line import). It never overwrites a file you have filled. Then
 `bash <plugin>/scripts/install-hooks.sh` adds the git pre-commit (regenerate
 indexes, lint) and pre-push gates.
 
+Not every domain needs every layer. `/giovanni:init --without stakeholders,digest`
+scaffolds without the per-person profiles and the daily digest; see
+[`plugin/docs/autonomy.md`](plugin/docs/autonomy.md) § Layers.
+
 **As a fork** — if you want the framework source next to your state (to
 contribute back, or to run a pinned version):
 
@@ -198,14 +225,13 @@ claude plugin marketplace add "$PWD"      # register ./plugin as a local marketp
 claude plugin install giovanni@giovanni --scope project   # … and load it in this repo
 ```
 
-Either way, filling it with real domain content — and running the predictive
-layer long enough to produce accuracy signals — takes weeks; that's the actual
+Either way, filling it with real domain content takes weeks; that's the actual
 work, walked through in [`plugin/docs/setup-guide.md`](plugin/docs/setup-guide.md).
 
 ## Status
 
-**Structurally validated end-to-end; not yet run against a real domain.**
-8/8 specialist architects shipped; all layers have templates, schemas, agents,
+**Structurally validated end-to-end; real-domain use is one small instance.**
+7/7 specialist architects shipped; all layers have templates, schemas, agents,
 procedures, and lint integration. The bundled [Lattice
 instance](examples/lattice-finance/) proves the templates compose into a
 lint-clean, digest-ready operational instance, and CI
@@ -214,17 +240,36 @@ every commit — plus a fresh-clone `init-fork.sh` smoke test that scaffolds,
 installs the git gates and re-runs for idempotence. The plugin passes
 `claude plugin validate --strict`.
 
-What that does **not** yet include: an instance in an actual operational
-domain running live `/giovanni:digest` against real signal; independent
-cross-validation (the same agent built the schemas and filled the synthetic
-examples — confirmation bias is acknowledged and unresolved); a listing in
-Anthropic's plugin directory: the directory's policy for organizations it has
-not verified (November 2026) accepts no hooks, no scripts and no `allowed-tools`
-beyond Read/Grep/Glob/LS, which is the mechanism this plugin exists to ship, so
-it is distributed only from this repository as a marketplace. The predictive
-layer's accuracy claims are unproven until months of real shadow hypotheses resolve. Hobby project — no commercial
-support, no roadmap promises. Sanitized clean-room extraction from a private
-domain-specific implementation; no proprietary content carried over. See
+What that does **not** yet include:
+
+- **A live digest on real signal.** The one instance in an actual operational
+  domain runs with the digest and stakeholder layers switched off. It exercises
+  memory, governance, lint, hooks and the autonomy layer on real work; the
+  digest and the profiles are exercised only by the synthetic example.
+- **Independent cross-validation.** The same agent built the schemas and filled
+  the synthetic examples — confirmation bias is acknowledged and unresolved.
+- **A listing in Anthropic's plugin directory.** The directory's policy for
+  organizations it has not verified (November 2026) accepts no hooks, no
+  scripts and no `allowed-tools` beyond Read/Grep/Glob/LS, which is the
+  mechanism this plugin exists to ship, so it is distributed only from this
+  repository as a marketplace.
+
+**Removed in 0.3.0: the predictive layer.** Up to 0.2.x Giovanni shipped shadow
+hypotheses, branch-out scenario trees and per-actor calibration, and this
+README called them its moat. The source implementation ran that layer for six
+months and then removed it: it decided nothing in the principal's domain, and
+with its quality gate tightened it produced about two testable predictions a
+month. One principal's data is evidence, not proof, but a framework should not
+sell what its only long-running instance measured as dead weight. If your repo
+has `memory/shadow/`, `memory/branch-out/`, `memory/calibration/` or
+`memory/triage-heuristic.yaml`, the plugin no longer reads them: move them
+under `memory/archive/` or delete them. A `layers.predictive` key in an
+existing config is ignored. Record:
+[`docs/source-port-log.md`](docs/source-port-log.md).
+
+Hobby project — no commercial support, no roadmap promises. Sanitized
+clean-room extraction from a private domain-specific implementation; no
+proprietary content carried over. See
 [`docs/setup1-complete.md`](docs/setup1-complete.md).
 
 ## What's NOT in scope
@@ -245,22 +290,21 @@ domain-specific implementation; no proprietary content carried over. See
 | **4-layer memory** | `plugin/skeleton/memory/` (templates, examples, README — copied into your repo by `/giovanni:init`) | MAP → operational shortcut → topic shards → deep storage. Graduation criteria, hard limits, audit cadence. |
 | **Living constitution** | `plugin/skeleton/knowledge/` | Single source of truth, commit-traceable, anchor IDs, supersedes-pointer, auto-INDEX. |
 | **Per-stakeholder profiles** | `plugin/skeleton/memory/templates/stakeholder.template.md`, `plugin/docs/stakeholder-profiles.md` | Sentiment-trajectory time-series, communication style, predicted reactions, 6-value relationship-type enum. |
-| **Daily digest** | `plugin/skills/digest/`, `plugin/skeleton/memory/digest-*.template.md`, `plugin/docs/digest.md` | 12-step procedure, parallel source-puller fan-out, drift detection with ack expiry, brief auto-gen ≤48h, predictive integration. Drifts and asks keep their state across runs in an item ledger with one writer (`plugin/scripts/digest-items.py`): an item is "seen" when the principal answered the run, not when a run rendered it. |
-| **Predictive layer** *(the moat)* | `plugin/skeleton/memory/templates/{branch-out,shadow-hypothesis,calibration-actor-score}.*`, `plugin/skeleton/memory/branch-out/canonical-moves.md`, `plugin/docs/prediction.md` | Branch-out (3-tier, no %, hard-stop shallow). Shadow hypotheses (invisible at generation). Per-actor monthly calibration. |
-| **Agents** | `plugin/agents/` (operational, shipped) · `.claude/agents/` (framework architects, not shipped) | 9 operational workers as `giovanni:<name>` — generic, model-tagged, tool-scoped, isolated context. Roster: `plugin/docs/agent-roster.md`. |
-| **Skills** | `plugin/skills/` | `/giovanni:init`, `digest`, `branch-out`, `shadow-review`, `calibration-report`, `consistency-check`, `consistency-review`, `pulse`, `market-radar`, `review`, `redline`, `inbox`, `learn`, `learn-history`, `schedule`. Procedures sit beside the skill that runs them. |
+| **Daily digest** | `plugin/skills/digest/`, `plugin/skeleton/memory/digest-*.template.md`, `plugin/docs/digest.md` | 9-step procedure, parallel source-puller fan-out, drift detection with ack expiry, brief auto-gen ≤48h. Drifts and asks keep their state across runs in an item ledger with one writer (`plugin/scripts/digest-items.py`): an item is "seen" when the principal answered the run, not when a run rendered it. |
+| **Agents** | `plugin/agents/` (operational, shipped) · `.claude/agents/` (framework architects, not shipped) | 8 operational workers as `giovanni:<name>` — generic, model-tagged, tool-scoped, isolated context. Roster: `plugin/docs/agent-roster.md`. |
+| **Skills** | `plugin/skills/` | `/giovanni:init`, `digest`, `consistency-check`, `consistency-review`, `pulse`, `market-radar`, `review`, `redline`, `inbox`, `learn`, `learn-history`, `schedule`. Procedures sit beside the skill that runs them. |
 | **Adversarial-as-default review** | `plugin/agents/adversarial-reviewer.md`, `plugin/skills/review/procedure.md`, `plugin/docs/adversarial.md` | `SHIP / REWRITE / KILL` (no compounds), strongest-counter-case requirement, default-critical. |
 | **Autonomy layer** *(opt-in)* | `plugin/docs/autonomy.md`, `plugin/scripts/{inbox,schedule,mine-workflows,gconfig}.py`, `plugin/hooks/lib/{autonomy,learning}.py` | Switchable layers (`init-fork.sh --without …`), project-owned lint rules, one inbox every loop writes to, per-path autocommit vs confirm, headless runs on a clock, a learning loop that proposes skills from repeated workflows and rules from repeated corrections. For instances nobody maintains by hand. |
-| **Governance + lint + CI** | `plugin/scripts/lint.{sh,py}`, `plugin/scripts/lint_rules/`, `plugin/scripts/build-*`, `plugin/scripts/init-fork.sh`, `plugin/scripts/install-hooks.sh`, `plugin/hooks/`, `.github/workflows/ci.yml` | Pluggable lint (30 Python rules + 5 bash checks, plus project-owned rules — `bash plugin/scripts/lint.sh --list`) that knows the plugin surface from the project state, INDEX/MAP/REGISTRY auto-regen, hard-limit enforcement, audit cadence, scaffolder, digest-readiness harness, CI. |
+| **Governance + lint + CI** | `plugin/scripts/lint.{sh,py}`, `plugin/scripts/lint_rules/`, `plugin/scripts/build-*`, `plugin/scripts/init-fork.sh`, `plugin/scripts/install-hooks.sh`, `plugin/hooks/`, `.github/workflows/ci.yml` | Pluggable lint (27 Python rules + 5 bash checks, plus project-owned rules — `bash plugin/scripts/lint.sh --list`) that knows the plugin surface from the project state, INDEX/MAP/REGISTRY auto-regen, hard-limit enforcement, audit cadence, scaffolder, digest-readiness harness, CI. |
 
 ## Stats
 
 Loose by design — the live lists are one command away (`bash plugin/scripts/lint.sh --list`, `claude plugin details giovanni`).
 
-- 8 architect agents (framework, `.claude/agents/`) + 9 operational agents (plugin) = 17
-- 15 skills · 4 procedures · 35 lint checks (30 Python rules + 5 bash) · 14 hooks
-- 13 memory templates + 12 worked Lattice examples · 1 living-constitution template · 1 operating contract (`plugin/templates/CLAUDE.template.md`)
-- 12 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
+- 7 architect agents (framework, `.claude/agents/`) + 8 operational agents (plugin) = 15
+- 12 skills · 4 procedures · 32 lint checks (27 Python rules + 5 bash) · 14 hooks
+- 9 memory templates + 9 worked Lattice examples · 1 living-constitution template · 1 operating contract (`plugin/templates/CLAUDE.template.md`)
+- 11 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
 - 1 fully-filled reference instance (`examples/lattice-finance/`) validated in CI
 
 ## Releasing
@@ -287,8 +331,11 @@ claude plugin marketplace update giovanni
 claude plugin update giovanni@giovanni
 ```
 
-The next session start re-records the plugin root for the git hooks, so
-`install-hooks.sh` does not need to run again. Auto-update is off by default
+The next session start re-records the plugin root for the git hooks and, from
+0.3.0, reinstalls the project's pre-commit hook when it is no longer the one
+the plugin ships, so `install-hooks.sh` does not need to run again. An instance
+updating **from 0.2.x** gets that from the first session after the update; a
+commit made before that session starts still runs the old hook. Auto-update is off by default
 for marketplaces outside Anthropic's own, and it keys on the same version
 string, so it does not change the rule above.
 

@@ -20,8 +20,7 @@
 ## Canonical knowledge
 
 - [knowledge/INDEX.md](../knowledge/INDEX.md) — auto-generated knowledge index
-- [knowledge/constitution.md](../knowledge/constitution.md) — single source of truth (548 lines)
-- [CLAUDE.md](../CLAUDE.md) — agent behaviour rules
+- [knowledge/constitution.md](../knowledge/constitution.md) — single source of truth (547 lines)
 
 ## Decision records (memory/decisions/)
 
@@ -47,17 +46,6 @@ Available:
 - [morgan-chen](stakeholders/morgan-chen.md)
 - [priya-shah](stakeholders/priya-shah.md)
 - [sarah-vyas](stakeholders/sarah-vyas.md)
-
-## Predictive / governance layer
-
-- **memory/branch-out/** — 2 simulation artifacts
-- **memory/shadow/** — pending: 1 · resolved: 2 · expired: 0
-- **memory/calibration/** — actor scores + monthly reports
-
-<!-- Custom-agents section omitted: this is a content-only fork snapshot. A
-real full-clone fork carries .claude/agents/, and the regen script lists them
-here automatically. -->
-
 
 ## How to navigate
 

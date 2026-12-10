@@ -19,16 +19,15 @@ The autonomy layer replaces "the principal maintains it" with four mechanisms an
 
 ## Layers {#layers}
 
-Not every domain needs every layer. A principal working on unconnected cases (a lawyer's matters, an administrator's insolvencies, a consultant's engagements) has no use for a sentiment-trajectory profile of a counterparty they meet once, and no basis for calibrated predictions about them. Carrying those layers anyway costs context on every turn and produces lint findings about files nobody should fill.
+Not every domain needs every layer. A principal working on unconnected cases (a lawyer's matters, an administrator's insolvencies, a consultant's engagements) has no use for a sentiment-trajectory profile of a counterparty they meet once. Carrying those layers anyway costs context on every turn and produces lint findings about files nobody should fill.
 
 ```yaml
 layers:
-  predictive: false     # branch-out, shadow hypotheses, calibration
   stakeholders: false   # per-person trajectory profiles
   digest: false         # multi-source daily digest
 ```
 
-A layer set to `false`: init does not scaffold its files or directories (`init-fork.sh --without predictive,stakeholders,digest` sets the flags on a fresh project); its lint rules no-op (a rule declares `LAYER = "<name>"`); its skills STOP in pre-flight. Absent = on, so existing instances do not change.
+A layer set to `false`: init does not scaffold its files or directories (`init-fork.sh --without stakeholders,digest` sets the flags on a fresh project); its lint rules no-op (a rule declares `LAYER = "<name>"`); its skills STOP in pre-flight. Absent = on, so existing instances do not change.
 
 **Project lint rules.** A domain that drops layers usually adds its own invariants (a case file has a phase; a deadline has a source). `project_lint_rules_dir` (default `scripts/lint_rules`) is discovered next to the plugin's rules, same contract — `CHECK_ID`, `run(ctx)`, optional `LAYER`. A project rule cannot shadow a plugin rule (same `CHECK_ID` → skipped with a warning).
 

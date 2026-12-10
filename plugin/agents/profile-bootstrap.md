@@ -34,7 +34,7 @@ If file exists, read it **fully**. You're refreshing, not recreating — **prese
 - Current frontmatter (`slug`, `display_name`, `org`, `role`, `relationship_type`, `first_touch`, `last_touch`, `status`, `related_topics`)
 - Existing sentiment trajectory entries (append-only — never overwrite)
 - Active threads (you'll close resolved, add new)
-- Predicted reactions (preserve — they pair with branch-out artifacts)
+- Predicted reactions (preserve)
 
 ### Step 2 — Resolve cross-source identifiers
 
@@ -86,7 +86,7 @@ Set `profile_depth` (frontmatter field per stakeholder template):
 - **partial** — 5–20 touches, some 1:1 evidence, can predict in-domain reactions
 - **deep** — 20+ touches across channels, 1:1 + email + chat confirmed, can predict even out-of-domain
 
-**Depth is a prediction discipline** — under-call rather than over-call. Shallow profiles do NOT support branch-out simulations (hard stop in prediction-runtime).
+**Under-call rather than over-call.** A profile marked deeper than its evidence gets relied on for predicted reactions it cannot support.
 
 ### Step 6 — Write the file
 
@@ -171,13 +171,10 @@ Open follow-ups for principal: <list, or "none">
 - **Don't write "Inside knowledge" claims that aren't backed by evidence** — flag as `[ESTIMATE: <basis>]`
 - **Don't auto-commit.** Always leave for principal's batch.
 - **If stakeholder is fully covered and no new signals in window**, return `No update — last signal <date>, no change`. Don't pad.
-- **Don't bootstrap shallow profiles for branch-out simulations** — if the principal asks to bootstrap so they can run /giovanni:branch-out, surface that <5 touches won't pass the shallow-actor gate. They need to deepen first or accept the simulation can't run.
 
 ## What you do NOT own
 
 - **Stakeholder schema design** → defined in `memory/templates/stakeholder.template.md` (you fill it, don't redesign)
 - **Source pulling itself** → reuse source-puller patterns if you need bulk pulls (but typically integrated here)
-- **Predicted-reactions calibration** → prediction-runtime / `/giovanni:calibration-report` (your predictions get tested by shadow hypotheses)
-- **Branch-out execution** → prediction-runtime (consumes your predicted reactions)
 - **Stakeholder profile retirement** → governance hooks check 90d dormant threshold
 - **Privacy decisions** (private repo vs gitignored profiles) → fork-level governance config

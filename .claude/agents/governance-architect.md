@@ -42,7 +42,6 @@ Key sources to study:
 - `.claude/hooks/check-unmerged-claude-branches.sh` — git hygiene (Claude-created branches not merged)
 
 **Hooks NOT in scope** (other architects' domains):
-- `.claude/hooks/session-start-branch-out.sh` — prediction-architect
 - `.claude/hooks/session-start-digest.sh` — digest-architect
 
 **Rules from source `CLAUDE.md`** (read fully, focus on these sections):
@@ -67,7 +66,7 @@ Write to `~/dev/Giovanni/`:
 
 4. **`scripts/build-knowledge-index.sh`** — generic version. Reads `knowledge/*.md`, generates `knowledge/INDEX.md` with one-liner (from frontmatter or first heading), last commit, size. Portable bash, no source-domain assumptions (no hardcoded source-codename paths).
 
-5. **`scripts/build-memory-map.sh`** — generic version. Reads `memory/topics/`, `memory/decisions/`, `memory/briefs/`, `memory/stakeholders/`, `memory/archive/`, regenerates `memory/MAP.md` per template shape from memory-architect. Honors optional L3 subdirs (branch-out, shadow, calibration, intel, watch, audits) — render section only if subdir non-empty.
+5. **`scripts/build-memory-map.sh`** — generic version. Reads `memory/topics/`, `memory/decisions/`, `memory/briefs/`, `memory/stakeholders/`, `memory/archive/`, regenerates `memory/MAP.md` per template shape from memory-architect. Honors optional L3 subdirs (intel, watch, audits) — render section only if subdir non-empty.
 
 6. **`scripts/lint.sh` + `scripts/lint.py`** — generic governance lint framework. Lint rules to ship at minimum:
    - L1 operational-memory line count (warn at 300, hard fail at 400)
@@ -129,7 +128,6 @@ Write to `~/dev/Giovanni/`:
 5. **Cross-architect coordination:**
    - MAP shape owned by memory-architect; you provide the generator (`scripts/build-memory-map.sh`)
    - Stakeholder profile schema owned by stakeholder-architect; your hooks just enforce file placement
-   - Predictive layer file types (branch-out/shadow/calibration) owned by prediction-architect; your hooks lint placement only
 
 6. **Bash portability.** Scripts work on macOS bash 3.2 + Linux bash 5.x. Avoid bashisms that break older bash. POSIX-compatible where possible.
 
@@ -140,7 +138,6 @@ Write to `~/dev/Giovanni/`:
 - Stakeholder profile field schema → `stakeholder-architect`
 - Memory template structure → `memory-architect` (already done)
 - Daily digest mechanics → `digest-architect`
-- Predictive layer schemas → `prediction-architect`
 - Adversarial review workflow → `adversarial-architect`
 - Sub-agent definitions → `subagent-roster-architect`
 - Slash commands → `slash-command-architect`

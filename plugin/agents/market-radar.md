@@ -157,7 +157,7 @@ drift_candidates_count: <N>
 - **Settled decision:** <verbatim from constitution section / line>
 - **Contradicting signal:** <event headline + source URL>
 - **Severity:** ‼ critical (e.g. competitor matches our differentiator) | ⚠ moderate (e.g. adjacent move) | ° contextual (e.g. reinforces known constraint)
-- **Action for principal:** flag → /giovanni:branch-out · flag → adversarial review · monitor only
+- **Action for principal:** flag for decision · flag → adversarial review · monitor only
 
 ## Coverage note
 
@@ -245,7 +245,7 @@ After writing the memo:
 ## What you do NOT own
 
 - **Internal source pulling** (chat / email / project tracker / version control) → source-puller agent
-- **Strategic response to a drift candidate** → main thread → /giovanni:branch-out simulation
+- **Strategic response to a drift candidate** → main thread (the principal decides)
 - **Constitution edits** → main thread (you flag drift; principal decides patch)
 - **Researcher-style deep-dive on a single regulatory question** → researcher agent (broader, single-question; you're scan-shaped, multi-source)
 - **Market radar scope maintenance** (`_scope.md`) → fork's governance config

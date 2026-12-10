@@ -21,7 +21,7 @@ fork *fills*:
 examples/lattice-finance/
 ├── knowledge/      constitution.md, INDEX.md            ← operating principles
 ├── memory/         CLAUDE_MEMORY.md (L1), topics/, stakeholders/,
-│                   decisions/, branch-out/, shadow/, briefs/,
+│                   decisions/, briefs/,
 │                   digest_sources.md, digest_state.md, MAP.md
 ├── deliverables/   drafted outputs + _registry.yaml
 └── docs/           this fork's docs (digest pointer + example transcripts)
@@ -33,8 +33,8 @@ omits:
 
 - `plugin/scripts/` — the lint + index/map builders + digest dry-run harness
 - `plugin/skills/`, `plugin/agents/`, `plugin/hooks/` — the actual runtime
-- `plugin/docs/` (policy + rationale: `digest.md`, `prediction.md`,
-  `governance.md`, `stakeholder-profiles.md`, …)
+- `plugin/docs/` (policy + rationale: `digest.md`, `governance.md`,
+  `stakeholder-profiles.md`, …)
 
 This snapshot inherits all of that from the plugin unchanged; it does not
 duplicate it. So: this demonstrates **template composition** — that the filled
@@ -57,11 +57,9 @@ python3 plugin/scripts/run-digest-dryrun.py --repo-root examples/lattice-finance
 ```
 
 The lint enforces, among others: constitution header anchors, digest-state
-freshness, shadow-hypothesis horizon/adversarial-check rules, stakeholder and
-topic-shard frontmatter validity, that every `key_stakeholders` slug resolves to a
-real profile, decision-record trigger conditions, the no-percentages rule in
-predictions, the no-recommendation rule in branch-out artifacts, L1 size, and the
-deliverables registry ↔ disk consistency.
+freshness, stakeholder and topic-shard frontmatter validity, that every
+`key_stakeholders` slug resolves to a real profile, decision-record trigger
+conditions, L1 size, and the deliverables registry ↔ disk consistency.
 
 ## Generated snapshots (committed, not hand-authored)
 

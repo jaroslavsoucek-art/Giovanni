@@ -103,6 +103,25 @@ for _ in $(seq 1 40); do
 done
 if [ "${COMMITTED}" -eq 1 ]; then ok "background autocommit commits working state"; else bad "background autocommit commits working state" "$(git -C "${PROJ}" status --short | head -3)"; fi
 
+# git hooks follow a plugin update: session start replaces an installed Giovanni
+# pre-commit hook that is no longer the shipped one, and leaves a foreign hook alone.
+HOOKS_DIR="${PROJ}/.git/hooks"
+mkdir -p "${HOOKS_DIR}"
+printf '#!/usr/bin/env bash\n# Giovanni pre-commit — installed by scripts/install-hooks.sh.\n# (an older release)\nexit 0\n' > "${HOOKS_DIR}/pre-commit"
+hook session-start-digest.sh '{}' >/dev/null
+if cmp -s "${HOOKS_DIR}/pre-commit" "${PLUGIN_ROOT}/scripts/git-hooks/pre-commit"; then
+    ok "session start refreshes an outdated Giovanni pre-commit hook"
+else
+    bad "session start refreshes an outdated Giovanni pre-commit hook" "$(head -3 "${HOOKS_DIR}/pre-commit" | tr '\n' ' ')"
+fi
+printf '#!/usr/bin/env bash\n# a hook from somebody else\nexit 0\n' > "${HOOKS_DIR}/pre-commit"
+hook session-start-digest.sh '{}' >/dev/null
+if grep -q "from somebody else" "${HOOKS_DIR}/pre-commit"; then
+    ok "session start leaves a foreign pre-commit hook alone"
+else
+    bad "session start leaves a foreign pre-commit hook alone" "the hook was overwritten"
+fi
+
 echo ""
 echo "Passed: ${PASS}  Failed: ${FAIL}"
 [ "${FAIL}" -eq 0 ]

@@ -125,8 +125,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "domain_leak_denylist": [],
     # Optional layers. A layer set to false is switched off: its lint rules
     # no-op (rules declare LAYER = "<name>"), init does not scaffold it, its
-    # skills refuse to run. Absent = on. Known layers: predictive, stakeholders,
-    # digest. See docs/autonomy.md § Layers.
+    # skills refuse to run. Absent = on. Known layers: stakeholders, digest.
+    # An unknown key (a `predictive: false` left from an older scaffold) is
+    # ignored. See docs/autonomy.md § Layers.
     "layers": {},
     # Project-owned lint rules, discovered next to the plugin's own. Same
     # contract as scripts/lint_rules/*.py in the plugin (CHECK_ID + run(ctx)).

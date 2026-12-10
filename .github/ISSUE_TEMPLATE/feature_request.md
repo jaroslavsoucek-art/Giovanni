@@ -22,7 +22,7 @@ assignees: ''
 
 - [ ] I've checked the proposed pattern works across at least 2 domain shapes
 - [ ] No source-domain content (codenames, real stakeholder names, vendor specifics)
-- [ ] Fits an existing layer (memory / governance / digest / prediction / stakeholder
+- [ ] Fits an existing layer (memory / governance / digest / stakeholder
       / adversarial / subagents / slash commands) OR justifies a new one
 
 ## Alternative considered

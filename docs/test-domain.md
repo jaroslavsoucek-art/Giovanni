@@ -53,8 +53,6 @@
 - **Stakeholder profiles:** co-founder (peer), VC partners (asymmetric power), customers (transactional with relationship overlay), vendor (transactional only)
 - **Decision logs:** pricing model decisions, hiring decisions, fundraise timing decisions
 - **Briefs:** board meetings, VC 1:1s, design partner renewals, candidate finals
-- **Predictive layer:** what does Sarah (VC) do if SOC 2 slips? What does Morgan do if VP Eng hire fails to close?
-- **Calibration:** Alex's prediction track record on board reactions, customer renewals
 - **Adversarial review:** every fundraise narrative draft, every pricing change announcement
 - **Constitution equivalent:** Lattice's own operating principles (e.g. "we don't sell to companies without finance team", "we charge platform + entity, never per-seat")
 

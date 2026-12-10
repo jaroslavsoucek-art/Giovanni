@@ -13,15 +13,14 @@ Two populations live under `agents/`. They look identical structurally — same 
 - `memory-architect` → 4-layer memory templates + docs
 - `governance-architect` → constitution pattern + scripts + hooks
 - `stakeholder-architect` → per-stakeholder profile schema
-- `prediction-architect` → predictive-layer templates + 8 binding principles
 - `subagent-roster-architect` → operational agent definitions
 - `adversarial-architect` → adversarial review workflow + adversarial-reviewer agent + SHIP/REWRITE/KILL verdict policy
-- `digest-architect` → daily digest workflow (12 steps) + state/sources templates + session-start hook
-- `slash-command-architect` → the 8 bootstrap slash commands + design patterns (`/giovanni:consistency-review` was added post-bootstrap)
+- `digest-architect` → daily digest workflow + state/sources templates + session-start hook
+- `slash-command-architect` → the bootstrap slash commands + design patterns (`/giovanni:consistency-review` was added post-bootstrap)
 
 After bootstrap, architects are frozen. You don't spawn `memory-architect` to do daily work; the templates and docs it produced are what daily work uses. Architects come back online only when the framework itself needs structural revision (rare).
 
-**Operational agents** are worker agents. They run in daily operations, spawned by the principal (or by slash commands routing through `prediction-runtime`).
+**Operational agents** are worker agents. They run in daily operations, spawned by the principal (or by slash commands).
 
 | Operational agent | Daily-use trigger |
 |---|---|
@@ -31,7 +30,6 @@ After bootstrap, architects are frozen. You don't spawn `memory-architect` to do
 | `deliverable-reviewer` | Pre-share content QA |
 | `consistency-checker` | `/giovanni:consistency-check` semantic drift sweep |
 | `market-radar` | `/giovanni:market-radar` external competitive scan |
-| `prediction-runtime` | `/giovanni:branch-out`, `/giovanni:shadow-review`, `/giovanni:calibration-report` |
 | `adversarial-reviewer` | `/giovanni:review`, `/giovanni:redline`; `[REVIEW]` tag or "review this" / "redline" / "before sending" |
 
 The framing matters because confusing the two leads to either over-spawning (treating a one-time framework task as a daily agent) or under-spawning (forgetting an operational agent exists because it's buried alongside frozen architects).
@@ -115,8 +113,8 @@ Canonical example — research → adversarial review:
 
 **Other chain candidates:**
 
-- `market-radar` flags a drift candidate → main thread spawns `prediction-runtime` with mode=branch-out for the affected situation
-- `profile-bootstrap` returns shallow profile → main thread notes that `/giovanni:branch-out` requiring that actor will hard-stop, surfaces to principal
+- `market-radar` flags a drift candidate → main thread spawns `adversarial-reviewer` on the settled decision the signal contradicts
+- `source-puller` returns signal on a stakeholder → main thread spawns `profile-bootstrap` in refresh mode for that profile
 
 ## 5. Isolation principle
 
@@ -160,14 +158,14 @@ Group by backend, not by product name. Parallelise across, serialise within, and
 
 | Model | When to use | Rationale |
 |---|---|---|
-| `opus` | Multi-actor reasoning, deep adversarial analysis, generative synthesis | Prediction-runtime (branch-out simulation, shadow-review verdicts, calibration), researcher / market-radar cross-source synthesis, adversarial-reviewer + deliverable-reviewer QA where judgment matters |
+| `opus` | Deep adversarial analysis, generative synthesis | Researcher / market-radar cross-source synthesis, adversarial-reviewer + deliverable-reviewer QA where judgment matters |
 | `sonnet` | Structured execution with clear protocol, lower-stakes drift detection, source pulling | Source-puller (mechanical extraction), consistency-checker (rule-based drift) |
 | `haiku` | High-volume / simple tasks (none currently in Giovanni roster) | Future use: per-message classification, simple lookups, mechanical formatting |
 
 **Tradeoffs:**
 
 - Opus is expensive — using it for source-puller would burn budget without quality gain
-- Sonnet on multi-actor branch-out is risky — the predictive layer's IP depends on judgment that opus delivers more reliably
+- Sonnet on adversarial review is risky — constructing the strongest counter-case depends on judgment that opus delivers more reliably
 - Resist the urge to "upgrade all agents to opus for safety" — it's not safety, it's cost without proportional value
 
 Document the model choice per agent. If you find yourself switching mid-development ("this is harder than I thought, bump to opus"), document why so the next forker doesn't repeat the calibration.
@@ -188,7 +186,6 @@ Document the model choice per agent. If you find yourself switching mid-developm
 | `deliverable-reviewer` | Read, Grep, Glob, Bash | Read-only; runs git for prior-version detection |
 | `consistency-checker` | Read, Grep, Glob, Bash, Write | Writes only to `memory/audits/consistency/` |
 | `market-radar` | WebFetch, WebSearch, Read, Grep, Glob, Bash, Write | Web scan + writes to `memory/intel/market-radar/` only |
-| `prediction-runtime` | Read, Write, Edit, Glob, Grep, Bash | Reads templates / profiles, writes branch-out + shadow + decision draft + calibration |
 | `adversarial-reviewer` | Read, Grep, Glob, Bash | Read-only — verdicts a draft, never modifies the artifact |
 
 **Reality check on tool-list portability:** in this snapshot of agent definitions, tool names are kept generic (`Bash`, `Read`, etc.). Source pullers in the source-domain implementation hardcoded specific MCP tool identifiers (`mcp__<server-id>__<project-tracker>_*`, `mcp__<server-id>__<chat-platform>_*`, etc.). **Fork-time:** when a fork wires their actual chat platform / project tracker, the frontmatter `tools:` list extends with the specific MCP identifiers. This generic version of `source-puller` documents the source_type enum but doesn't pre-wire — that's a fork concern.
@@ -249,7 +246,7 @@ Agent writes outside its scope. `source-puller` writes to memory; `consistency-c
 
 `consistency-checker` should report findings, not auto-fix. `deliverable-reviewer` should verdict, not rewrite. `market-radar` should flag drift, not "consider switching to X". Each of these is a slow drift — agents start helpful, become opinionated, then become wrong.
 
-**Mitigation:** every agent definition explicitly forbids the next-step action. Lint rules catch some (e.g. `branch_out_no_recommendation.py`). Adversarial review on agent outputs catches the rest.
+**Mitigation:** every agent definition explicitly forbids the next-step action. Adversarial review on agent outputs catches what slips through.
 
 ### Confidence inflation
 
@@ -261,13 +258,13 @@ Agents marking findings as `FACT` when the evidence is `ESTIMATE`. Markings as `
 
 Agent runs once, output is treated as final. No adversarial review. No spot-checking. Over time, agent quality degrades silently.
 
-**Mitigation:** important agents (researcher proposing constitution patches, prediction-runtime in branch-out mode) feed into adversarial review (sequential chain to adversarial-reviewer). Calibration discipline catches degradation in the predictive layer.
+**Mitigation:** important agents (researcher proposing constitution patches) feed into adversarial review (sequential chain to adversarial-reviewer).
 
 ## 10. Workflow integration
 
 ### Slash commands
 
-Slash commands route through `prediction-runtime` (for `/giovanni:branch-out`, `/giovanni:shadow-review`, `/giovanni:calibration-report`) or directly invoke other agents (`/giovanni:market-radar` → `market-radar`; `/giovanni:consistency-check` → `consistency-checker`; `/giovanni:review` and `/giovanni:redline` → `adversarial-reviewer`). `/giovanni:consistency-review` is the agent-free exception — it routes to an interactive main-thread workflow (`skills/consistency-review/procedure.md`), because per-finding verdicts come from the principal.
+Slash commands invoke agents directly (`/giovanni:market-radar` → `market-radar`; `/giovanni:consistency-check` → `consistency-checker`; `/giovanni:review` and `/giovanni:redline` → `adversarial-reviewer`). `/giovanni:consistency-review` is the agent-free exception — it routes to an interactive main-thread workflow (`skills/consistency-review/procedure.md`), because per-finding verdicts come from the principal.
 
 Slash command runtime implementation lives in `skills/<name>/SKILL.md` (one directory per skill, invoked as `/giovanni:<name>`). Each file is a thin invocation shell — pre-flight, argument parsing, agent routing. The mechanics live in the agents and workflows. See [`docs/slash-commands.md`](slash-commands.md) for design patterns + argument conventions and [`skills/README.md`](../skills/README.md) for the registry.
 
@@ -277,20 +274,18 @@ Daily digest workflow (per [`skills/digest/procedure.md`](../skills/digest/proce
 
 - Drift detection (main thread, against constitution + memory)
 - Stakeholder profile update triggers (spawning `profile-bootstrap` for stakeholders with signal)
-- Branch-out candidate triage (surface for principal to run `/giovanni:branch-out`)
 - Pre-meeting brief generation (main thread, against stakeholder profiles)
-- Shadow lookback (silent, internal to digest)
 
 ### Hooks
 
-Most hooks are governance plumbing (INDEX/MAP regen, audit cadence warnings). Some hooks invoke agents:
+Most hooks are governance plumbing (INDEX/MAP regen, audit cadence warnings). Some hooks lead to an agent run; none spawns one:
 
-- Session-start hook can surface "shadow-review due" → user runs `/giovanni:shadow-review`, which spawns prediction-runtime
+- Session-start hook can surface "digest stale" → user runs `/giovanni:digest`, which spawns the `source-puller` fan-out
 - Memory-edit hook regenerates MAP (doesn't spawn agent — it's a script)
 
 Agents are not the primary hook actors; scripts are. Agents enter when judgment is needed.
 
-**Hook-gap rule (binding design rule):** PostToolUse hooks fire only for main-thread writes — they do NOT fire for subagent writes. Any agent that writes under `memory/` must run `scripts/build-memory-map.sh` as its final step before reporting, or `memory/MAP.md` strands stale and the map-stale lint check fails on the next commit. This is a shared rule stated once in [`docs/agent-roster.md`](../docs/agent-roster.md) and referenced by a one-line post-write step in each writing agent (`profile-bootstrap`, `consistency-checker`, `market-radar`, `prediction-runtime`) — not duplicated as per-agent boilerplate.
+**Hook-gap rule (binding design rule):** PostToolUse hooks fire only for main-thread writes — they do NOT fire for subagent writes. Any agent that writes under `memory/` must run `scripts/build-memory-map.sh` as its final step before reporting, or `memory/MAP.md` strands stale and the map-stale lint check fails on the next commit. This is a shared rule stated once in [`docs/agent-roster.md`](../docs/agent-roster.md) and referenced by a one-line post-write step in each writing agent (`profile-bootstrap`, `consistency-checker`, `market-radar`) — not duplicated as per-agent boilerplate.
 
 ## 11. Adding a new agent
 
@@ -314,5 +309,4 @@ Don't add an agent because it would be cool. Add it because the workflow without
 - **Memory system:** [`memory/README.md`](../memory/README.md)
 - **Governance:** [`docs/governance.md`](governance.md)
 - **Stakeholder profiles:** [`docs/stakeholder-profiles.md`](stakeholder-profiles.md)
-- **Predictive layer:** [`docs/prediction.md`](prediction.md)
 - **Test domain (for fork-time validation):** [`docs/test-domain.md`](test-domain.md)

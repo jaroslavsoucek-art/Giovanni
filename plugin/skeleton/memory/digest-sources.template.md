@@ -79,7 +79,7 @@ agent level — see source-puller.md `chat-platform` section.
 
 <!--
 Default: pull the principal's primary inbox since last_run. No filter at pull
-time — Step 4 source-puller emits all messages; Step 5 synthesizes; Step 12
+time — Step 4 source-puller emits all messages; Step 5 synthesizes; Step 9
 renders top-relevant + cluster-other.
 
 The "relevance criteria" lives in the synthesis logic. Reasonable default:
@@ -116,7 +116,7 @@ bullet.
 
 <!--
 suppress_title_matching: applied at pull time (source-puller hides matches).
-brief_eligibility: applied at digest Step 7 (which events get briefs).
+brief_eligibility: applied at digest Step 6 (which events get briefs).
 
 isCancelled events: suppress from main calendar list, emit separately so drift
 detection can see them (an unexpected cancellation IS a signal).
@@ -215,7 +215,7 @@ Drift = canonical claim contradicted by reality. NOT: new information that
 doesn't contradict. Distinguishing these is the most common digest-tuning
 challenge.
 
-Definitions appear here so the synthesis step (Step 10) has a fork-specific
+Definitions appear here so the synthesis step (Step 8) has a fork-specific
 checklist. The list below is the source's default — adapt to the fork's
 canonical artifacts.
 -->
@@ -226,22 +226,10 @@ canonical artifacts.
 - (d) Cross-file inconsistency inside `knowledge/` (decision record contradicts constitution).
 - (e) Calendar / scheduling reality contradicts state recorded in topic shards.
 
-## Branch-out integration (Step 6 / 8 / 11 inputs)
-
-<!--
-The predictive layer hooks into the digest at three steps. Pointers to the
-canonical state for each step:
--->
-
-- Triage thresholds: `memory/triage-heuristic.yaml`
-- Canonical move names: `memory/branch-out/canonical-moves.md`
-- Pending shadow hypotheses: `memory/shadow/pending/`
-- Actor calibration scores: `memory/calibration/actor-scores.yaml`
-
 ## Memory ack policy
 
 <!--
-Governs the ack flow (Step 10 drift response + verbal ack).
+Governs the ack flow (Step 8 drift response + verbal ack).
 -->
 
 - Default expiry: 7 days
@@ -263,5 +251,5 @@ Rules:
    auto-retry.
 -->
 
-- On source failure: emit `ERROR: <source-type>:<identifier> — <error>` bullet, flag in Step 12 system hygiene, continue with other sources.
+- On source failure: emit `ERROR: <source-type>:<identifier> — <error>` bullet, flag in Step 9 system hygiene, continue with other sources.
 - No fabricated data. Honest "source unavailable" > coverage theater.

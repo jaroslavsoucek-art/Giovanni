@@ -5,8 +5,8 @@ Flags `memory/digest_state.md` (or the configured equivalent) when the
 
 Rationale: the digest is the operational tempo of Giovanni. A stale digest
 state is an operational drift signal — the principal hasn't been running
-the digest, which means drift catches are not happening, briefs are not
-generating, shadow lookback is accumulating un-resolved hypotheses.
+the digest, which means drift catches are not happening and briefs are not
+generating.
 
 Tempo is reported as a **note**, which is printed and never gates (see NOTE
 in lint.py). This is a soft operational signal, not a structural problem — the

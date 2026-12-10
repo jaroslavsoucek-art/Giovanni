@@ -4,7 +4,7 @@ This fork **inherits the framework's daily-digest policy unchanged**. It does no
 re-document the mechanics — read them upstream:
 
 - Policy + rationale: framework `docs/digest.md`
-- 12-step procedure: framework `.claude/workflows/daily-digest.md`
+- 9-step procedure: framework `.claude/workflows/daily-digest.md`
 
 ## Why this file exists
 

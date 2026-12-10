@@ -2,7 +2,7 @@
 # scripts/build-memory-map.sh
 #
 # Regenerate memory/MAP.md by scanning topic shards, decisions, briefs,
-# stakeholders, archives. Optional sections (predictive layer, custom
+# stakeholders, archives. Optional sections (governance layer, custom
 # agents) only rendered if directories non-empty — per memory-architect
 # MAP.template.md "_(omit section if empty)_" rule.
 #
@@ -316,56 +316,35 @@ if [ -d "${MEMORY}/archive" ]; then
     fi
 fi
 
-# ----- Predictive / governance layer (optional; only if non-empty) -----
+# ----- Governance layer (optional; only if non-empty) -----
 
-PREDICTIVE_LINES=""
+GOVERNANCE_LINES=""
 
-if [ -d "${MEMORY}/branch-out" ]; then
-    bo_count=$(find "${MEMORY}/branch-out" -maxdepth 1 -type f -name "*.md" 2>/dev/null | wc -l | tr -d ' ')
-    if [ "${bo_count}" -gt 0 ]; then
-        PREDICTIVE_LINES="${PREDICTIVE_LINES}- **${MEMORY_DIR}/branch-out/** — ${bo_count} simulation artifacts"$'\n'
-    fi
-fi
-if [ -d "${MEMORY}/shadow" ]; then
-    pending=$(find "${MEMORY}/shadow/pending" -type f -name "*.yaml" 2>/dev/null | wc -l | tr -d ' ')
-    resolved=$(find "${MEMORY}/shadow/resolved" -type f -name "*.yaml" 2>/dev/null | wc -l | tr -d ' ')
-    expired=$(find "${MEMORY}/shadow/expired" -type f -name "*.yaml" 2>/dev/null | wc -l | tr -d ' ')
-    total_shadow=$((pending + resolved + expired))
-    if [ "${total_shadow}" -gt 0 ]; then
-        PREDICTIVE_LINES="${PREDICTIVE_LINES}- **${MEMORY_DIR}/shadow/** — pending: ${pending} · resolved: ${resolved} · expired: ${expired}"$'\n'
-    fi
-fi
-if [ -d "${MEMORY}/calibration" ]; then
-    cal_count=$(find "${MEMORY}/calibration" -type f 2>/dev/null | wc -l | tr -d ' ')
-    if [ "${cal_count}" -gt 0 ]; then
-        PREDICTIVE_LINES="${PREDICTIVE_LINES}- **${MEMORY_DIR}/calibration/** — actor scores + monthly reports"$'\n'
-    fi
-fi
 if [ -d "${MEMORY}/audits" ]; then
     audit_count=$(find "${MEMORY}/audits" -type f -name "*.md" 2>/dev/null | wc -l | tr -d ' ')
     if [ "${audit_count}" -gt 0 ]; then
-        PREDICTIVE_LINES="${PREDICTIVE_LINES}- **${MEMORY_DIR}/audits/** — ${audit_count} audit artifacts"$'\n'
+        GOVERNANCE_LINES="${GOVERNANCE_LINES}- **${MEMORY_DIR}/audits/** — ${audit_count} audit artifacts"$'\n'
     fi
 fi
 if [ -d "${MEMORY}/watch" ]; then
     watch_count=$(find "${MEMORY}/watch" -maxdepth 1 -type f -name "*.md" -not -name "README.md" 2>/dev/null | wc -l | tr -d ' ')
     if [ "${watch_count}" -gt 0 ]; then
-        PREDICTIVE_LINES="${PREDICTIVE_LINES}- **${MEMORY_DIR}/watch/** — ${watch_count} weekly scan outputs"$'\n'
+        GOVERNANCE_LINES="${GOVERNANCE_LINES}- **${MEMORY_DIR}/watch/** — ${watch_count} weekly scan outputs"$'\n'
     fi
 fi
 if [ -d "${MEMORY}/intel" ]; then
     intel_count=$(find "${MEMORY}/intel" -type f -name "*.md" 2>/dev/null | wc -l | tr -d ' ')
     if [ "${intel_count}" -gt 0 ]; then
-        PREDICTIVE_LINES="${PREDICTIVE_LINES}- **${MEMORY_DIR}/intel/** — ${intel_count} external intel artifacts"$'\n'
+        GOVERNANCE_LINES="${GOVERNANCE_LINES}- **${MEMORY_DIR}/intel/** — ${intel_count} external intel artifacts"$'\n'
     fi
 fi
 
-if [ -n "${PREDICTIVE_LINES}" ]; then
+if [ -n "${GOVERNANCE_LINES}" ]; then
     {
         echo ""
-        echo "## Predictive / governance layer"
+        echo "## Governance layer"
         echo ""
-        printf '%s' "${PREDICTIVE_LINES}"
+        printf '%s' "${GOVERNANCE_LINES}"
     } >> "${OUT}"
 fi
 

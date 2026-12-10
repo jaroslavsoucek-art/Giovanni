@@ -1,7 +1,7 @@
 # Workflow: Daily Digest
 
 **Trigger:** `/giovanni:digest` (slash command). Runs the procedure below.
-**Companion docs:** [`${CLAUDE_PLUGIN_ROOT}/docs/digest.md`](${CLAUDE_PLUGIN_ROOT}/docs/digest.md) (policy + rationale), [`${CLAUDE_PLUGIN_ROOT}/docs/prediction.md`](${CLAUDE_PLUGIN_ROOT}/docs/prediction.md) (binding rules the predictive steps enforce), [`${CLAUDE_PLUGIN_ROOT}/docs/governance.md`](${CLAUDE_PLUGIN_ROOT}/docs/governance.md) (cadence + ack mechanics).
+**Companion docs:** [`${CLAUDE_PLUGIN_ROOT}/docs/digest.md`](${CLAUDE_PLUGIN_ROOT}/docs/digest.md) (policy + rationale), [`${CLAUDE_PLUGIN_ROOT}/docs/governance.md`](${CLAUDE_PLUGIN_ROOT}/docs/governance.md) (cadence + ack mechanics).
 **State file:** `memory/digest_state.md` (per `memory/digest-state.template.md`).
 **Item ledger:** `memory/digest_items.yaml` — the state of every drift and ask across runs. Read and written only through `${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py` (`open` · `emit` · `verdict` · `stats`); the first `emit` creates it.
 **Sources config:** `memory/digest_sources.md` (per `memory/digest-sources.template.md`).
@@ -10,9 +10,9 @@
 
 ## What this workflow is
 
-The daily digest is the **operational tempo** of Giovanni. Each run pulls from configured sources, detects drift between memory and reality, generates briefs for upcoming high-prep events, and feeds the predictive layer with shadow hypotheses + shadow lookback. Without the digest, the rest of the framework is a static archive.
+The daily digest is the **operational tempo** of Giovanni. Each run pulls from configured sources, detects drift between memory and reality, and generates briefs for upcoming high-prep events. Without the digest, the rest of the framework is a static archive.
 
-The 12 steps are sanitized from the source AI Chief of Staff implementation. Step ordering matters — drift detection precedes triage so drift signals don't get re-classified as predictive content; brief gen precedes shadow lookback so brief context can include resolved hypotheses; shadow generation runs **after** render so the principal never sees it at generation time.
+The 9 steps are sanitized from the source AI Chief of Staff implementation. Step ordering matters — synthesis precedes brief generation so a brief is written from the merged picture, not from one source; drift detection runs last before render so it compares the whole run against canon.
 
 ---
 
@@ -34,10 +34,8 @@ Parse `memory/digest_state.md` for:
 - `last_run_timestamp` — upper bound of the previous run's window = lower bound of this one (ISO 8601 UTC)
 - `last_run_sha` — git rev at last run (for version-control source delta)
 - `active_acks[]` — drift flags the principal hasn't resolved yet, with expiry dates
-- `last_shadow_review_date` — for cadence flag in Step 12 render
-- `shadow_generation_stats` — running counts for monthly calibration aggregation
 
-Hold these in working memory for Steps 5, 8, 10, 11, 12.
+Hold these in working memory for Steps 5, 8, 9.
 
 **Then read the item ledger:** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py open`. It sorts every drift and ask the digest still owes the principal:
 
@@ -47,8 +45,8 @@ Hold these in working memory for Steps 5, 8, 10, 11, 12.
 | `UNSEEN` | rendered before, but the principal answered none of those runs | render in full, as if new. **Rendered is not seen** |
 | `ASKS` | an ask the principal has seen once or twice | into Asks, with the number of sightings |
 | `CARRY` | a drift the principal has seen without deciding | one line, not the full flag |
-| `ACK EXPIRED` | an `ignore Nd` that ran out | Step 10 re-evaluates; if the drift is gone, `emit` closes it |
-| `ACKED` · `CLOSED` | decided | **do not flag the same key again** (Step 10.3) |
+| `ACK EXPIRED` | an `ignore Nd` that ran out | Step 8 re-evaluates; if the drift is gone, `emit` closes it |
+| `ACKED` · `CLOSED` | decided | **do not flag the same key again** (Step 8.3) |
 
 An item's age is counted in **sightings** (runs the principal answered), never in runs. A digest on a clock renders items nobody is there to read. In the source implementation a run on a public holiday rendered four drifts; the next run carried them as "shown, no verdict", one line each, although the principal had never seen them. On the same morning an ask was escalated to "decide now" after two sightings, because three runs had rendered it.
 
@@ -65,7 +63,7 @@ Parse `memory/digest_sources.md`:
   - `priority` — `high | medium | low` (triage hint, not strict ordering)
   - `notes` — fork-specific context
 
-If a source's underlying tool is unavailable (e.g. an MCP connector is down), do NOT skip silently — flag it in Step 12's "System hygiene" section.
+If a source's underlying tool is unavailable (e.g. an MCP connector is down), do NOT skip silently — flag it in Step 9's "System hygiene" section.
 
 ---
 
@@ -82,7 +80,7 @@ If a source's underlying tool is unavailable (e.g. an MCP connector is down), do
 
 ### 4a. Connector health gate — probe before trust
 
-Read the `source_health:` block in `digest_state.md` (per-source consecutive-failure counter, maintained in Step 12).
+Read the `source_health:` block in `digest_state.md` (per-source consecutive-failure counter, maintained in Step 9).
 
 **The carry is a token-saving heuristic, not ground truth.** Before skipping a source on the strength of its counter, run one cheap liveness probe *this run*. Only a failed probe means dead.
 
@@ -155,7 +153,7 @@ A lane that reports less than it did is a defect. A lane that reports more than 
 
 ### Failure handling
 
-- Each agent returns bullets or `ERROR: <reason>` as a single bullet. The main thread aggregates errors into Step 12's "System hygiene" section.
+- Each agent returns bullets or `ERROR: <reason>` as a single bullet. The main thread aggregates errors into Step 9's "System hygiene" section.
 - A single failed source does NOT abort the digest — render what arrived.
 - Do not fabricate data for failed sources. Honest reporting > coverage theater.
 - **Never read a running or finished agent's raw transcript** to find out what it did. The result is the final notification. A task's raw output is the full transcript, and reading it back dumps every raw tool result into the main thread — which is precisely the cost the agent existed to avoid.
@@ -175,51 +173,15 @@ Synthesis rules:
 - **Topic clustering** — items mentioning the same topic shard slug or canonical entity collapse into one cluster with multiple source references.
 - **Stakeholder clustering** — items where the principal interacts with a profiled stakeholder collapse, with a `signals: <N>` count.
 - **Dedup heuristic** — same event surfacing across multiple sources (e.g. an email confirming a calendar event) collapses into the most-source-rich representation.
-- **No re-ordering by importance yet** — triage happens in Step 6.
+- **No re-ordering by importance yet** — ranking happens at render (Step 9).
 - **Thread tail wins.** Every bullet drawn from a thread arrives with `→ tail: <author> <ts>` (puller contract). A cluster that relies on an earlier message states whether the tail supersedes it. The newest relevant statement is the current state. An older one cited because it supports the point being made is the failure mode, not a judgement call. In the source implementation, a position was cited as current although its author had retracted it a week later in the same thread. Both messages were in the same tool result.
 - **Silence is a past fact, never a counter.** Write "last documented message <date> (<author>)". Never take a previous digest's "unanswered for N d" and add the days since: the number grows every run while nobody reads the thread, and it reads as measurement. Where the duration matters enough to state, re-read the thread in this run and stamp the claim `[verified <channel> YYYY-MM-DD]`. Lint `silence-counter-verified` holds L1 and active shards to this. In the source, four out of eight such claims had rotted this way.
 
-Output of this step is the working set fed to Steps 6, 7, 8, 9, 10.
+Output of this step is the working set fed to Steps 6, 7, 8.
 
 ---
 
-## Step 6 — Triage classification
-
-For each new signal / situation from Step 5 (post-synthesis, pre-drift):
-
-1. Load `memory/triage-heuristic.yaml`.
-2. Classify into one of three buckets:
-
-   - **Active branch-out candidate** — satisfies ALL of `active_branch_out.required_all`:
-     - Touches ≥2 actors with mapped profile (`memory/stakeholders/<slug>.md`)
-     - All actors have `profile_depth: partial` or deeper (no shallow / missing)
-     - Situation unresolved (open question, pending decision, contested timeline)
-     - Time-bound (deadline / scheduled event / expiring opportunity within `time_bound_horizon_days_max`, default 14 days)
-
-   - **Shadow-only** — satisfies ANY of `shadow_only.required_any`:
-     - Single-actor reactive event with downstream effects
-     - Multi-actor situation but no time-bound element
-     - Passive signal with predictable follow-up behavior
-
-   - **Passive** (default when uncertain — `passive_default: true`). Standard bullet in the relevant render section, no special handling.
-
-3. **Volume caps** (from `triage-heuristic.yaml`):
-
-   - Active candidates: max 3/day (`active_branch_out.daily_max`). If >3 qualify, raise the effective bar this cycle and log `triage threshold raised — active candidates exceeded daily_max` to Step 12 system hygiene.
-   - Shadow-only: soft cap 15/day; **hard fail at 25** (`shadow_only.hard_fail_max`). If hard-fail triggered in Step 11, ABORT shadow generation and flag.
-   - Passive: no cap.
-
-4. **Slugging** — assign `kebab-case` slug (max 6 words, descriptive) for each active candidate. Stored alongside the situation reference for Step 11 cross-linking.
-
-5. **Output to Step 12 render:**
-
-   - Active candidates: numbered list with launch hint `/giovanni:branch-out <slug>`
-   - Shadow-only: **NEVER rendered.** Silent (binding rule from `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md` § Shadow invisibility).
-   - Passive: standard bullets in relevant sections (chat / email / project-tracker lines).
-
----
-
-## Step 7 — Brief auto-gen for ≤48 h events
+## Step 6 — Brief auto-gen for ≤48 h events
 
 For each calendar event from Step 4 within next 48 h, where the event matches **brief-eligible criteria** (configurable, but default = high-prep events):
 
@@ -256,93 +218,32 @@ The fork's `digest_sources.md` `calendar.suppress_title_matching` and `digest_so
    - Open from last meeting
    - Asks / decisions needed today
    - What would be a win
-   - Predictive layer (if any) — branch-out artifacts, decision drafts pending the meeting
+   - Decision drafts pending the meeting (if any)
 
-5. **Do NOT auto-commit.** Leave the brief file unstaged. Principal reviews + commits in batch (see Step 12 and `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Anti-patterns).
-
----
-
-## Step 8 — Shadow lookback
-
-Read all files in `memory/shadow/pending/`.
-
-For each pending shadow hypothesis:
-
-1. Check whether `horizon_at` < today.
-
-2. **If horizon not yet passed:** leave in `pending/`. (No action.)
-
-3. **If past horizon:** classify into exactly ONE of three buckets based on signal evidence in today's Step 4/5 output (plus prior 24 h if helpful):
-
-   **Bucket A — `expected_signal` MATCHED** (positive evidence for prediction):
-      - `description` semantic match, OR
-      - `search_terms` keyword hit in any source bullet, AND
-      - `source_channels` matched — or mismatched while the substance matched (a substance match on the wrong channel stays in Bucket A and resolves as `matched-with-caveat` below; it does not fall out of the bucket)
-
-      Apply adversarial evaluation (binding rule from `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md` § Adversarial lookback):
-
-      > "What are the STRONGEST arguments this hypothesis was NOT actually fulfilled by this signal? Consider: coincidence (signal would have appeared anyway), partial match (signal exists but lacks predicted specifics), alternative interpretations (signal could mean something else entirely), base rate (how often does this signal appear regardless of prediction)."
-
-      Score `matched` (strict) ONLY if adversarial arguments are weak AND the substantive direction matched AND the channel/timing matched.
-
-      Score `matched-with-caveat` if the **substantive direction matched but the channel or timing missed** (e.g. predicted that `morgan-chen` would raise the VP Eng finalist concern on the chat platform, and the concern arrived in a meeting instead; predicted email arrived 1 day past horizon). Status stays `resolved-yes` and it **counts as matched** for scoring — record the miss in the optional `caveat:` field of the resolution block (per `memory/templates/shadow-hypothesis.template.md`) and note it in `adversarial_check`, so calibration can distinguish strict from caveat matches. **A channel/timing miss alone is NOT grounds for `falsified`** — the substantive prediction takes precedence.
-
-      Score `falsified` only if the adversarial arguments are strong — the apparent match was coincidence, content-shallow, mis-interpreted, or noise. Default to `falsified` if uncertain **on substance**, not on channel/timing pedantry.
-
-      **Symmetry principle (binding):** generosity on substance corrupts calibration one way (motivated reasoning inflates accuracy); strictness on channel/timing corrupts it the other (false negatives deflate it). Default-skeptical applies to substance; channel/timing misses are caveats, not falsifications.
-
-      → Record the verdict in the hypothesis file (`status`, `resolved_date`, `resolved_reasoning`, `adversarial_check`, optional `caveat:`). Move file to `memory/shadow/resolved/<YYYY-MM>/<file>.yaml`. **Do NOT touch `actor-scores.yaml`** — aggregation happens exclusively in `/giovanni:calibration-report`.
-
-   **Bucket B — CONTRADICTING signal present** (active negative evidence):
-      - Counterparty observably took the opposite action (e.g. prediction was "Karim signals openness", reality was "Karim explicitly declined"), OR
-      - Third-party / market signal directly contradicts predicted outcome
-
-      → Score `falsified`. Record the verdict in the hypothesis file. Move file to `memory/shadow/resolved/<YYYY-MM>/<file>.yaml`. (`actor-scores.yaml` mutation stays in `/giovanni:calibration-report`.)
-
-   **Bucket C — SILENT (no positive match, no contradicting signal):**
-      - No expected_signal match AND no observable contradicting action
-      - True absence of ground truth (the predicted event neither happened nor demonstrably didn't happen)
-
-      → Move file to `memory/shadow/expired/<YYYY-MM>/<file>.yaml`. **Do NOT count toward accuracy** (no ground truth observable). Flag in Step 12 render: `⚠ <N> shadow hypotheses expired without ground truth — specificity gate may need tightening`.
-
-**Critical distinction (P1 fix 2026-05-21):** Bucket B (active contradiction) ≠ Bucket C (silence). Counting Bucket C as falsified would corrupt calibration by penalizing the framework for unfalsifiable predictions. Tighten specificity gate via `triage-heuristic.yaml` if Bucket C rate exceeds ~40% / month.
-
-4. Apply frontmatter updates to moved files per schema (`memory/templates/shadow-hypothesis.template.md` + `prediction-runtime.md` § Step 2c rule "empty `adversarial_check` at resolution is a governance breach"):
-
-   | Bucket | Destination | `status` | `resolved_date` | `resolved_reasoning` | `adversarial_check` |
-   |---|---|---|---|---|---|
-   | **A — match** | `resolved/<YYYY-MM>/` | `resolved-yes` or `resolved-no` (per adversarial verdict) | today | required — verdict reasoning citing observed signal | required — "could match be coincidence/partial/wrong-interpretation?" reasoning; for matched-with-caveat MUST note the channel/timing miss (also recorded in the optional `caveat:` field) |
-   | **B — contradiction** | `resolved/<YYYY-MM>/` | `resolved-no` (falsified) | today | required — verdict reasoning citing contradicting signal | required — "could contradicting signal be misread/partial/alternative-interpretation?" reasoning |
-   | **C — silent** | `expired/<YYYY-MM>/` | `expired` | today | required — "no signal observed in either direction by horizon" | optional/empty — no signal to audit (expired ≠ verdict resolution) |
-
-   **Binding:** Bucket B MUST populate `adversarial_check` same as A. Apparent contradictions can be misread (e.g. counterparty's negative action was about different topic, third-party signal was unrelated). Skipping adversarial discipline on falsified verdicts produces overconfident calibration in the opposite direction (under-counting matches that were actually right).
-
-   **Lint enforces:** `${CLAUDE_PLUGIN_ROOT}/scripts/lint_rules/shadow_expired_pending.py` flags empty `adversarial_check` on files under `resolved/` (medium severity), alongside its pending-past-horizon check. Files under `expired/` are exempt.
-
-**Lookback runs silently.** Verdicts live in the hypothesis files; `actor-scores.yaml` aggregation happens exclusively in monthly `/giovanni:calibration-report`, and results surface there — not in the rendered digest output.
+5. **Do NOT auto-commit.** Leave the brief file unstaged. Principal reviews + commits in batch (see Step 9 and `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Anti-patterns).
 
 ---
 
-## Step 9 — Profile refresh signals
+## Step 7 — Profile refresh signals
 
 For each stakeholder with new signal in this window's Step 4/5 output:
 
 1. **If `memory/stakeholders/<slug>.md` exists:**
-   - Note the signal for inclusion in Step 12 render ("Stakeholder updates" section).
-   - If sentiment shift detected (warming→cooling or vice versa) → mark as extra drift candidate for Step 10.
+   - Note the signal for inclusion in Step 9 render ("Stakeholder updates" section).
+   - If sentiment shift detected (warming→cooling or vice versa) → mark as extra drift candidate for Step 8.
    - **Do NOT auto-edit the profile.** Flag the stakeholder as refresh-candidate. Principal invokes `giovanni:profile-bootstrap` (refresh mode) manually if they want the update applied — see `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Profile refresh trigger.
 
 2. **If profile missing AND stakeholder appears in any Step 4/5 bullet ≥3 times:**
-   - Flag "Profile bootstrap pending: `<name>`" in Step 12 render.
+   - Flag "Profile bootstrap pending: `<name>`" in Step 9 render.
    - The principal decides whether to bootstrap.
 
 3. **If profile exists but stakeholder has no signal for >30 days:**
-   - Flag "Cooling: `<name>`" in Step 12 render.
+   - Flag "Cooling: `<name>`" in Step 9 render.
    - Useful for retention / governance — silence is itself a signal.
 
 ---
 
-## Step 10 — Drift detection
+## Step 8 — Drift detection
 
 For each new fact / decision from Step 4/5 (post-synthesis):
 
@@ -364,41 +265,13 @@ For each new fact / decision from Step 4/5 (post-synthesis):
 
 4. **Re-evaluate expired acks:** a key under `ACK EXPIRED` in the ledger, or an expired verbal ack in `digest_state.md`, is checked again. Still applies → flag it (it re-enters as unseen). Gone → do nothing; `emit` closes the ledger item.
 
-5. **Output to Step 12 render:** numbered drift flags with actionable choices (`confirm` / `ignore Nd` / `patch <file>:<change>` / `discuss`). `UNSEEN` and new drifts render in full; `CARRY` drifts render as one line. See `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Ack flow for the full state machine.
+5. **Output to Step 9 render:** numbered drift flags with actionable choices (`confirm` / `ignore Nd` / `patch <file>:<change>` / `discuss`). `UNSEEN` and new drifts render in full; `CARRY` drifts render as one line. See `${CLAUDE_PLUGIN_ROOT}/docs/digest.md` § Ack flow for the full state machine.
 
-6. **Asymmetric test.** Before rendering the ranked sections (Active blockers, Asks, branch-out candidates), count this run's corrections to existing claims: how many raised an item's stakes, how many lowered them. If every correction went up (and there were at least two), add `⚠ asymmetry: <N>↑ / 0↓` to System hygiene. Random retrieval noise points both ways. A system whose job is ranking priorities pulls toward overstating stakes, because stakes are what justify a rank. When the same flag shows up three runs in a row, the bias is a property of the render step and needs a structural fix (for example, a mandatory "what calmed down since last run" block before Asks), not another reminder.
-
----
-
-## Step 11 — Shadow generation
-
-**Runs AFTER Step 12 render. Invisibly. Per binding rule from `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md` § Shadow invisibility.**
-
-For each item classified as `shadow-only` in Step 6:
-
-1. **Specificity gate check** (per `memory/triage-heuristic.yaml` `specificity_gate.required_for_generation`):
-   - Prediction must be one sentence, specific (not "X will happen at some point").
-   - `expected_signal.search_terms` ≥ 2 keywords.
-   - `expected_signal.source_channels` ≥ 1.
-   - **If ANY fails → DO NOT generate.** Skip silently. Log rejected count to `digest_state.md` (`shadow_generation_stats.rejected_specificity_today`) for monthly calibration tracking.
-
-2. **Hard fail check:** if running count of this-cycle generated hypotheses reaches `shadow_only.hard_fail_max` (25), STOP generation immediately. Flag `⚠ Shadow volume hard-fail (>25) — triage heuristics need review.` in `digest_state.md` system hygiene.
-
-3. **If both gates pass, generate the hypothesis YAML** per `memory/templates/shadow-hypothesis.template.md` schema. File path:
-
-   ```
-   memory/shadow/pending/<YYYY-MM-DD>-<actor-slug>-<topic-slug>-<4char-hash>.yaml
-   ```
-
-4. **The hypothesis is invisible.** Never reference it in the rendered digest. Never quote it in 1:1 briefs. Never surface to the principal until `/giovanni:shadow-review` reveals as a batch.
-
-5. **Update `digest_state.md`:**
-   - `shadow_generation_stats.generated_today++`
-   - `shadow_generation_stats.last_generated` — append `<id>` for audit trail
+6. **Asymmetric test.** Before rendering the ranked sections (Active blockers, Asks), count this run's corrections to existing claims: how many raised an item's stakes, how many lowered them. If every correction went up (and there were at least two), add `⚠ asymmetry: <N>↑ / 0↓` to System hygiene. Random retrieval noise points both ways. A system whose job is ranking priorities pulls toward overstating stakes, because stakes are what justify a rank. When the same flag shows up three runs in a row, the bias is a property of the render step and needs a structural fix (for example, a mandatory "what calmed down since last run" block before Asks), not another reminder.
 
 ---
 
-## Step 12 — Render output + update state
+## Step 9 — Render output + update state
 
 ### Render order (digest output to chat — NOT a file)
 
@@ -452,11 +325,6 @@ Stakeholder updates
   #2 …
   carried (seen, no verdict yet): #3 <one line> · #4 <one line>
 
-‼ Active branch-out candidates (max 3, per Step 6 triage)
-  - <situation-slug> — <1-line context> · actors: <list> · horizon: <days>
-    launch: /giovanni:branch-out <situation-slug>
-  - …
-
 Briefs generated this cycle (≤48 h events)
   <event-slug> — memory/briefs/<file> — TLDR: <talking point #1 + hot topic #1>
 
@@ -467,11 +335,8 @@ Active acks
   <expires YYYY-MM-DD> <ack summary> | acked YYYY-MM-DD
 
 System hygiene (flags only when applicable)
-  ⚠ /giovanni:shadow-review due (last <date> > <cadence> days ago)
-  ⚠ asymmetry: <N>↑ / 0↓ — every correction this run raised urgency (Step 10.6)
+  ⚠ asymmetry: <N>↑ / 0↓ — every correction this run raised urgency (Step 8.6)
   <the line `digest-items.py stats` prints — waiting / unseen / runs not answered>
-  ⚠ <N> shadow hypotheses expired without ground truth (specificity gate review needed)
-  ⚠ Shadow volume hard-fail (>25) — triage heuristics need review
   ⚠ Source pull failed: <source> — <error>
   ⚠ <source> partial: <N>/<M> <unit> — <why> (Step 4e; silence from this source is not evidence)
   ⚠ Degraded mode: source-puller fallback used (sequential pull)
@@ -508,12 +373,6 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py emit --run <YYYY-MM-DD> \
 The window is meant to be contiguous: each run starts exactly where the previous one ended. Writing `now()` here breaks that silently. Everything that happened between the end of the pull window and the moment the state is written falls into a gap that no run ever pulls. In the source implementation, one run closed its window at 05:10 and wrote its state at 05:45. That left a 35-minute hole across every lane, and nothing reported it because each run looked complete on its own terms.
 - `source_health` — per source: consecutive failure count, and **one terse sentence** on the last failure. Reset to 0 on any successful pull, including a recovery after a passed probe.
 - Move expired **verbal** acks (from Step 1) to `## Expired acks` section. Drift acks are not here: they live in the item ledger.
-- Update `shadow_generation_stats`:
-  - `generated_today` — total this cycle
-  - `rejected_specificity_today` — count from Step 11 specificity gate rejections
-  - `expired_no_ground_truth_today` — count from Step 8 expired moves
-  - `hard_fail_triggered_today` — boolean
-  - `last_generated` — IDs of hypotheses generated this cycle
 
 ### Keep the state file a state file
 
@@ -523,7 +382,7 @@ Rules:
 
 - One line per fact. A source's health is a counter plus one sentence — not a history of what it did.
 - Durable lessons about a connector's quirks belong in `memory/digest_sources.md` (the playbook, which is *meant* to accumulate). Per-run numbers belong in this run's state and nowhere else.
-- Expired acks move to their section, then out. Shadow stats are counters, not logs.
+- Expired acks move to their section, then out.
 - Soft cap: **32 KB**. Over that, the file is a journal and needs rotating, not a bigger cap.
 
 ### Do NOT auto-commit
@@ -554,7 +413,7 @@ Then act on each verdict:
 2. Wait for `commit` or principal-supplied refinement.
 3. On `commit`: Edit + `git add` + `git commit` with appropriate prefix (`decision:` or `docs(<canonical>):`) + check whether `CHANGELOG.md` needs update.
 
-**`#N ignore Nd`** (where N is days): nothing more to do. The ledger holds the ack and its expiry; Step 10 will not flag the key until it runs out. Do **not** also write a line into `digest_state.md` § Active acks (lint: `digest-items-ledger`).
+**`#N ignore Nd`** (where N is days): nothing more to do. The ledger holds the ack and its expiry; Step 8 will not flag the key until it runs out. Do **not** also write a line into `digest_state.md` § Active acks (lint: `digest-items-ledger`).
 
 **`#N patch <text>`:**
 1. Use principal-supplied text as the patch.
@@ -597,26 +456,13 @@ If the principal verbally says "X changed" in chat:
 
 ---
 
-## Branch-out launch flow (outside digest)
-
-After digest render, the principal sees active candidates in "Active branch-out candidates". To execute:
-
-1. Principal runs `/giovanni:branch-out <situation-slug>`.
-2. The `/giovanni:branch-out` command runs per `${CLAUDE_PLUGIN_ROOT}/skills/branch-out/SKILL.md`.
-3. Output: branch-out artifact in `memory/branch-out/` + decision record draft in `memory/decisions/`.
-4. Principal fills the decision record (`chosen_move`, `reasoning`, `trigger_conditions`) and commits with `decision:` prefix.
-
----
-
 ## Cross-architect boundaries
 
 This workflow depends on the following deliverables owned by other architects:
 
 - **`giovanni:source-puller` agent spec** — `subagent-roster-architect` (done; `${CLAUDE_PLUGIN_ROOT}/agents/source-puller.md`)
 - **`giovanni:profile-bootstrap` agent spec** — `subagent-roster-architect` (done; `${CLAUDE_PLUGIN_ROOT}/agents/profile-bootstrap.md`)
-- **Triage heuristic + shadow generation + shadow lookback bindings** — `prediction-architect` (done; `${CLAUDE_PLUGIN_ROOT}/docs/prediction.md` + `memory/triage-heuristic.template.yaml`)
 - **Brief template** — `memory-architect` (done; `memory/templates/brief.template.md`)
-- **Shadow hypothesis template** — `prediction-architect` (done; `memory/templates/shadow-hypothesis.template.md`)
 - **Slash command `/giovanni:digest` implementation + drift ack CLI flow** — `slash-command-architect` (PENDING — see open items below)
 - **Constitution patch (digest as binding daily cadence)** — `governance-architect` (PENDING — patch text in this architect's report)
 

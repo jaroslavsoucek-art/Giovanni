@@ -7,7 +7,7 @@ argument-hint: '<draft-path> [--position "..."] [--audience internal|external|mi
 
 # /giovanni:review
 
-Run adversarial review on a draft (decision record, position paper, board material, customer message, fundraise narrative, constitution patch, predictive forecast). This command is a **thin shell** — the adversarial mode policy, four-pass protocol, strongest counter-case requirement, and SHIP/REWRITE/KILL discipline live in the `giovanni:adversarial-reviewer` agent. This file is the invocation contract.
+Run adversarial review on a draft (decision record, position paper, board material, customer message, fundraise narrative, constitution patch). This command is a **thin shell** — the adversarial mode policy, four-pass protocol, strongest counter-case requirement, and SHIP/REWRITE/KILL discipline live in the `giovanni:adversarial-reviewer` agent. This file is the invocation contract.
 
 ## Usage
 

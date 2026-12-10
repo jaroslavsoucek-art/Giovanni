@@ -38,8 +38,7 @@ def run(ctx) -> None:
         return
 
     # Mask HTML comment spans to blanks (preserving newlines for line-number
-    # alignment) so example headers inside <!-- ... --> are not flagged — the
-    # same treatment no_percentages / branch_out_no_recommendation apply.
+    # alignment) so example headers inside <!-- ... --> are not flagged.
     text = _HTML_COMMENT_RE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
     # Skip H1 (document title); only check H2/H3

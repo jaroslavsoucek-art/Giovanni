@@ -13,7 +13,7 @@ Giovanni is a Claude Code plugin. It runs on your machine, inside your Claude Co
 Everything the plugin writes lands in your repository, in plain text, under your control:
 
 - Stakeholder profiles (`memory/stakeholders/`): names, roles, observed sentiment over time, predicted reactions. These are personal data about the people you work with. Keep the repository private.
-- Digest state, briefs, decision records, shadow hypotheses and calibration scores (`memory/`).
+- Digest state, briefs and decision records (`memory/`).
 - Regenerated indexes (`knowledge/INDEX.md`, `memory/MAP.md`).
 
 - **Only if you enable the learning loop** (`learning:` in `docs/governance.config.yaml`): a local record of each session's *shape* — the ordered tool steps, generalised (paths under the directories you name are masked, digits replaced, no prompt text, no file contents) — in `memory/.telemetry/sessions.jsonl`. It is machine-local, gitignored by `/giovanni:init`, capped at 500 sessions, and read only by `scripts/mine-workflows.py` on the same machine.

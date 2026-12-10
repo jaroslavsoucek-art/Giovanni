@@ -15,7 +15,7 @@ This document explains the 4-layer model, when each layer applies, and how items
 | **L0 — MAP** | `memory/MAP.md` (auto-regenerated) | Navigation index of every memory + knowledge artifact. Single grep target. | Every session start |
 | **L1 — Operational** | `memory/CLAUDE_MEMORY.md` (or rename for your domain) | Active blockers, this week, on the horizon, watch list, open questions. Hard cap 300 lines. | Every session start |
 | **L2 — Topic shards** | `memory/topics/<slug>.md` | Per-topic deep state with YAML frontmatter. One shard per ongoing initiative. | Lazy load on relevance (grep MAP first) |
-| **L3 — Deep storage** | `decisions/`, `briefs/`, `stakeholders/`, `archive/`, plus optional `branch-out/`, `shadow/`, `calibration/`, `audits/`, `watch/`, `intel/` | Per-decision audit trail, per-event prep, per-person profile, retired items, plus optional predictive / governance / intel layers. | Follow pointers from L1 / L2 |
+| **L3 — Deep storage** | `decisions/`, `briefs/`, `stakeholders/`, `archive/`, plus optional `audits/`, `watch/`, `intel/` | Per-decision audit trail, per-event prep, per-person profile, retired items, plus optional governance / intel layers. | Follow pointers from L1 / L2 |
 
 The contract between layers is **pointers, not duplication**. L1 says "blocker #4: pricing migration — `→ topics/pricing-v2.md`". The shard owns the detail. L1 owns the fact that it's an active blocker today.
 
@@ -97,8 +97,6 @@ related_topics: [<slug>, <slug>, ...]
 ### Optional fields (use only when meaningful)
 
 ```yaml
-related_branch_outs: [...]   # only if predictive layer in use → see prediction-architect
-related_shadows: [...]       # only if predictive layer in use → see prediction-architect
 affects_gates: [<gate_id>]   # only if you have a milestone gating system
 ```
 
@@ -120,7 +118,6 @@ Item in L1 graduates to L2 when **ANY** of:
 2. **>14 days of continuous activity** across sessions
 3. **Cross-cuts ≥3 stakeholders** (multi-actor coordination)
 4. **Has its own decision record** in `memory/decisions/`
-5. **Has its own predictive artifact** (branch-out, shadow hypothesis)
 
 When graduating:
 
@@ -153,9 +150,6 @@ L3 is a set of sibling directories, each with its own purpose. Memory-architect 
 | `briefs/` | Pre-event briefings — counterparty state, talking points, fallback positions, expected pushback. | Event (`YYYY-MM-DD_<event-slug>.md`) | memory-architect (schema) |
 | `stakeholders/` | Per-person persistent profile. Sentiment trajectory, communication style, active threads. | Person (`<firstname-lastname>.md`) | **stakeholder-architect** — field schema; memory-architect only owns "stakeholder profiles live here" |
 | `archive/` | Monthly retirement target for items archived from L1 / L2. Verbatim original text + "why archived" reasoning. | Month (`YYYY-MM.md`) | memory-architect (schema) |
-| `branch-out/` | Predictive simulations — t+1 / t+2 scenarios for high-stakes situations. | Situation (`YYYY-MM-DD-<slug>.md`) | **prediction-architect** — content schema |
-| `shadow/` | Shadow hypotheses (invisible to user at generation time) tracking agent prediction accuracy. Subdirs `pending/`, `resolved/`, `expired/`. | Hypothesis (`YYYY-MM-DD-<slug>-<hash>.yaml`) | **prediction-architect** — content schema |
-| `calibration/` | Actor / agent prediction track records, monthly accuracy aggregations. | Various — actor scores, monthly reports | **prediction-architect** — content schema |
 | `audits/` | Per-audit findings (memory consistency, dataflow staleness, etc.). | Audit run (`YYYY-MM-DD-<audit-type>.md`) | **governance-architect** — audit definitions |
 | `watch/` | Weekly external scan outputs (overdue items, stakeholder cooling, etc.). | Scan (`YYYY-MM-DD.md`) | **governance-architect** — scan definitions |
 | `intel/` | External market intelligence — competitor moves, market-radar outputs. | Topic or scan output | **governance-architect** (or dedicated intel-architect if added) |
@@ -245,7 +239,6 @@ Some domains need lightweight state outside the main layers:
 
 - `memory/audit_state.md` — memory hygiene cadence + last-run dates (recommended; referenced by session-start hook)
 - `memory/digest_state.md` — if you run a daily digest agent (see `digest-architect`)
-- `memory/triage-heuristic.yaml` — if you have a predictive layer that needs triage rules (see `prediction-architect`)
 
 Memory-architect provides the **placement convention** (these live at `memory/<name>.md` or `<name>.yaml`, not nested) but not their content schema.
 
@@ -277,7 +270,7 @@ The schema has ~10 fields. Most shards use 5-7. The unused fields stay empty (`[
 
 **Why keep them?** Consistent shape across shards means grep / agent-side scanning is reliable. If `related_decisions` is sometimes missing and sometimes empty, agents have to handle both cases. Always empty-list is cheaper.
 
-**Lean alternative:** drop `related_branch_outs`, `related_shadows`, `affects_gates` if you don't have those layers. Keep the core 7 (slug / status / owner / last_touch / key_stakeholders / related_decisions / related_briefs / related_knowledge / related_artifacts / related_topics).
+**Lean alternative:** drop `affects_gates` if you don't have a milestone gating system. Keep the core 10 (slug / status / owner / last_touch / key_stakeholders / related_decisions / related_briefs / related_knowledge / related_artifacts / related_topics).
 
 ### 4. Per-month archive granularity
 
@@ -287,23 +280,19 @@ The schema has ~10 fields. Most shards use 5-7. The unused fields stay empty (`[
 
 **When to switch to per-item:** if your archive ratio is high (>5 archived items per week) and any single archived item is large (>200 lines verbatim), the monthly file gets unwieldy. Per-item with month subdirectory (`archive/YYYY-MM/<slug>.md`) scales better.
 
-### 5. L3 has 10 possible subdirectories but only 4 are mandatory
+### 5. L3 has 7 possible subdirectories but only 4 are mandatory
 
-`decisions/`, `briefs/`, `stakeholders/`, `archive/` are baseline. The rest (`branch-out/`, `shadow/`, `calibration/`, `audits/`, `watch/`, `intel/`) are opt-in.
+`decisions/`, `briefs/`, `stakeholders/`, `archive/` are baseline. The rest (`audits/`, `watch/`, `intel/`) are opt-in.
 
-**Source has all 10.** That's a sophisticated CoS setup with a predictive layer + governance hooks + external intel scanning. For most fork targets (solo founder, head of legal, head of ops), the baseline four is enough. Adding peripheral L3 subdirs without the agents to populate them creates empty folders that look broken.
+**Source has all 7.** That's a sophisticated CoS setup with governance hooks + external intel scanning. For most fork targets (solo founder, head of legal, head of ops), the baseline four is enough. Adding peripheral L3 subdirs without the agents to populate them creates empty folders that look broken.
 
-### 6. Source's MAP includes a "Predictive layer" section even when shadow/branch-out are empty
-
-This is over-design. Sections only earn their place when populated. Giovanni's MAP template generates predictive-layer rows only when those directories have content.
-
-### 7. Strikethrough-as-soft-delete is forbidden
+### 6. Strikethrough-as-soft-delete is forbidden
 
 Source's L1 frequently uses `~~text~~` to mark items as done without actually archiving them. The result: visual chaos, archive backlog, and the writer's mental model thinking the work is cleaner than the file shows.
 
 Giovanni's rule: strikethrough is acceptable for ≤1 session as a "verify before archive" marker. By the next session, the item is archived (moved out) or restored (unstruck). Persistent strikethrough is a drift signal flagged by the cadence hook.
 
-### 8. No separate "person-tied notes" file
+### 7. No separate "person-tied notes" file
 
 Some CoS systems give each stakeholder a journal as well as a profile. Giovanni keeps profile + journal merged into the single `stakeholders/<slug>.md` file. Sentiment trajectory and recent-interaction notes live in the same file as static profile.
 
@@ -318,10 +307,9 @@ Memory-architect produces the file-system taxonomy and storage contracts. The fo
 - **Stakeholder profile field schema** (sentiment trajectory, active threads, communication style) → `stakeholder-architect`
 - **Constitution pattern** (single source-of-truth document) → `governance-architect`
 - **Daily digest mechanics** (what runs, when, what gets generated) → `digest-architect`
-- **Predictive layer internals** (branch-out / shadow / calibration content schemas) → `prediction-architect`
 - **Adversarial review workflow** (how a draft is critiqued before sending) → `adversarial-architect`
 - **Hook scripts** (MAP regen, audit cadence warnings, session-start checks) → `governance-architect`
-- **Slash commands** (`/giovanni:digest`, `/giovanni:branch-out`, `/audit`) → `slash-command-architect`
+- **Slash commands** (`/giovanni:digest`, `/audit`) → `slash-command-architect`
 
 When forking Giovanni for a new domain, the memory layer alone is incomplete — you'll want at least `governance-architect` (constitution + audits) and `stakeholder-architect` (per-person schema) deployed alongside.
 
@@ -338,5 +326,4 @@ When forking Giovanni for a new domain, the memory layer alone is incomplete —
 | Verbatim meeting transcript | `memory/archive/<YYYY-MM>.md` |
 | Updated profile for someone I just met with | `memory/stakeholders/<slug>.md` |
 | A canonical fact about how the business works | `knowledge/` constitution patch — not memory |
-| A simulation of what might happen next week | `memory/branch-out/<YYYY-MM-DD>-<slug>.md` (if predictive layer in use) |
 | A "remember to check X next week" reminder | L1 "Watch list" |

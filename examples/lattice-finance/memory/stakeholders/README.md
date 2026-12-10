@@ -126,11 +126,6 @@ Required body sections:
 9. Relationship history
 10. Reasoning / source links
 
-Note: the **Predicted reactions** section must not use numeric percentages —
-the predictive layer uses `likely` / `possible-but-surprising` /
-`unlikely-but-impactful` framing (enforced by
-`scripts/lint_rules/no_percentages_in_predictions.py`).
-
 ---
 
 ## The `relationship_type` enum

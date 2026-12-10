@@ -37,7 +37,7 @@ The recurring job here is not the original extraction, it is keeping up: the sou
 
 ## Specialist architects
 
-Custom subagents live in `.claude/agents/` (architects only — the operational agents ship in `plugin/agents/`). Each has a narrow scope (memory, governance, digest, prediction, stakeholder, adversarial, subagent-roster, slash-command). They read source, output templates + schema explanation to their domain in `plugin/`.
+Custom subagents live in `.claude/agents/` (architects only — the operational agents ship in `plugin/agents/`). Each has a narrow scope (memory, governance, digest, stakeholder, adversarial, subagent-roster, slash-command). They read source, output templates + schema explanation to their domain in `plugin/`.
 
 Specialist agents do NOT modify the source implementation. Ever, for any reason.
 
@@ -54,7 +54,7 @@ Giovanni/
 │   ├── agents/                       (operational agents, spawned as giovanni:<name>)
 │   ├── hooks/hooks.json + *.sh       (anchored on ${CLAUDE_PLUGIN_ROOT}; project = $CLAUDE_PROJECT_DIR)
 │   ├── scripts/                      (lint + rules + fixtures, generators, init-fork, install-hooks, git hooks)
-│   ├── docs/                         (mechanism docs: governance, digest, prediction, invariants, agent roster, …)
+│   ├── docs/                         (mechanism docs: governance, digest, invariants, agent roster, …)
 │   ├── templates/                    (CLAUDE.template.md, settings, governance config, mcp)
 │   └── skeleton/                     (memory/, knowledge/, deliverables/ — what init copies into a project)
 ├── .claude/agents/                   (framework architects — not shipped)
@@ -71,7 +71,7 @@ Paths inside `plugin/` are plugin-relative; the hooks and scripts never derive t
 Giovanni is "done enough" when:
 1. A repo can be scaffolded for a new domain in <30 minutes — `/giovanni:init` from the installed plugin, or `plugin/scripts/init-fork.sh` in a fork clone (`plugin/docs/setup-guide.md` walks through).
 2. Pseudo-fork test passes — templates filled for synthetic 2nd domain produce coherent operational artifacts.
-3. All 8 specialist agents have generic versions.
+3. All 7 specialist agents have generic versions.
 4. At least 1 end-to-end workflow runs (e.g. daily digest) on a clean fork.
 
 Not "done": specific cohort course material, marketing site, paid SaaS. Those are downstream of Giovanni shipping clean.

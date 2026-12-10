@@ -19,7 +19,7 @@ It exists to:
 2. Give adversarial review a recipient-context source
 3. Surface drift signals (sentiment trajectory shifts the digest can flag)
 4. Match tone in drafted messages (their communication style is part of the file)
-5. Seed predicted reactions for the predictive layer (branch-out)
+5. Hold predicted reactions for pre-meeting briefs (what they will likely do, and why)
 
 It does **not** exist to:
 
@@ -198,8 +198,7 @@ The full review goes deeper than appending trajectory entries:
 3. Update `Active threads` — close concluded ones, add new ones, flag stalled
 4. Update `Predicted reactions` — are predictions from last month verified
    or falsified? (Falsified predictions are signal; preserve a few in
-   `Relationship history` as "predicted X, actually Y" — calibration
-   evidence for the predictive layer.)
+   `Relationship history` as "predicted X, actually Y".)
 5. Update `Watch points` — are watch signals firing? If yes, add to
    sentiment trajectory.
 6. Update `Role & decision authority` — has anything shifted in their
@@ -348,23 +347,8 @@ Three required parts:
 > alarms. Escalation to board is reserved for >50% materialized risk.
 
 This is testable. After the 2026-05-26 1:1, future-you can check: did Sarah
-add it as standing agenda, or did she escalate? Outcome feeds the
-calibration loop.
-
-### Tracking accuracy (optional)
-
-If you run the predictive layer (`prediction-architect`), each predicted
-reaction can be tracked as a shadow hypothesis. The pattern:
-
-1. Predicted reaction is written 2026-05-21
-2. Event happens 2026-05-26 (1:1)
-3. Outcome captured in trajectory entry
-4. Shadow hypothesis marked verified / falsified
-5. Aggregate accuracy by predictor (the human or the agent) over time
-
-Without the predictive layer, the section is still useful — it just isn't
-formally calibrated. Most forks should start without the layer; add it
-once predictions are routinely written.
+add it as standing agenda, or did she escalate? The next refresh checks
+the prediction against what happened.
 
 ---
 

@@ -4,7 +4,7 @@
 
 Giovanni is a **methodology framework**, not a working AI Chief of Staff. To get value from it, you install the plugin into a repo of your own, scaffold the state layers, fill them with your domain content (constitution, stakeholder profiles, source configurations), and run the skills.
 
-This guide walks through the install-and-fill process. Expect 4-8 hours of focused work to reach "first useful `/giovanni:digest` run", and several weeks of iteration before the predictive layer (branch-out / shadow / calibration) starts producing accuracy signals.
+This guide walks through the install-and-fill process. Expect 4-8 hours of focused work to reach "first useful `/giovanni:digest` run", and a few weeks of iteration before its signal-to-noise settles.
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ then, in a Claude Code session opened in the repo that will hold your state:
 /giovanni:init
 ```
 
-`init` copies the templates to their runtime names (`knowledge/constitution.md`, `memory/CLAUDE_MEMORY.md`, `memory/digest_sources.md`, `memory/digest_state.md`, `memory/triage-heuristic.yaml`, `docs/governance.config.yaml`, `.claude/settings.json`), creates the memory subdirectories, writes the `CLAUDE.md` operating contract (beside your own `CLAUDE.md` as `docs/CLAUDE.giovanni.md` if you have one — import it with one `@docs/CLAUDE.giovanni.md` line), regenerates `INDEX.md` / `MAP.md`, and runs the lint once so you see the fill-in list. It never overwrites a file you have filled; re-run it any time.
+`init` copies the templates to their runtime names (`knowledge/constitution.md`, `memory/CLAUDE_MEMORY.md`, `memory/digest_sources.md`, `memory/digest_state.md`, `docs/governance.config.yaml`, `.claude/settings.json`), creates the memory subdirectories, writes the `CLAUDE.md` operating contract (beside your own `CLAUDE.md` as `docs/CLAUDE.giovanni.md` if you have one — import it with one `@docs/CLAUDE.giovanni.md` line), regenerates `INDEX.md` / `MAP.md`, and runs the lint once so you see the fill-in list. It never overwrites a file you have filled; re-run it any time.
 
 **Fork clone** (if you want the framework source next to your state — to contribute back, or to pin a version):
 
@@ -50,7 +50,7 @@ claude plugin install giovanni@giovanni --scope project
 Not every domain needs every layer. A principal whose work comes as unconnected matters (cases, engagements, files) rather than as a web of recurring stakeholders can switch layers off at scaffold time:
 
 ```bash
-bash <plugin>/scripts/init-fork.sh --without predictive,stakeholders,digest
+bash <plugin>/scripts/init-fork.sh --without stakeholders,digest
 ```
 
 and, if nobody will maintain the system by hand, opt into the autonomy layer (inbox, autocommit, headless schedule, learning loop) in `docs/governance.config.yaml`. Both are explained in [`docs/autonomy.md`](autonomy.md); the steps below that belong to a switched-off layer can be skipped.
@@ -92,9 +92,9 @@ Required body sections (workflow stress-tested):
 
 ## Step 4 — Configure the runtime state files
 
-`/giovanni:init` already created the three runtime files from the plugin's templates (note the naming: templates use hyphens, runtime files use underscores — `memory/digest_sources.md`, `memory/digest_state.md`, `memory/triage-heuristic.yaml`; match these exactly). What is left is filling them.
+`/giovanni:init` already created the two runtime files from the plugin's templates (note the naming: templates use hyphens, runtime files use underscores — `memory/digest_sources.md`, `memory/digest_state.md`; match these exactly). What is left is filling them.
 
-Verification: `bash <plugin>/scripts/lint.sh` should still be clean apart from placeholder findings. `/giovanni:digest` pre-flight will read `memory/digest_sources.md` and `memory/digest_state.md`. `/giovanni:branch-out` pre-flight will read `memory/triage-heuristic.yaml`.
+Verification: `bash <plugin>/scripts/lint.sh` should still be clean apart from placeholder findings. `/giovanni:digest` pre-flight will read `memory/digest_sources.md` and `memory/digest_state.md`.
 
 ### Configure digest sources
 
@@ -110,10 +110,6 @@ Open `memory/digest_sources.md` (the file you just copied). Replace template ent
 - `documentation-platform` → Confluence / Notion / SharePoint / etc.
 
 **Discipline:** quality > quantity. 3-5 well-targeted sources beat 10 noisy ones. First-pass: configure 2-3 most-trafficked, iterate based on digest signal quality.
-
-### Configure triage heuristic
-
-Open `memory/triage-heuristic.yaml`. Default thresholds (3 active branch-outs/day soft cap, 15/25 shadow soft/hard caps, specificity gate ≥2 search terms + ≥1 channel) are reasonable starting points. Tune after first 30 days of digest runs.
 
 ### Configure digest state
 
@@ -163,42 +159,9 @@ Expected output sections:
 - **Top of mind** — synthesized signal across sources
 - **Briefs ready** — auto-generated for any high-prep events in next 48 h
 - **Drift flags** — contradictions between memory/constitution and reality (likely thin on first run)
-- **Triage** — branch-out candidates / shadow-only / declined
-- **Watch** — expiring acks, expired shadow hypotheses (none yet)
+- **Watch** — expiring acks (none yet)
 
 **First run is exploratory.** Iterate sources config based on signal quality. Within 1-2 weeks, signal-to-noise should stabilize.
-
-## Step 8 — First `/giovanni:branch-out`
-
-When you have a high-stakes decision coming up with ≥2 deep-profile stakeholders:
-
-```
-/giovanni:branch-out <situation-slug>
-```
-
-The simulation produces a per-actor moves table + trade-off matrix. **No "recommended move"** — the matrix is generative, you decide. See [`docs/prediction.md`](prediction.md) § "8 binding principles".
-
-**Critical:** if `/giovanni:branch-out` hard-stops because ≥2 actors are shallow, **deepen profiles first**. Don't override.
-
-## Step 9 — Monthly `/giovanni:calibration-report`
-
-After 30 days of digest runs (shadow hypotheses accumulating):
-
-```
-/giovanni:calibration-report
-```
-
-Produces per-actor accuracy aggregation. Initial reports are noisy due to small N — useful patterns emerge after 60-90 days.
-
-## Step 10 — Quarterly `/giovanni:shadow-review`
-
-After 90 days:
-
-```
-/giovanni:shadow-review
-```
-
-Manual audit of resolved shadow hypotheses with adversarial lookback. **Default to skeptical** — see [`docs/prediction.md`](prediction.md) § "Adversarial lookback".
 
 ## Running in cloud / ephemeral sessions
 
@@ -234,18 +197,16 @@ Some forks inherit a skill/convention library from an employer or upstream engin
 
 | Month | Realistic state |
 |---|---|
-| 1 | Constitution drafted but revising weekly; 5-10 profiles bootstrapped; first digest runs noisy; first branch-out maybe |
-| 2 | Sources config stabilized; signal-to-noise improving; first shadow hypotheses resolving; 10-15 profiles |
-| 3 | First /giovanni:calibration-report (noisy but useful); first /giovanni:shadow-review (small N); constitution stable |
-| 6 | Predictive layer producing actionable accuracy patterns; calibration noticing per-actor bias; routine drift detection working |
+| 1 | Constitution drafted but revising weekly; 5-10 profiles bootstrapped; first digest runs noisy |
+| 2 | Sources config stabilized; signal-to-noise improving; 10-15 profiles |
+| 3 | Constitution stable |
+| 6 | Routine drift detection working |
 | 12 | Framework is operational tempo; minimum viable maintenance |
 
 ## Failure modes
 
 - **Constitution bloat** — if you exceed 1500 lines, you're putting decision content where it should be in `memory/decisions/`. Graduate sections out.
-- **Profile shallow-stuck** — if a key stakeholder's profile stays `shallow` for >30 days, something is broken in your signal access. Investigate before next /giovanni:branch-out involving them.
-- **Triage volume explosion** — if active branch-outs >3/day OR shadow >25/day, threshold creep. Don't silently raise thresholds; force re-evaluation per [`memory/triage-heuristic.template.yaml`](../memory/triage-heuristic.template.yaml).
-- **Calibration overconfidence** — if monthly overall accuracy >80%, suspect motivated reasoning, not victory. Run `/giovanni:shadow-review` immediately.
+- **Profile shallow-stuck** — if a key stakeholder's profile stays `shallow` for >30 days, something is broken in your signal access. Investigate before relying on their predicted reactions.
 - **Drift flag noise** — if 80% of digest drift flags are noise (false positives), tighten source configs and constitution scope.
 
 ## What to do when this guide is wrong
@@ -260,7 +221,6 @@ This guide is WIP — written from the architect-side, not from a real fork. If 
 
 - [`docs/setup1-complete.md`](setup1-complete.md) — what Setup1 actually shipped, what it didn't include
 - [`docs/governance.md`](governance.md) — discipline rules, hard limits, audit cadence
-- [`docs/prediction.md`](prediction.md) — 8 binding principles for predictive layer
 - [`docs/stakeholder-profiles.md`](stakeholder-profiles.md) — bootstrap criteria, refresh cadence, privacy
 - [`docs/adversarial.md`](adversarial.md) — adversarial-review-as-default policy
 - [`docs/digest.md`](digest.md) — daily digest policy + workflow rationale
@@ -271,8 +231,6 @@ This guide is WIP — written from the architect-side, not from a real fork. If 
 
 - Real fork-time wiring time for MCP tools per source_type — is "15-30 min" realistic?
 - Real first-month constitution revision cadence — is weekly the right rhythm?
-- Real shadow hypothesis volume per day — does the default triage heuristic hold up?
 - Real adversarial-reviewer adoption — do principals actually invoke `/giovanni:review` before sending?
-- Real calibration utility — does the monthly report change behavior or just gather dust?
 
 These get answered in Setup2 retrospectives. This guide updates accordingly.

@@ -123,7 +123,7 @@ jobs:
           bash plugin/scripts/init-fork.sh --yes
           # Assert the scaffold produced the runtime files an instance needs.
           for f in knowledge/constitution.md knowledge/README.md memory/CLAUDE_MEMORY.md memory/README.md \
-                   memory/digest_sources.md memory/digest_state.md memory/triage-heuristic.yaml \
+                   memory/digest_sources.md memory/digest_state.md \
                    memory/audit_state.md memory/templates/stakeholder.template.md \
                    .claude/settings.json docs/governance.config.yaml CLAUDE.md; do
             test -f "$f" || { echo "::error::init-fork did not create $f"; exit 1; }
@@ -172,16 +172,18 @@ jobs:
           git clone --quiet "$GITHUB_WORKSPACE" "$CLONE"
           cd "$CLONE"
           rm -rf examples
+          # `predictive` is a retired layer name: scripts written for older versions
+          # still pass it, so it must be accepted and ignored, not rejected.
           bash plugin/scripts/init-fork.sh --yes --without predictive,stakeholders,digest
-          for d in memory/shadow memory/branch-out memory/calibration memory/stakeholders; do
-            test ! -e "$d" || { echo "::error::--without left $d"; exit 1; }
-          done
-          for f in memory/digest_sources.md memory/digest_state.md memory/triage-heuristic.yaml; do
+          test ! -e memory/stakeholders || { echo "::error::--without left memory/stakeholders"; exit 1; }
+          for f in memory/digest_sources.md memory/digest_state.md; do
             test ! -e "$f" || { echo "::error::--without left $f"; exit 1; }
           done
-          ls memory/templates | grep -qiE 'shadow|branch-out|stakeholder|calibration' \
+          ls memory/templates | grep -qiE 'stakeholder|digest' \
             && { echo "::error::--without copied a template of a switched-off layer"; exit 1; } || true
-          python3 plugin/scripts/gconfig.py layer predictive && { echo "::error::layers.predictive not false"; exit 1; } || true
+          python3 plugin/scripts/gconfig.py layer stakeholders && { echo "::error::layers.stakeholders not false"; exit 1; } || true
+          python3 plugin/scripts/gconfig.py layer digest && { echo "::error::layers.digest not false"; exit 1; } || true
+          grep -qE '^[[:space:]]+predictive:' docs/governance.config.yaml && { echo "::error::retired layer written to the config"; exit 1; } || true
           grep -qxF "memory/.telemetry/" .gitignore || { echo "::error::telemetry not gitignored"; exit 1; }
           bash plugin/scripts/lint.sh
           echo "minimal init smoke test passed."
@@ -253,8 +255,8 @@ jobs:
           git clone --quiet "$GITHUB_WORKSPACE" "$CLONE"
           cd "$CLONE"
           rm -rf examples
-          bash plugin/scripts/init-fork.sh --yes --without predictive,stakeholders,digest
-          test ! -e memory/shadow && test ! -e memory/stakeholders
+          bash plugin/scripts/init-fork.sh --yes --without stakeholders,digest
+          test ! -e memory/stakeholders && test ! -e memory/digest_state.md
           bash plugin/scripts/install-hooks.sh
           bash plugin/scripts/lint.sh
           printf 'x\n' >> memory/CLAUDE_MEMORY.md

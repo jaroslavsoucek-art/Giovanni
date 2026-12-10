@@ -66,7 +66,7 @@ Fill from `knowledge/<constitution_file>` § roles. Two rules that survive every
 | 0 — MAP | `memory/MAP.md` (generated) | Navigation index | Session start |
 | 1 — Live | `memory/<l1_file>` (≤300 lines · ≤32 KB) | Current state, active blockers, this week | Session start |
 | 2 — Shards | `memory/topics/<slug>.md` | Per-topic deep state with frontmatter | Lazy, on relevance |
-| 3 — Deep | `decisions/`, `briefs/`, `stakeholders/`, `archive/`, `branch-out/`, `shadow/`, `calibration/`, `audits/` | Audit trail, per-event prep, per-person profiles, predictive layer | Follow pointers |
+| 3 — Deep | `decisions/`, `briefs/`, `stakeholders/`, `archive/`, `audits/` | Audit trail, per-event prep, per-person profiles | Follow pointers |
 
 **Classify before you append** (`docs/governance.md` § Classification rule). Decision → `memory/decisions/`. Historical artifact → `memory/archive/`. Canonical fact → constitution amendment. Only *current operational state* goes in L1. **Default is NOT L1.**
 
@@ -104,14 +104,11 @@ Every run has a trigger, a file holding the procedure, what it writes, where it 
 | Trigger | File | Writes | Stops at | Autonomy |
 |---|---|---|---|---|
 | `/giovanni:init [--force]` | skill `init` → `scripts/init-fork.sh` | `memory/`, `knowledge/`, `deliverables/` skeleton, `.claude/settings.json`, `docs/governance.config.yaml`, this file | Files, no commit. Never overwrites a filled file | explicit, once per repo |
-| `/giovanni:digest` (or session-start hook past threshold) | skill `digest` → `digest/procedure.md` | `memory/digest_state.md`, item ledger `memory/digest_items.yaml` (only through `scripts/digest-items.py`; seen = the principal answered, not rendered), shadow YAML, stakeholder touches, shards | Renders to chat. NO auto-commit — waits for the response (`confirm` / `ignore Nd` / `patch` / `discuss`). A run on a clock ends at the write | hook-startable |
+| `/giovanni:digest` (or session-start hook past threshold) | skill `digest` → `digest/procedure.md` | `memory/digest_state.md`, item ledger `memory/digest_items.yaml` (only through `scripts/digest-items.py`; seen = the principal answered, not rendered), stakeholder touches, shards | Renders to chat. NO auto-commit — waits for the response (`confirm` / `ignore Nd` / `patch` / `discuss`). A run on a clock ends at the write | hook-startable |
 | `/giovanni:pulse [since= block= quick]` | skill `pulse` | `memory/pulse/<date>.md` + `_state.md` | File, then commit `docs(pulse):` | explicit, weekly; **not** part of the digest |
-| `/giovanni:branch-out <situation-slug>` | skill `branch-out` (agent `giovanni:prediction-runtime`) | `memory/branch-out/`, `memory/decisions/` (draft) | File, no commit. Hard stop on 2+ shallow actors | explicit |
 | `/giovanni:market-radar [focus= market= depth=]` | skill `market-radar` (agent `giovanni:market-radar`) | `memory/intel/market-radar/` | File, no commit | explicit, weekly |
 | `/giovanni:consistency-check [--check id]` | skill `consistency-check` (agent `giovanni:consistency-checker`) | `memory/audits/consistency/<date>.md` | File, no commit. Surfaces, never applies | explicit, weekly |
 | `/giovanni:consistency-review <YYYY-MM-DD>` | skill `consistency-review` → `consistency-review/procedure.md` | Accepted diffs into their targets | Commit per accepted finding, after OK | explicit; chains from check |
-| `/giovanni:shadow-review` | skill `shadow-review` (agent `giovanni:prediction-runtime`) | `memory/calibration/audit-log.md` | File, no commit | explicit, 90 d |
-| `/giovanni:calibration-report` | skill `calibration-report` (agent `giovanni:prediction-runtime`) | `memory/calibration/monthly/` | File, no commit | explicit, monthly |
 | `/giovanni:review` · `[REVIEW]` · "before I send" | skill `review` → `review/procedure.md` (agent `giovanni:adversarial-reviewer`) | Chat: redline + disposition table | Chat. Disposition gate, max 3 rounds. REWRITE = does not ship | explicit |
 | `/giovanni:redline <file>` | skill `redline` → `review/procedure.md` | Chat: inline redline | Chat | explicit |
 | `/giovanni:learn-history <export> · review · apply · package` | skill `learn-history` → `learn-history/procedure.md` (agent `giovanni:history-analyst`) | gitignored history workspace; on `apply`: `.claude/skills/<slug>/`, house-style doc, `memory/learning/` | Stops at the review page; `apply` only on decided items; PII gate; no commit | explicit; once at setup, then per re-export |
@@ -138,7 +135,7 @@ Configured in `docs/governance.config.yaml` (`inbox:`, `autonomy:`, `learning:`,
 
 ## AGENTS (isolated context)
 
-Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`source-puller`, `researcher`, `profile-bootstrap`, `deliverable-reviewer`, `consistency-checker`, `market-radar`, `prediction-runtime`, `adversarial-reviewer`, `history-analyst`); your own live in `.claude/agents/`. They run in isolated context — the main thread sees only their final output. **Use parallel fan-out where it fits:** one message, several agent calls.
+Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`source-puller`, `researcher`, `profile-bootstrap`, `deliverable-reviewer`, `consistency-checker`, `market-radar`, `adversarial-reviewer`, `history-analyst`); your own live in `.claude/agents/`. They run in isolated context — the main thread sees only their final output. **Use parallel fan-out where it fits:** one message, several agent calls.
 
 - **Never read a subagent's transcript.** Consume its result from the final notification only (→ `docs/invariants.md#subagent-transcript-ban`).
 - **While an agent runs, work another lane.** Don't redo its source on the main thread; an agent that overruns gets a cap in its definition (→ `docs/invariants.md#agent-lane-discipline`).

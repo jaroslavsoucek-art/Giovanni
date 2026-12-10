@@ -61,6 +61,6 @@ The script knows the constitution filename via governance config — see
 -->
 
 - **Living constitution:** [`<constitution>.md`](<constitution>.md) — single source of truth, supersedes any contradicting doc
-- **Working memory:** [`../memory/`](../memory/) — stakeholders, briefs, decisions, audits, [optional: branch-out, shadow, calibration, intel, watch]
+- **Working memory:** [`../memory/`](../memory/) — stakeholders, briefs, decisions, audits, [optional: intel, watch]
 - **Claude instructions:** [`../CLAUDE.md`](../CLAUDE.md) — agent behaviour rules
 - **Custom agents:** [`../.claude/agents/`](../.claude/agents/) — `<list of agent names>`

@@ -149,7 +149,7 @@ Forbidden: `MOSTLY SHIP`, `SHIP-WITH-CAVEATS`, `MILD REWRITE`, `STRONG REWRITE`,
 
 ### Strongest counter-case requirement {#strongest-counter-case-requirement}
 
-Adversarial review constructs the **explicit strongest counter-argument** to the draft's position. Default-skeptical lookback, mirroring the predictive layer's adversarial-check discipline:
+Adversarial review constructs the **explicit strongest counter-argument** to the draft's position. Default-skeptical:
 
 > What are the strongest arguments this position is WRONG, even if the draft initially makes it sound right?
 
@@ -190,7 +190,7 @@ Forks may disable adversarial-as-default by editing this section and the corresp
 
 The daily digest is the **operational tempo** of this framework. The principal runs `/digest` once per business day. Cadence override (weekly for low-velocity domains) requires a decision record at `memory/decisions/<date>-digest-cadence-override.md`.
 
-The digest pulls from configured sources (`memory/digest_sources.md`), detects drift between canonical state and reality, auto-generates briefs for high-prep events within 48 h, and feeds the predictive layer with shadow lookback + new shadow hypotheses. Without daily cadence, drift accumulates uncaught and the predictive loop breaks.
+The digest pulls from configured sources (`memory/digest_sources.md`), detects drift between canonical state and reality, and auto-generates briefs for high-prep events within 48 h. Without daily cadence, drift accumulates uncaught.
 
 ### Drift ack flow (binding) {#drift-ack-flow-binding}
 
@@ -220,8 +220,7 @@ The digest workflow MUST NOT:
 
 1. **Auto-commit.** State updates and brief files remain unstaged. Principal reviews + commits in batch.
 2. **Auto-spawn `profile-bootstrap`.** Digest flags refresh candidates; principal invokes.
-3. **Render shadow hypothesis content.** Shadow hypotheses are invisible at generation time (anti-self-fulfilling — see § Predictive layer governance).
-4. **Run more than once per 4 h** without explicit `--force` override.
+3. **Run more than once per 4 h** without explicit `--force` override.
 
 ### Pre-flight (binding) {#pre-flight-binding}
 
