@@ -115,6 +115,7 @@ These are real rules — stated in `CLAUDE.md` or `docs/governance.md`, binding 
 | `target-not-state` | a claim about today's state carries a primary anchor, or is labelled as a target | needs to read meaning | partial: `deliverable-reviewer` check 0 and `adversarial-reviewer` Pass 1 block a draft on it, when they are run |
 | `verify-before-estimate` | a claim about the organisation with no anchor in the repo is looked up in its own sources before it becomes an estimate or a question | no hook sees a lookup that did not happen | none planned |
 | `source-tail-first` | the tail of every source of an ask is read before a verdict or a draft | no hook sees what was not read | partial: the item ledger keeps each ask's `src`; the digest response sub-flow names the step |
+| `people-data-outside-repo` | raw research data and performance figures about named people never enter the repo; findings come in without identities | a path outside the repo cannot be linted, and a name next to a quote takes reading | partial: `pii-scan` covers what is learned from chat history |
 | `question-with-options` | uncertainty about what the principal means becomes a question with 2–4 named options | "am I unsure" cannot be measured | none possible |
 | `done-criteria` | non-trivial ad-hoc work starts with criteria and ends with a verdict per criterion | a conversation cannot be linted | none possible |
 | `decision-propagation` (completeness) | the Propagation list names *every* copy of the old state, and ticked lines were really patched | judgement | lint holds the section and the published line; the consistency check measures completeness afterwards |
@@ -208,6 +209,17 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 - **Rule:** a claim about how the organisation or its product works, with no anchor in the repo, goes first to the source that would know: the help centre, the internal knowledge base, the dated changelog, the developer docs, a public register. Only then does it become `[ESTIMATE]` or a question to a person. Text that carries no date of its own is cited by the date its index was built, `[FACT: <source>, index built <date>, <path>]`, and never called current; only an entry that shows its own date may be quoted with it. A page behind a sign-in you do not have is handed over as a link. You do not summarise it from a search snippet.
 - **Why:** in the source the first three queries to the company's own knowledge bases found what five months of digests had not: who already owned a piece of the launch, and a gap in the product that another team had already written down. The digest hears what people say in channels it follows. It does not hear what a team wrote into its own documentation.
 - **Enforced by:** nothing.
+
+### `people-data-outside-repo`
+
+- **Rule:** two kinds of data about people stay outside git, outside every mirror of it and outside `deliverables/`.
+  - **What people told you in research:** recordings, transcripts, notes, the study file with their names. The repo gets a pointer to the folder and the findings without identities: a segment, or "respondent 3". Never a name and a quote together.
+  - **How named people perform:** nothing comes in. No figure about a named person in memory, a deliverable, a commit message, a brief, a chat channel or the tracker. The measurement itself does not rank people and has no single score; each person is compared with their own past. Whoever leads them knows about it before anybody uses it.
+
+  The folder is named in `CLAUDE.local.md`, which is gitignored.
+- **Why:** git keeps what it was given. A file deleted tomorrow stays in the history, and the history goes along when the repo is cloned, moved or shared. Without a rule the default wins: in the source fifteen profiles of named colleagues stood in the repo with no classification until an audit found them. Interview transcripts were next: by default the first analysis would have gone into `deliverables/`, which is both tracked and mirrored.
+- **Does not apply to:** stakeholder profiles. They are in the repo by design and carry their own rules (`memory/stakeholders/README.md`).
+- **Enforced by:** nothing. `/giovanni:init` puts `CLAUDE.local.md` into `.gitignore`; a folder outside the repo cannot be linted.
 
 ### `source-tail-first`
 

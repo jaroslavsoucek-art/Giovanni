@@ -160,6 +160,7 @@ Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`sourc
 
 - Don't rewrite `knowledge/` without a commit, and mention big changes in `CHANGELOG.md`.
 - Don't invent numbers or sources. Unknown → `[ESTIMATE: basis]` or `[TBD: who confirms]`.
+- **No raw research data and no performance figures about named people in the repo**, its mirrors or `deliverables/`. The repo holds a pointer and findings without identities (→ `docs/invariants.md#people-data-outside-repo`).
 - No "great question" or equivalent RLHF filler.
 - No symmetric pro/con lists when one side clearly wins.
 - **Never write to an external or shared system without explicit per-action approval.** Reads are free; create / update / delete / post / send / publish is gated. A general instruction ("handle X") is not publish authorization — produce a draft and ask for confirmation naming the destination and the action. A procedure whose writes are fixed in advance may ask once, over the full list; a write that is not on it needs its own yes. Publishing a page again? Read from the server who can see it now, and name them in the question. See `docs/governance.md` § External write gate.

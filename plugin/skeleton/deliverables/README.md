@@ -16,6 +16,8 @@ This directory also hosts the **opt-in lifecycle registry** that keeps the direc
 | `deliverables/REGISTRY.md` | Auto-generated, human-readable view of the registry. Built by `<plugin>/scripts/build-deliverables-registry.py`. **Never hand-edit.** |
 | `deliverables/_archive/` | Superseded artifacts with zero inbound references. Outside the registry. |
 
+**Not here:** interview transcripts, study files with respondents' names, performance figures about named people. They stay outside git altogether ([`docs/invariants.md`](../docs/invariants.md) → `people-data-outside-repo`).
+
 The external write gate applies here: deliverables are the **draft-first** destination. The agent drafts into `deliverables/`, the principal confirms the specific publish/send action. See [`docs/governance.md`](../docs/governance.md) § External write gate.
 
 ---

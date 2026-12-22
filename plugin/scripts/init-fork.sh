@@ -271,9 +271,10 @@ fi
 
 # Machine-local state of the autonomy layer (telemetry, run logs, locks) and the
 # raw chat-export workspace of /giovanni:learn-history (.history/) never go into
-# git: per machine, noisy, and full of personal data.
+# git: per machine, noisy, and full of personal data. CLAUDE.local.md is the principal's
+# own config: it names the folder outside the repo where data about people lives.
 touch .gitignore
-for pat in "memory/.telemetry/" "memory/.runs/" "memory/.*.lock" ".history/"; do
+for pat in "memory/.telemetry/" "memory/.runs/" "memory/.*.lock" ".history/" "CLAUDE.local.md"; do
     grep -qxF "${pat}" .gitignore 2>/dev/null || { printf '%s\n' "${pat}" >> .gitignore; echo "  + .gitignore: ${pat}"; }
 done
 
