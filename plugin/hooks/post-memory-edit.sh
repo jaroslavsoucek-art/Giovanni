@@ -5,9 +5,9 @@
 # itself to avoid infinite loop.
 #
 # ‼ Resolves memory-architect open question #2: archive/ writes DO fire
-# regen. Consistency over performance — regen is fast (<200ms on a
-# typical fork), and the alternative (archive lands but MAP doesn't
-# reflect it) is a known drift pattern.
+# regen. Consistency over performance: the alternative (archive lands
+# but MAP doesn't reflect it) is a known drift pattern. The regen has to
+# fit in this hook's 10 s; scripts/generator-lib.sh says what keeps it there.
 #
 # Trigger configuration (in .claude/settings.json — fork-defined):
 #   PostToolUse → matcher "Edit|Write" → this script

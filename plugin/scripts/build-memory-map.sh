@@ -25,6 +25,8 @@
 
 set -e
 
+. "$(dirname "${BASH_SOURCE[0]}")/generator-lib.sh"   # before the cd below: the path may be relative
+
 # The project is not where this script lives: installed as a plugin, the script sits
 # in the plugin cache. Callers that know the project say so (GIOVANNI_REPO_ROOT — the
 # hooks and the lint export it); otherwise the project is the git repo of the cwd.
@@ -58,38 +60,12 @@ fi
 
 # ----- helpers -----
 
-# Parse a frontmatter scalar field. Returns value or empty string.
-get_frontmatter_field() {
-    local file="$1"
-    local field="$2"
-    awk -v field="${field}" '
-        BEGIN { in_fm = 0 }
-        /^---$/ {
-            if (in_fm) { exit }
-            in_fm = 1
-            next
-        }
-        in_fm && $0 ~ "^" field ":" {
-            sub("^" field ":[ \t]*", "")
-            sub("[ \t]+$", "")
-            print
-            exit
-        }
-    ' "${file}"
-}
-
-last_commit_date() {
-    # Race fix: if the file has uncommitted changes (staged or working-tree)
-    # or is untracked, it is about to be committed → report TODAY so the
-    # freshly-generated map matches what `git log` will return AFTER the
-    # imminent commit. Without this, a pre-commit regen runs one commit
-    # behind and the committed map goes stale the instant the commit
-    # lands — failing the map-stale lint check on the very commit that
-    # wrote it.
-    if [ -n "$(git status --porcelain -- "$1" 2>/dev/null)" ]; then
-        date +%F
-    else
-        git log -1 --format='%ad' --date=short -- "$1" 2>/dev/null || echo "-"
+# split_dated <name> <separators>   `2026-05-26_board` → date=2026-05-26 rest=board; no date → date=- rest=<name>
+split_dated() {
+    date="-"; rest="$1"
+    if [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2} ]]; then
+        date="${BASH_REMATCH[0]}"
+        if [[ "${1:10:1}" == ["$2"] ]]; then rest="${1:11}"; fi
     fi
 }
 
@@ -154,19 +130,14 @@ if [ -d "${MEMORY}/topics" ]; then
             echo "| Slug | Status | Last touch | Owner |"
             echo "|---|---|---|---|"
         } >> "${OUT}"
-        while IFS= read -r f; do
-            [ -z "${f}" ] && continue
-            slug=$(get_frontmatter_field "${f}" "slug")
-            status=$(get_frontmatter_field "${f}" "status")
-            last_touch=$(get_frontmatter_field "${f}" "last_touch")
-            owner=$(get_frontmatter_field "${f}" "owner")
-            name=$(basename "${f}")
-            [ -z "${slug}" ] && slug=$(basename "${f}" .md)
+        while IFS="${GEN_SEP}" read -r f slug status last_touch owner; do
+            name="${f##*/}"
+            [ -z "${slug}" ] && slug="${name%.md}"
             [ -z "${status}" ] && status="-"
             [ -z "${last_touch}" ] && last_touch="-"
             [ -z "${owner}" ] && owner="-"
             echo "| [${slug}](topics/${name}) | ${status} | ${last_touch} | ${owner} |" >> "${OUT}"
-        done < "${TMP_TOPICS}"
+        done < <(frontmatter_rows "slug,status,last_touch,owner" < "${TMP_TOPICS}")
     else
         echo "_(no active shards yet — graduate items from L1 when they hit the criteria — see \`memory/README.md\`)_" >> "${OUT}"
     fi
@@ -186,18 +157,14 @@ if [ -d "${MEMORY}/topics/_resolved" ]; then
             echo "| Slug | Resolved | Owner |"
             echo "|---|---|---|"
         } >> "${OUT}"
-        while IFS= read -r f; do
-            [ -z "${f}" ] && continue
-            slug=$(get_frontmatter_field "${f}" "slug")
-            resolved_date=$(get_frontmatter_field "${f}" "resolved_date")
-            [ -z "${resolved_date}" ] && resolved_date=$(get_frontmatter_field "${f}" "last_touch")
-            owner=$(get_frontmatter_field "${f}" "owner")
-            name=$(basename "${f}")
-            [ -z "${slug}" ] && slug=$(basename "${f}" .md)
+        while IFS="${GEN_SEP}" read -r f slug resolved_date last_touch owner; do
+            name="${f##*/}"
+            [ -z "${slug}" ] && slug="${name%.md}"
+            [ -z "${resolved_date}" ] && resolved_date="${last_touch}"
             [ -z "${resolved_date}" ] && resolved_date="-"
             [ -z "${owner}" ] && owner="-"
             echo "| [${slug}](topics/_resolved/${name}) | ${resolved_date} | ${owner} |" >> "${OUT}"
-        done < "${TMP_RESOLVED}"
+        done < <(frontmatter_rows "slug,resolved_date,last_touch,owner" < "${TMP_RESOLVED}")
     fi
 fi
 
@@ -235,14 +202,11 @@ if [ -d "${MEMORY}/decisions" ]; then
             echo "|---|---|---|"
         } >> "${OUT}"
         # Sort by filename descending (date-prefixed)
-        # NUL-delimited to survive paths containing spaces (P0 fix 2026-05-21)
-        find "${MEMORY}/decisions" -maxdepth 1 -type f -name "*.md" -print0 2>/dev/null | LC_ALL=C sort -rz | while IFS= read -r -d '' f; do
-            slug=$(get_frontmatter_field "${f}" "situation")
-            [ -z "${slug}" ] && slug=$(get_frontmatter_field "${f}" "slug")
-            status=$(get_frontmatter_field "${f}" "status")
-            name=$(basename "${f}" .md)
-            date=$(echo "${name}" | grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2}' || echo "-")
-            [ -z "${slug}" ] && slug=$(echo "${name}" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//' )
+        find "${MEMORY}/decisions" -maxdepth 1 -type f -name "*.md" 2>/dev/null | LC_ALL=C sort -r \
+            | frontmatter_rows "situation,slug,status" | while IFS="${GEN_SEP}" read -r f slug slug2 status; do
+            name="${f##*/}"; name="${name%.md}"
+            split_dated "${name}" "-"
+            [ -z "${slug}" ] && slug="${slug2:-${rest}}"
             [ -z "${status}" ] && status="-"
             echo "| ${date} | [${slug}](decisions/${name}.md) | ${status} |" >> "${OUT}"
         done
@@ -275,10 +239,9 @@ if [ -d "${MEMORY}/briefs" ]; then
         find "${MEMORY}/briefs" -maxdepth 1 -type f -name "*.md" -not -name "README.md" -print0 2>/dev/null | LC_ALL=C sort -rz | while IFS= read -r -d '' f; do
             shown=$((shown + 1))
             [ "${shown}" -gt "${BRIEFS_RECENT}" ] && continue
-            name=$(basename "${f}" .md)
-            date=$(echo "${name}" | grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2}' || echo "-")
-            slug=$(echo "${name}" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}[_-]//')
-            echo "| ${date} | [${slug}](briefs/${name}.md) |" >> "${OUT}"
+            name="${f##*/}"; name="${name%.md}"
+            split_dated "${name}" "_-"
+            echo "| ${date} | [${rest}](briefs/${name}.md) |" >> "${OUT}"
         done
         if [ "${brief_count}" -gt "${BRIEFS_RECENT}" ]; then
             {
@@ -305,7 +268,7 @@ if [ -d "${MEMORY}/stakeholders" ]; then
         echo "" >> "${OUT}"
         echo "Available:" >> "${OUT}"
         find "${MEMORY}/stakeholders" -maxdepth 1 -type f -name "*.md" -not -name "README.md" -print0 2>/dev/null | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-            name=$(basename "${f}" .md)
+            name="${f##*/}"; name="${name%.md}"
             echo "- [${name}](stakeholders/${name}.md)" >> "${OUT}"
         done
     else
@@ -325,9 +288,10 @@ if [ -d "${MEMORY}/archive" ]; then
             echo "| File | Last modified |"
             echo "|---|---|"
         } >> "${OUT}"
-        find "${MEMORY}/archive" -maxdepth 1 -type f -name "*.md" -print0 2>/dev/null | LC_ALL=C sort -rz | while IFS= read -r -d '' f; do
-            name=$(basename "${f}")
-            last=$(last_commit_date "${MEMORY_DIR}/archive/${name}")
+        find "${MEMORY}/archive" -maxdepth 1 -type f -name "*.md" 2>/dev/null | LC_ALL=C sort -r \
+            | with_dates "${MEMORY_DIR}/archive" | while IFS="${GEN_SEP}" read -r f last; do
+            name="${f##*/}"
+            [ -n "${last}" ] || last=$(last_commit_date "${MEMORY_DIR}/archive/${name}")
             echo "| [${name}](archive/${name}) | ${last} |" >> "${OUT}"
         done
     fi
@@ -376,8 +340,8 @@ if [ -d "${REPO_ROOT}/.claude/agents" ]; then
             echo ""
         } >> "${OUT}"
         find "${REPO_ROOT}/.claude/agents" -maxdepth 1 -type f -name "*.md" -print0 2>/dev/null | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-            name=$(basename "${f}" .md)
-            echo "- ${name}" >> "${OUT}"
+            name="${f##*/}"
+            echo "- ${name%.md}" >> "${OUT}"
         done
     fi
 fi
