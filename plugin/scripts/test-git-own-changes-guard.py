@@ -81,9 +81,13 @@ FEATURE_BLOCK = ["git push origin HEAD:main", "git push origin main", "git add -
 FEATURE_PASS = ["git push", "git push -u origin HEAD", "git push --force-with-lease"]
 
 
+# GIT_*: in a hook, GIT_DIR may name the real repository, and it wins over -C.
+CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith(("GIOVANNI_", "GIT_"))}
+
+
 def git(repo, *args):
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
-                   check=True, capture_output=True)
+                   check=True, capture_output=True, env=CLEAN_ENV)
 
 
 def project(path: Path, config: str = "own_changes_guard: true\n") -> Path:
@@ -104,7 +108,7 @@ def find_bash():
 
 
 def decide(repo: Path, command: str, extra_env=None, wrapper: bool = False):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIOVANNI_")}
+    env = dict(CLEAN_ENV)
     env.update(GIOVANNI_REPO_ROOT=repo.as_posix(), CLAUDE_PROJECT_DIR=repo.as_posix(), CLAUDE_PLUGIN_ROOT=PLUGIN.as_posix(),
                GIOVANNI_PYTHON=Path(sys.executable).as_posix(), PYTHONUTF8="1", **(extra_env or {}))
     event = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(repo)})

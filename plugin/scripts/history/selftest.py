@@ -237,6 +237,8 @@ def run(args, cwd, env=None, expect=0, label=""):
 
 
 def main() -> int:
+    for name in [k for k in os.environ if k.startswith("GIT_")]:    # in a hook, GIT_DIR may name the real repository
+        del os.environ[name]
     with tempfile.TemporaryDirectory(prefix="giovanni-history-selftest-") as tmp:
         tmp = Path(tmp)
         repo = tmp / "instance"

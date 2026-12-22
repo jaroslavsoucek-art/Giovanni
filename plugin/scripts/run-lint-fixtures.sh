@@ -16,6 +16,10 @@
 
 set -uo pipefail
 
+# A push from a linked worktree hands its hooks GIT_DIR. A test that makes a repository of its own
+# would then write into the one being pushed, so git's variables end here.
+unset $(git rev-parse --local-env-vars 2>/dev/null)
+
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 REPO_ROOT="$(dirname "${SCRIPT_DIR}")"
 FIXTURES="${SCRIPT_DIR}/lint-fixtures"
@@ -105,8 +109,13 @@ echo ""
 . "${REPO_ROOT}/hooks/lib/env.sh"
 HOOK_TESTS="test-external-write-gate.py test-git-own-changes-guard.py test-digest-items.py test-transcript-ledger.py test-send-queue.py test-config.py"
 RESULTS=$(mktemp -d)
+# Every test gets a decoy as GIT_DIR: one that forgets to clear its environment shows here and not
+# in somebody's repository.
+git init -q "${RESULTS}/decoy"
+decoy() { find "${RESULTS}/decoy" -type f -exec cksum {} + | sort; }
+DECOY=$(decoy)
 for hook_test in ${HOOK_TESTS}; do      # side by side: they share nothing, and this runs at every push
-    ( "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" > "${RESULTS}/${hook_test}.out" 2>&1; echo $? > "${RESULTS}/${hook_test}.exit" ) &
+    ( GIT_DIR="${RESULTS}/decoy/.git" "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" > "${RESULTS}/${hook_test}.out" 2>&1; echo $? > "${RESULTS}/${hook_test}.exit" ) &
 done
 wait
 for hook_test in ${HOOK_TESTS}; do
@@ -117,6 +126,10 @@ for hook_test in ${HOOK_TESTS}; do
         FAIL_COUNT=$((FAIL_COUNT + 1))
     fi
 done
+if [ "$(decoy)" != "${DECOY}" ]; then
+    echo "  a test wrote into the repository that GIT_DIR names: it has to drop GIT_* before it calls git"
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+fi
 rm -rf "${RESULTS}"
 
 echo ""

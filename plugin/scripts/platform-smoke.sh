@@ -11,6 +11,7 @@
 # Usage: bash <plugin>/scripts/platform-smoke.sh      (exit 0 = all hooks behave)
 
 set -uo pipefail
+unset $(git rev-parse --local-env-vars 2>/dev/null)   # in a hook, GIT_DIR may name the real repository
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PLUGIN_ROOT="$(dirname "${SCRIPT_DIR}")"
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).

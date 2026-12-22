@@ -50,7 +50,8 @@ import write_gate  # noqa: E402
 from lint import DEFAULT_CONFIG, load_config  # noqa: E402
 
 FAILS: list[str] = []
-CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIOVANNI_") and k != "CLAUDE_PROJECT_DIR"}
+# GIT_*: in a hook, GIT_DIR may name the real repository.
+CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith(("GIOVANNI_", "GIT_")) and k != "CLAUDE_PROJECT_DIR"}
 
 
 def check(cond: bool, msg: str) -> None:
