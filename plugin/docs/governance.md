@@ -353,7 +353,7 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `constitution-anchors` | medium | Every constitution H2/H3 has `{#anchor-id}` |
 | `decision-trigger-conditions` | critical | Decision records have non-empty trigger conditions |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
-| `digest-state-size` | medium | `digest_state.md` under its byte cap — state file, not a journal |
+| `digest-state-size` | medium | `digest_state.md` under its byte cap, and every entry in it under its own — state file, not a journal |
 | `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
 | `hooks-portable-date` | high | Hooks use no single-platform commands (`date -j`, GNU `timeout`, `stat -f`, `readlink -f`) |
 | `domain-leak` | high | Configurable denylist matches caught (fork-time activity) |

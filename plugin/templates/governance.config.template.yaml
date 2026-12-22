@@ -56,6 +56,11 @@ l1_limit_bytes: 32768
 # cap means it has turned into a journal — rotate, don't raise.
 digest_state_limit_bytes: 32768
 
+# One entry inside digest_state.md. Default: 4096 (4 KB).
+# A single long note can fill a third of the file, and rotating the old ones
+# does not help. Its full text goes to memory/archive/, a sentence stays.
+digest_state_entry_limit_bytes: 4096
+
 # Days an ACTIVE topic shard may go untouched before lint flags it.
 # Default: 45. A shard nobody has touched is either stale or finished, and
 # the 60-day retirement rule never fires for it because nobody set the status.

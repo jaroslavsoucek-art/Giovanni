@@ -88,6 +88,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "l1_limit_bytes": 32768,
     "strike_ratio_max": 0.02,
     "digest_state_limit_bytes": 32768,
+    # One entry (a top-level line with its indented lines) inside that file.
+    "digest_state_entry_limit_bytes": 4096,
     # Cadence (days)
     "audit_full_cadence_days": 35,
     "audit_light_cadence_days": 14,

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # scripts/run-lint-fixtures.sh — self-test for scripts/lint.sh + lint.py
 #
-# Iterates every scripts/lint-fixtures/<check-id>/{pass,fail}/ directory,
+# Iterates every scripts/lint-fixtures/<check-id>/{pass,fail}*/ directory,
 # runs lint with that fixture as LINT_REPO_ROOT scoped to the matching check,
-# asserts: pass → exit 0, fail → exit 1.
+# asserts: pass → exit 0, fail → exit 1. A check that can fail in a second way
+# has a second directory, fail-<what>/.
 #
 # Per-check env overrides (GIOVANNI_*) keep fixtures compact — e.g. l1-size
 # runs with a 7-line warn / 9-line critical limit so the fixture doesn't need
@@ -24,7 +25,7 @@ FAIL_COUNT=0
 
 run_one() {
     local check_id="$1"
-    local variant="$2"   # pass | fail
+    local variant="$2"   # pass | fail | fail-<what>
     local target="${FIXTURES}/${check_id}/${variant}"
     [ -d "${target}" ] || return 0
 
@@ -41,7 +42,7 @@ run_one() {
             env_overrides=(GIOVANNI_L1_LIMIT_BYTES=200)
             ;;
         digest-state-size)
-            env_overrides=(GIOVANNI_DIGEST_STATE_LIMIT_BYTES=200)
+            env_overrides=(GIOVANNI_DIGEST_STATE_LIMIT_BYTES=600 GIOVANNI_DIGEST_STATE_ENTRY_LIMIT_BYTES=200)
             ;;
         silence-counter-verified)
             # Pinned clock: the pass fixture's stamps are fresh only relative to this date.
@@ -66,11 +67,10 @@ run_one() {
     fi
 
     local expected
-    if [ "${variant}" = "pass" ]; then
-        expected=0
-    else
-        expected=1
-    fi
+    case "${variant}" in
+        pass*) expected=0 ;;
+        *)     expected=1 ;;
+    esac
 
     if [ "${exit_code}" -eq "${expected}" ]; then
         printf "  ok    %s/%s\n" "${check_id}" "${variant}"
@@ -88,8 +88,9 @@ echo ""
 for fixture_dir in "${FIXTURES}"/*/; do
     [ -d "${fixture_dir}" ] || continue
     check_id=$(basename "${fixture_dir}")
-    run_one "${check_id}" pass
-    run_one "${check_id}" fail
+    for variant_dir in "${fixture_dir}"pass*/ "${fixture_dir}"fail*/; do
+        [ -d "${variant_dir}" ] && run_one "${check_id}" "$(basename "${variant_dir}")"
+    done
 done
 
 # Decision and replay tests. Not lint fixtures, but they ride the same gate (pre-push + CI):

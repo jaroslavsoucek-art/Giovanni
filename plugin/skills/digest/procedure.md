@@ -385,7 +385,8 @@ Rules:
 - One line per fact. A source's health is a counter plus one sentence — not a history of what it did.
 - Durable lessons about a connector's quirks belong in `memory/digest_sources.md` (the playbook, which is *meant* to accumulate). Per-run numbers belong in this run's state and nowhere else.
 - Expired acks move to their section, then out.
-- Soft cap: **32 KB**. Over that, the file is a journal and needs rotating, not a bigger cap.
+- One entry: **4 KB** at most (a top-level line with the lines indented under it). Longer, and its full text goes to `memory/archive/<YYYY-MM>.md` word for word in the same run, with a sentence and a pointer left here. Do not shorten it without archiving it: the anchors go with the words.
+- The whole file: **32 KB**. Over that, it is a journal and needs rotating, not a bigger cap.
 
 ### Do NOT auto-commit
 

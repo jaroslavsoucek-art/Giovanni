@@ -133,6 +133,8 @@ What the ledger does not do: it cannot tell whether the agent emitted everything
 
 The failure is gradual: each run appends a note about a connector that misbehaved, nothing expires, and eventually session start reads tens of kilobytes to learn one timestamp. Measured in the implementation this framework came from: 68.5 KB, cut to 24 KB once rotation existed — and none of the deleted text had been read by anyone in months.
 
+A cap on the file alone does not hold. It fired twice in four days there, old entries were rotated out both times, and the file came back, because one note about one run was 11 KB, a third of the file. So a single entry has a cap too (4 KB), and what is over it goes to the archive in the run that wrote it, not at the next rotation.
+
 The split that keeps it honest:
 
 | Where | What | Grows? |

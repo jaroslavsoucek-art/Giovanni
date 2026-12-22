@@ -48,7 +48,7 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `topic-shard-frontmatter` | topic shards carry the required frontmatter | medium | lint.py |
 | `workflow-route-table` | route table ↔ `skills/*/procedure.md` + `skills/`, both directions | medium | lint.py |
 | `l1-byte-size` | L1 within its byte budget (the cap line count is blind to) | high | lint.py |
-| `digest-state-size` | `digest_state.md` is a state file, not a journal | medium | lint.py |
+| `digest-state-size` | `digest_state.md` is a state file, not a journal: 32 KB for the file, 4 KB for one entry | medium | lint.py |
 | `topic-shard-stale` | an active shard must not freeze — refresh or retire | medium | lint.py |
 | `resolved-shard-status` | `_resolved/` holds only resolved shards; resolved shards get filed | medium | lint.py |
 | `agent-roster-match` | agent files ↔ roster rows ↔ declared model | medium | lint.py |
