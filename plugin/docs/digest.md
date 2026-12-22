@@ -173,8 +173,27 @@ The fork's `memory/digest_sources.md` defines fork-specific drift patterns. The 
 - (c) Profile sentiment shift not yet recorded
 - (d) Cross-file inconsistency inside canonical artifacts
 - (e) Calendar / scheduling reality contradicts topic shard state
+- (f) A plan got tighter and nobody said so (below; only with a tracker that has start dates, due dates and dependencies)
 
 Fork-specific additions are encouraged. The detection runs over named patterns, not arbitrary semantic comparison — the pattern list is the discipline.
+
+### A plan that gets tighter without anyone saying so {#plan-compression}
+
+A tracker shows an end date that moved. It does not show a start that slid under an end that stayed, or a dependency that now finishes after the item waiting for it. Both leave the milestone where it was, so the plan looks stable while the time inside it disappears. In the source a milestone had not moved for twelve weeks. The fourteen items in front of it had slipped by 357 days between them.
+
+Drift (f) names three shapes, and looks only at what changed since the last run:
+
+| Shape | What happened | What it means |
+|---|---|---|
+| `LATE-DEP` | an open dependency is due after the item that waits for it | the plan cannot happen as written |
+| `SQUEEZE` | since the item's first dates the start slid later, by more than the end did, and it lost 3 days or more | the same work in less time |
+| `GATE` | an open dependency is due 7 days or more after the item's start | the work starts later than the plan says |
+
+Example: "SOC 2 report" is due on 13 June and waits for "RBAC documentation", which moved to 23 June. The milestone did not move, nobody wrote a message, and the plan is ten days short. That is a `LATE-DEP`.
+
+An end that was pulled in is not a `SQUEEZE`: somebody decided to deliver sooner, and knows it. The two thresholds are the source's. They kept its first run, over two projects, to five findings.
+
+**It is information, not a task.** The plan belongs to whoever runs the project. The finding is there so that the principal hears about it before the milestone fails. It goes into Asks only when it changes something the principal owns: scope, acceptance, or a date they have promised. The dates in the tracker are not the assistant's to correct ([`governance.md`](governance.md) § Role boundaries).
 
 ---
 

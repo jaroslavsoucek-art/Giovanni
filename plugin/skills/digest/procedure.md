@@ -260,6 +260,7 @@ For each new fact / decision from Step 4/5 (post-synthesis):
    - (c) Profile sentiment shift not yet in the profile
    - (d) Contradiction between canonical files, including a decision record the constitution does not reflect
    - (e) Calendar reality contradicts a topic shard
+   - (f) A plan got tighter and nobody said so: `LATE-DEP`, `SQUEEZE`, `GATE` (`${CLAUDE_PLUGIN_ROOT}/docs/digest.md#plan-compression`). Computed from the dates the puller returns, for items whose dates or dependencies changed in this window. It is information about somebody else's plan; it becomes an ask only when it changes scope, acceptance or a date the principal promised
    - any further letter is the fork's own
 
 3. **Give every candidate its key, then filter.** The key is the drift's fingerprint: `<type>|<anchor>`, where the type is the letter of the definition in the config and the anchor is what the drift is *about* (a canonical file and line, a decision record, a profile), never its wording. A drift that is reworded tomorrow must land on the same key. Suppress a candidate whose key is `ACKED` or `CLOSED` in the ledger (Step 1), and one that matches a verbal ack in `active_acks`. A closed key that comes back for a genuinely new reason is flagged with `--reopen` at emit, and the render says what is new.

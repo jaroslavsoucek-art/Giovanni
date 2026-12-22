@@ -229,6 +229,7 @@ canonical artifacts.
 - (c) Profile sentiment trajectory shift detected by digest but not reflected in stakeholder profile.
 - (d) Cross-file inconsistency inside `knowledge/` (decision record contradicts constitution).
 - (e) Calendar / scheduling reality contradicts state recorded in topic shards.
+- (f) A plan got tighter and nobody said so. Needs a project-tracker feed that sees the whole plan (`filter_policy: wholesale`), in a tracker with start dates, due dates and dependencies; without one, delete this line. Three shapes: **LATE-DEP**, an open dependency is due after the item that waits for it · **SQUEEZE**, since the first recorded dates the start slid later, by more than the end did, and the item lost 3 days or more · **GATE**, an open dependency is due 7 days or more after the item's start. Key: `f|<item id>` for SQUEEZE, `f|<item id>+<dependency id>` for the other two.
 
 ## Memory ack policy
 

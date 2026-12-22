@@ -19,7 +19,6 @@ From the 2026-10-16 window. Each row names the source commit to read before port
 
 | Item | Source | Note |
 |---|---|---|
-| Plan-compression drift: start slipped later and further than the end, a gate passed its start date, a dependency is late | `656bf69` | Tracker-specific script in the source; the heuristic is generic. |
 | One informed confirmation over an enumerated write set (narrow amendment of the per-action gate), duplicate check before a write that cannot be deleted, and never writing to an artifact another role owns, even when it is assigned to the principal | `518fa01`, `d020b4a` | |
 | Context hygiene: MAP lists the N newest briefs + a count; a per-note byte cap inside the digest state; draft deliverables older than 30 d become superseded at light audit (manual, not lint); prompt audit after a model change | `cb2c87d`, `13e042b`, `882a248`, `e2453c8` | |
 | Verification routing: before an estimate, query the authoritative knowledge base; content without its own date is cited by index date, never as "current" | `5cfb307` | Mechanism only; the wiring is domain. |
