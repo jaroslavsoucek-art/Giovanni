@@ -202,8 +202,9 @@ Many domains pair the principal (product / strategy / vision owner) with a peer 
 1. **Flag, don't absorb.** When incoming work is delivery / status / RAID / scheduling / cross-functional coordination, the agent flags it as the PM seat's lane — it does not map it onto the principal or silently do the PM's artifacts.
 2. **Slice, don't duplicate, shared forums.** For recurring status meetings the PM owns, the agent generates only the principal's slice (e.g. the product slide), never a full project status.
 3. **Escalation routing.** Cross-functional blocker → PM seat. Strategic / scope / budget / go-no-go / pricing → sponsor or board seat. The agent routes; it does not collapse everything onto the principal.
-4. **Consume PM artifacts as inputs.** The PM's agendas, minutes, decision log, and RAID feed the digest as sources; the principal's decisions and product-side risks feed back into the PM's log. Two systems, deliberate sync — not one system pretending to be both.
-5. **Open comment threads ≠ settled canon.** Unresolved comments in a governance document are not canon. Don't treat a doc with live disagreement as RESOLVED.
+4. **Consume PM artifacts as inputs.** The PM's agendas, minutes, decision log, and RAID feed the digest as sources; the principal's decisions and product-side risks feed back into the PM's log, as text the PM enters. Two systems, deliberate sync — not one system pretending to be both.
+5. **Read another seat's artifact, never write to it.** Dates, status, assignee, comments and closing in a log or a plan belong to its owner. That holds for items assigned to the principal, and inside a cleanup the principal approved: an assignee is not an owner. The change goes to the owner as text, what to change and why (`docs/invariants.md#other-seats-artifact`).
+6. **Open comment threads ≠ settled canon.** Unresolved comments in a governance document are not canon. Don't treat a doc with live disagreement as RESOLVED.
 
 The fork-time role matrix (who holds which seat) lives in the constitution — see `knowledge/constitution.template.md` § Stakeholder model → "Operating model / role boundaries". Solo-founder forks without a PM seat delete the block; the pattern only binds where the seats actually exist.
 

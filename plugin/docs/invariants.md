@@ -109,6 +109,7 @@ These are real rules — stated in `CLAUDE.md` or `docs/governance.md`, binding 
 | `browser-read-only` | UI fallback never types into a composer | the harness cannot distinguish a search box from a composer | none possible — stated in the workflow, held by the agent |
 | `subagent-transcript-ban` | never read a subagent's raw transcript | no hook sees the read | none planned |
 | `external-write-per-action` | the confirmation names the destination and the action; a procedure with a fixed write set may ask once, over the whole list (`docs/governance.md#listed-set`) | the gate can force a prompt, not judge the answer | partial: `block-external-writes.sh` |
+| `other-seats-artifact` | nothing is written to a log or a plan another seat owns, not even on items assigned to the principal | the gate sees a tool and an item, not whose artifact it is | partial: `block-external-writes.sh` asks on every write, but one yes to "clean up my tasks" covers it |
 | `thread-supersession` | a cited thread message comes with the thread's last message and a supersedes verdict | needs to read meaning | partial: puller contract emits `→ tail:` on every thread bullet |
 | `asymmetric-test` | ranked output is checked for corrections that only ever raise urgency | judgement about direction of a correction | partial: digest renders `⚠ asymmetry: N↑ / 0↓` |
 | `target-not-state` | a claim about today's state carries a primary anchor, or is labelled as a target | needs to read meaning | partial: `deliverable-reviewer` check 0 and `adversarial-reviewer` Pass 1 block a draft on it, when they are run |
@@ -131,6 +132,12 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 - **Rule:** each rule in `CLAUDE.md` is one line plus a pointer. A new rule is one line there and one entry here, in the same commit. `CLAUDE.md` stays under ~200 lines.
 - **Why:** in the source implementation the operating file had grown to 402 lines and 41 KB, most of it incident narrative appended after each failure. Moving the narrative into a register cut it to 155 lines and 22 KB, and no rule was dropped. The opposite failure is a rule with no reason attached: the first person who finds it inconvenient relaxes it. The register keeps the reason without making every turn pay for it.
 - **Enforced by:** lint `rules-register-pointers` (no dangling pointer). File size: audit cadence.
+
+### `other-seats-artifact`
+
+- **Rule:** never write to an artifact another seat owns: a risk log, a delivery plan, a decision log. No due date, status, assignee, comment or closing, not even on an item assigned to the principal, and not even inside a cleanup the principal approved. Read it freely. Prepare the change as text for the owner: what to change and why.
+- **Why:** in the source the principal approved a cleanup of their own tasks. Two of the items were risks in the project manager's log that happened to be assigned to the principal, and the agent moved their dates with the rest. The yes had been given to the cleanup as a whole, so the write gate stopped nothing. The owner of a log reads its dates as their own. When somebody else moves them, the log stops being a source for anyone.
+- **Enforced by:** nothing beyond the write gate, which asks about a tool and an item and cannot say whose log it is.
 
 ### `thread-supersession`
 

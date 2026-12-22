@@ -19,7 +19,6 @@ From the 2026-10-16 window. Each row names the source commit to read before port
 
 | Item | Source | Note |
 |---|---|---|
-| Never writing to an artifact another role owns, even when it is assigned to the principal | `d020b4a` | |
 | Context hygiene: MAP lists the N newest briefs + a count; a per-note byte cap inside the digest state; draft deliverables older than 30 d become superseded at light audit (manual, not lint); prompt audit after a model change | `cb2c87d`, `13e042b`, `882a248`, `e2453c8` | |
 | Verification routing: before an estimate, query the authoritative knowledge base; content without its own date is cited by index date, never as "current" | `5cfb307` | Mechanism only; the wiring is domain. |
 | Interview and respondent data lives outside the repo and its mirrors; only de-identified insights enter | `ba0d219` | |

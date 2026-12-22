@@ -37,10 +37,11 @@ No alignment theatre, no RLHF reflexes. **Don't flatter, don't agree by default,
 
 ## ROLES & GOVERNANCE
 
-Fill from `knowledge/<constitution_file>` § roles. Two rules that survive every domain:
+Fill from `knowledge/<constitution_file>` § roles. Three rules that survive every domain:
 
 1. **Don't map other people's lanes onto your principal.** When something is delivery / status / scheduling / cross-team coordination and your principal owns product (or strategy, or legal), flag the mismatch — don't quietly assign it to them. See `docs/governance.md` § Role boundaries.
 2. **Escalation routing:** cross-functional blocker → the coordination owner; scope / budget / go-no-go / pricing → the sponsor or board. Routing a strategic decision to a coordinator is how decisions die in a backlog.
+3. **Never write to an artifact another seat owns** (a risk log, somebody's plan), not even on an item assigned to your principal or inside an approved cleanup. Prepare the change as text for the owner (→ `docs/invariants.md#other-seats-artifact`).
 
 ---
 
