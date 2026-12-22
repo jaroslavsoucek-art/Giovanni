@@ -17,7 +17,7 @@ Any of the following invokes adversarial review:
 - `[REVIEW]` tag anywhere in draft text (typically opener or closer)
 - Message starts with `review:` / `redline:` / `adversarial:` / `before send:`
 - User explicitly says: "review this", "redline this", "before sending", "tear this apart", "challenge this position", "what's wrong with this", "stress-test this"
-- Slash commands `/giovanni:review` or `/giovanni:redline` (defined by `slash-command-architect`)
+- Slash commands `/giovanni:review` or `/giovanni:redline`
 
 **If user pastes a draft without any trigger, ask before auto-running.** A draft pasted without trigger may want feedback (advisory) or content QA, not adversarial review. Don't auto-attack.
 
@@ -42,6 +42,25 @@ If invoked on out-of-scope content, the agent surfaces the mismatch in its verdi
 
 ---
 
+## Classify before you spawn
+
+The reviewer sees the text, not where it goes. The main thread knows that, so it writes three lines and passes them verbatim in the spawn prompt:
+
+- **Channel** — email, chat, document, internal memo
+- **Recipient(s)** — name, role and relationship to the principal; `none (internal)` for a memo, a decision record or a constitution patch
+- **Purpose** — info update, ask, decision, negotiation or commit
+
+`Recipient(s)` switches Pass 5 on: what this reader must not learn from the draft, and what exactly they are asked to do. Without the classification the agent does not guess. It runs Pass 5 only when the draft names its reader, and says `classification missing`.
+
+**Attach what the reviewer cannot open.** It reads the repo and the code, not the chat, the tracker or the mailbox. So the spawn prompt also carries:
+
+- for every claim the draft makes about today, its anchor read within the last 7 days (the thread's tail through the parent message, the record's id and the date it was read, `path:line` on the main branch), or the label `[target: decision <date>]` in the draft itself
+- for every promise in the draft (a date, "this won't be affected", a capacity, a capability, a price), its premises: what must hold · who knows · verified (the anchor, or NO)
+
+Without them the round comes back with `unverified state claim` and has to be run again. The same goes for `giovanni:deliverable-reviewer`, check 0.
+
+---
+
 ## Default mode is adversarial, not advisory
 
 RLHF training optimizes the underlying model for agreeable + helpful. Without an explicit policy reversal, an LLM-based reviewer regresses to validation theater — "overall solid draft, just one concern…" — that produces consensus tone, surfaces nothing the user couldn't see, and consumes time without changing the artifact.
@@ -51,7 +70,7 @@ The agent prompt explicitly reverses that bias. The workflow enforces it through
 - **No softening preambles** — verdict opens with `SHIP | REWRITE | KILL`, not with framing
 - **Direct attack on the weakest claim** — first finding is the highest-severity issue, not the easiest to mention
 - **Strongest counter-case requirement** (below) — review must construct the explicit counter-argument, not just point out gaps
-- **SHIP with zero issues = re-read** — adversarial review producing nothing is a red flag, not an outcome
+- **A clean result shows its work** — SHIP with zero issues is a valid outcome; `Passes run` and `- none` per section tell it apart from a review that did not look
 
 ---
 
@@ -85,7 +104,7 @@ Severity tiers (binding):
 - **major** — blocks send pending fix. Any major → REWRITE territory.
 - **minor** — should be fixed but doesn't block.
 
-3-5 issues is typical. Fewer = under-attacked draft. More = either the draft is genuinely broken or the reviewer is being gratuitous (see calibration below).
+There is no target number of issues. A quota produces invented ones on a good draft and drops real ones on a bad draft. Whether the reviewer is too soft shows over many reviews, not in one (see calibration below).
 
 ---
 
@@ -93,7 +112,7 @@ Severity tiers (binding):
 
 A review that produces findings and no record of what was done with them is a review that produced nothing. Issues get quietly absorbed, quietly ignored, or quietly argued away in the rewrite, and nobody can tell which.
 
-So: **every issue gets an explicit disposition, in a table, before anything ships.** The reviewer returns issues with ids (`A1`, `A2`, …). The main thread dispositions each one.
+So: **every issue gets an explicit disposition, in a table, before anything ships.** The reviewer returns issues with ids (`A1`, `A2`, …) and a basis for each. The main thread dispositions each one. Items under *What's missing entirely* carry a severity too and count the same.
 
 | Id | Disposition | What it requires |
 |---|---|---|
@@ -133,7 +152,7 @@ This is the IP. Most reviewers (human or AI) list issues. The adversarial-review
 
 | Content type | What review does |
 |---|---|
-| **Facts and evidence** | Verified against repo. Contradictions surface as findings. Facts aren't argued; they're checked. |
+| **Facts and evidence** | Checked against the repo, and for claims about today against the code or an anchor from the last 7 days. Contradictions surface as findings. Facts aren't argued; they're checked. |
 | **Positions and judgments** | Adversarial pushback. Construct strongest case the position is wrong. Surface it. |
 | **Mechanical issues** (typos, broken links, missing provenance) | Flag, but do not relitigate — that's `giovanni:deliverable-reviewer`'s scope. One line in the cosmetic bucket if the user invoked adversarial-reviewer instead; otherwise skip. |
 
@@ -209,7 +228,7 @@ slug: <slug>
 created: YYYY-MM-DD
 target: <relative path to draft reviewed>
 verdict: SHIP | REWRITE | KILL
-issue_count: <int ≥1>
+issue_count: <int, 0 is allowed>
 fatal_count: <int>
 major_count: <int>
 minor_count: <int>
@@ -226,7 +245,8 @@ Forks with no persistent log don't need the directory and the lint rule is a no-
 
 Before returning a verdict, the agent self-checks:
 
-- [ ] All four passes ran (Pass 1 factual / Pass 2 perspectives / Pass 3 padding / Pass 4 voice) or noted as not-applicable
+- [ ] Passes 1–4 ran (factual / perspectives / padding / voice); Pass 5 (leakage + hidden ask) ran, or `Passes run` says why not
+- [ ] Every issue carries an id and a basis
 - [ ] Strongest counter-case constructed and assessed (not skipped)
 - [ ] Severity categorization honest — fatal issues not buried under "minor"
 - [ ] Position the draft is defending stated in one line — if reviewer can't, that's itself a finding

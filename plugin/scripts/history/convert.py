@@ -10,7 +10,7 @@ skills, house style and provenance in the repo.
            when it is clean copy it into the repo. A file that already exists in
            the repo is never overwritten — the new version lands beside it as
            `<name>.proposed`. Writes a provenance note (ids and counts, no
-           content) to memory/learning/history-<date>.md.
+           content) to <memory_dir>/learning/history-<date>.md.
   package  Zip each learned skill for upload to the chat app, renamed `<slug>-web`
            so the uploaded copy and the repo copy never collide by name when the
            chat app syncs skills back into Claude Code.
@@ -260,7 +260,8 @@ def cmd_apply(repo: Path, ws: Path, only: set[str] | None, dry: bool) -> int:
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
-    house_rel = cfg.get("house_style") or "knowledge/house-style.md"
+    folders = gconfig.config(repo)
+    house_rel = cfg.get("house_style") or f"{folders['knowledge_dir']}/house-style.md"
     plan, house_parts, learned_rows = [], [], []
     for cid, d in sorted(decisions.items()):
         if only and cid not in only:
@@ -347,7 +348,7 @@ def cmd_apply(repo: Path, ws: Path, only: set[str] | None, dry: bool) -> int:
             written.append("CLAUDE.md")
         else:
             print(f"note: CLAUDE.md has no {MARK_START} block — learned skills not listed there")
-    prov = repo / "memory/learning" / f"history-{today}.md"
+    prov = repo / folders["memory_dir"] / "learning" / f"history-{today}.md"
     prov.parent.mkdir(parents=True, exist_ok=True)
     manifest = ws / "manifest.json"
     lines = [f"# Chat-history learning run {today}", "",

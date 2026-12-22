@@ -48,7 +48,7 @@ The one file an agent always reads. Strict shape:
 - **Active blockers** — things that, if not resolved, stop progress this week. Numbered list, one line per blocker, pointer to shard if deep.
 - **This week** — concrete actions / meetings / deliverables due in current 7-day window.
 - **On the horizon** — things due in next ~2-4 weeks. Light touch — re-promote to "this week" when they get closer.
-- **Watch list** — no action yet, just monitor. Things that *could* escalate.
+- **Watch list** — no action yet, just monitor. Things that *could* escalate. When one does, its line names the addressee, the date and the finished text; the second time the principal picks a move instead (`docs/governance.md` § Watch scan).
 - **Open questions** — explicit `[TBD]` items needing a human to decide.
 
 **Hard limits (binding):**
@@ -225,11 +225,12 @@ Before adding content to memory, classify. **Default is NOT L1.** L1 is a restri
 |---|---|---|
 | **Session start** | L0 + L1 auto-load | Every session |
 | **Per-edit** | MAP regen | Hook on any `memory/topics|decisions|briefs|stakeholders|archive` Edit/Write |
-| **14 days** | L1 light audit | **Reconcile L1 against reality** — every dated item checked against the live source (tracker, calendar, thread). Size is a hook trigger, not an audit task |
+| **7 days** | Watch scan | Every watch-list item checked at its source. One that needs somebody to act is escalated once, with addressee, date and text (`docs/governance.md` § Watch scan) |
+| **14 days** | L1 light audit | **Reconcile L1 against reality** — every dated item checked against the live source (tracker, calendar, thread). Size is a hook trigger, not an audit task. Then the stakeholder trajectories and the send queue (`docs/governance.md` § Light audit) |
 | **35 days** | L1 full audit | Step 0: diff the agentic-surface baseline (`<plugin>/scripts/build-claude-baseline.sh --dry`). Then section-by-section review; archive resolved items; graduate hot items to shards |
 | **60 days** | Resolved shard retirement | Move `topics/<slug>.md` to `topics/_resolved/<slug>.md` if `status: resolved` and untouched |
 
-Cadence state lives in `memory/audit_state.md` (one canonical file with last-run dates + thresholds). Session-start hook warns when overdue.
+Cadence state lives in `memory/audit_state.md`: one line per audit with the date of the last one (`- last_audit_full: YYYY-MM-DD`, `- last_audit_light: …`). The session-start hook looks for exactly these lines and warns when one is overdue. The cadences are in `docs/governance.config.yaml`.
 
 ---
 

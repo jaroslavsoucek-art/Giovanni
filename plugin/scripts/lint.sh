@@ -35,17 +35,9 @@
 #   1 — one or more findings, of any severity from LOW up
 #   2 — internal error
 #
-# Configuration loaded from docs/governance.config.yaml if present (see
-# docs/governance.config.template.yaml for the schema). Env vars override
-# config:
-#   GIOVANNI_L1_LIMIT             default 300
-#   GIOVANNI_L1_LIMIT_CRITICAL    default 400
-#   GIOVANNI_STRIKE_RATIO_MAX     default 0.02
-#   GIOVANNI_KNOWLEDGE_DIR        default knowledge
-#   GIOVANNI_MEMORY_DIR           default memory
-#   GIOVANNI_CONSTITUTION_FILE    default constitution.md
-#   GIOVANNI_L1_FILE              default CLAUDE_MEMORY.md
-#   GIOVANNI_DELIVERABLES_DIR     default deliverables
+# Configuration: docs/governance.config.yaml of the project. The keys and their
+# defaults are in templates/governance.config.template.yaml; GIOVANNI_<KEY> in the
+# environment overrides one of them for a single run.
 
 set -uo pipefail
 
@@ -65,7 +57,7 @@ while [ $# -gt 0 ]; do
                  ONLY_CHECK="$2"; shift 2 ;;
         --list)  LIST_MODE=1; shift ;;
         --help|-h)
-            sed -n '1,41p' "$0" | sed 's/^# \?//'
+            sed -n '2,/^$/p' "$0" | sed -E 's/^# ?//'
             exit 0
             ;;
         *) echo "Unknown arg: $1" >&2; exit 2 ;;
@@ -85,9 +77,8 @@ TOTAL_NOTES=0
 PY_INTERNAL=0
 py_rc=0
 
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
-DELIVERABLES_DIR="${GIOVANNI_DELIVERABLES_DIR:-deliverables}"
+# (2>/dev/null: lint.py below says what is wrong with a config it cannot read.)
+giovanni_config "${REPO_ROOT}" 2>/dev/null
 
 # Shallow clones (cloud / ephemeral / CI sessions) break `git log -1 -- <file>`
 # — every pre-boundary file gets attributed to the graft commit, so the INDEX

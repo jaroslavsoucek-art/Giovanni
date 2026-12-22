@@ -59,6 +59,16 @@ A well-targeted source has:
 
 If a source fails any of those tests, it's noise. Tighten or remove.
 
+### A channel nobody listed
+
+Leaving a source out should be a decision. For chat channels it often is not: somebody creates a channel and adds the principal, and nothing tells the config. In the source implementation such a channel stayed outside the digest for 25 days. Its messages were addressed to other people, so the direct-message search and the mention search both passed it by, and one of them changed a plan the principal was working on. Another session had even read the channel and quoted it, and had not added it.
+
+The `membership` entry closes this with one call per run: the channels the principal is in, minus the ones the config reads, minus the ones it ignores by name. Whatever remains is reported and read once. The aim is not to read everything. A channel for office announcements goes under `ignored` and is never mentioned again; the difference is that somebody has looked at it.
+
+### A source with no feed and no dates
+
+A help centre or an internal knowledge base has no window to pull: its pages carry no date, so "since the last run" means nothing. Leave it out of the digest. Look things up there when a claim needs an anchor ([`invariants.md`](invariants.md) → `verify-before-estimate`), and if another team writes there about your project, sweep it on its own cadence: a fixed set of short queries, compared with the list of pages the last sweep saw. A page that was not on the list is the finding. A contradiction with canon goes into the next digest as an ask. The sweep itself patches nothing.
+
 ---
 
 ## Connector discipline — health, budgets, shared backends
@@ -83,6 +93,10 @@ An agent that hits an error and tries a different query is doing something reaso
 
 Group sources by *backend*, not by the product name in the UI. Two products behind one gateway are one backend, and concurrent requests to it can come back cross-wired — the response to someone else's query, with nothing in the payload to say so. Parallelise across backends, serialise within one, and verify that each response answers the request that was sent.
 
+### The envelope changes, the items do not
+
+A puller detects the shape a response came in and never assumes it. In the source one issue tracker's connector switched shape in October and switched back in December. The puller's instructions knew one of the shapes, and the sources file tied each shape to a server, which measuring disproved. A puller that looks for the items in the wrong place finds none and reports a quiet week.
+
 ---
 
 ## Asks — questions that arrive with answers
@@ -92,6 +106,12 @@ The digest's `Asks` section is for things **only the principal can unblock**: a 
 The proposed answer is not a courtesy. A bare question moves work from the assistant to the principal, and a digest full of bare questions is a homework list that quietly reverses the point of the thing. With a proposed answer the ask becomes a yes/no: corrected or waved through in seconds, and the assistant stays the one doing the drafting.
 
 `unblocks` is the anti-padding field. Nothing moves on the answer → it is curiosity, not an ask, and it does not go in the digest.
+
+**A choice that a decision record has made is not an ask either.** In the source implementation the digest asked the principal to choose between two options, a month after a record had chosen one. It had found the other option in a later record, among the conditions for changing course, and had not opened the earlier one. It was the second such ask in two days, and the reply was "why are you even asking?" Each of these costs more than the minute it takes to answer: the principal learns that the digest has not read the records they wrote. So the topic is looked up before the ask is written, and when a record answers it, the digest carries the answer.
+
+**A task newly assigned to the principal is one, even when its due date is weeks away.** In the source implementation a colleague assigned the principal a task that asked for a contact. The digest listed it under things to watch, because it was due in a month. The contact had been confirmed two weeks before and was sitting in a topic shard: the reply could have gone out that morning, and the principal found the task on their own. What decides the tier is whether it can be answered now. The digest therefore reads the task, looks for the answer in the repo and, when it finds one, puts the finished reply in the ask.
+
+**A mention is not a question.** In the source implementation a report counted every tracker comment that named the principal as a question waiting for their answer, and listed six. The principal opened the comments: one was the answer to a question of their own, one was a copy for information, one announced a change. In another the author had written an hour later that both questions were closed. The report had counted the mentions and had not read the threads. A list like that is worse than none, because the next one is not believed.
 
 (Not to be confused with the *Asks / decisions needed today* section in a meeting brief, which is what the principal wants **from the counterparty** in that meeting.)
 
@@ -127,11 +147,40 @@ What the ledger does not do: it cannot tell whether the agent emitted everything
 
 ---
 
+## Transcripts — bounded by a ledger, not by a window {#transcripts}
+
+Every other source is read for the window since the last run. A transcript does not fit one. The text appears hours after the meeting, the connector is down for a day, the run reaches its read cap, and the window has moved on by the time the text is there.
+
+In the source implementation the lane was one line in the sources config, with no step in the procedure and no record of what had been read. It ran three times in two months, each time because somebody remembered it. When the connector failed for a day, the next run never went back for that day's meetings.
+
+So "unread" is read from a ledger with one writer, `memory/digest_transcripts.yaml` through `scripts/transcript-ledger.py`:
+
+- **A watermark per platform**: discovery is complete up to here. It moves only when the platform answered in full. After an outage the next run starts before the hole.
+- **A row per meeting**: `processed` is final. A meeting without a text is tried again for three days, one that was over the read cap for fourteen. What expires unread is counted out loud in System hygiene.
+- **A series with a row stays in scope.** Scope is a judgement ("anything about the SOC 2 audit"), and a judgement made again every morning drifts: in the source the lane skipped three meetings whose series already had rows in the ledger. The puller judges only a series it has never seen.
+
+Reading what people said is not the same as reading what they wrote, and four rules come with it:
+
+1. **Said is not decided.** A sentence in a meeting changes canon only when the owner of the decision said it. Otherwise the flag offers `verify` (§ Ack flow).
+2. **The machine that wrote the transcript mishears.** A number, a date or a name marked `[ASR?]` needs a second source.
+3. **A quote is checked against the text before the principal sees it.** The puller is a model; a quote that reads well and is not there is the most expensive mistake this lane can make.
+4. **A recap written by the platform is not an input.** It is already a synthesis, and its mistakes carry no anchor.
+
+The transcript itself never enters the repo. The ledger holds titles, organizers and error codes; canon gets a quote with its speaker and time.
+
+Before you switch the lane on: the other people in those meetings have a say in whether an assistant reads what they said. Ask, and if somebody objects, narrow the scope to meetings where everybody agreed.
+
+What to expect: in the source, over the first six weeks, one platform handed over a text for just under half of the meetings and the other for none. A platform that never hands over a text still costs a discovery call every morning. After a month, look at `stats` and decide whether to keep it.
+
+---
+
 ## State is state, not a journal
 
 `memory/digest_state.md` is rewritten every run. Nothing accumulates in it.
 
 The failure is gradual: each run appends a note about a connector that misbehaved, nothing expires, and eventually session start reads tens of kilobytes to learn one timestamp. Measured in the implementation this framework came from: 68.5 KB, cut to 24 KB once rotation existed — and none of the deleted text had been read by anyone in months.
+
+A cap on the file alone does not hold. It fired twice in four days there, old entries were rotated out both times, and the file came back, because one note about one run was 11 KB, a third of the file. So a single entry has a cap too (4 KB), and what is over it goes to the archive in the run that wrote it, not at the next rotation.
 
 The split that keeps it honest:
 
@@ -173,24 +222,46 @@ The fork's `memory/digest_sources.md` defines fork-specific drift patterns. The 
 - (c) Profile sentiment shift not yet recorded
 - (d) Cross-file inconsistency inside canonical artifacts
 - (e) Calendar / scheduling reality contradicts topic shard state
+- (f) A plan got tighter and nobody said so (below; only with a tracker that has start dates, due dates and dependencies)
 
 Fork-specific additions are encouraged. The detection runs over named patterns, not arbitrary semantic comparison — the pattern list is the discipline.
+
+### A plan that gets tighter without anyone saying so {#plan-compression}
+
+A tracker shows an end date that moved. It does not show a start that slid under an end that stayed, or a dependency that now finishes after the item waiting for it. Both leave the milestone where it was, so the plan looks stable while the time inside it disappears. In the source a milestone had not moved for twelve weeks. The fourteen items in front of it had slipped by 357 days between them.
+
+Drift (f) names three shapes, and looks only at what changed since the last run:
+
+| Shape | What happened | What it means |
+|---|---|---|
+| `LATE-DEP` | an open dependency is due after the item that waits for it | the plan cannot happen as written |
+| `SQUEEZE` | since the item's first dates the start slid later, by more than the end did, and it lost 3 days or more | the same work in less time |
+| `GATE` | an open dependency is due 7 days or more after the item's start | the work starts later than the plan says |
+
+Example: "SOC 2 report" is due on 13 June and waits for "RBAC documentation", which moved to 23 June. The milestone did not move, nobody wrote a message, and the plan is ten days short. That is a `LATE-DEP`.
+
+An end that was pulled in is not a `SQUEEZE`: somebody decided to deliver sooner, and knows it. The two thresholds are the source's. They kept its first run, over two projects, to five findings.
+
+**It is information, not a task.** The plan belongs to whoever runs the project. The finding is there so that the principal hears about it before the milestone fails. It goes into Asks only when it changes something the principal owns: scope, acceptance, or a date they have promised. The dates in the tracker are not the assistant's to correct ([`governance.md`](governance.md) § Role boundaries).
 
 ---
 
 ## Ack flow — principal options
 
-When a drift gets flagged, the principal has four options. Each is recorded in the item ledger with the principal's words (`digest-items.py verdict`, § Item ledger); the first three then change something.
+When a drift gets flagged, the principal has five options. Each is recorded in the item ledger with the principal's words (`digest-items.py verdict`, § Item ledger); the first three then change something.
 
 ### `confirm`
 
 Principal agrees the drift is real. The digest workflow:
 
-1. Proposes a specific patch (file + line + diff).
-2. Waits for the principal's `commit` or refined patch.
-3. On `commit`: applies the edit, stages, commits with appropriate prefix (`decision:` or `docs(<canonical>):`), checks whether `CHANGELOG.md` needs an entry.
+1. Traces the statement to whoever said it first, and checks where the work under it stands: the ticket's history and blockers, the sprint, the tail of the thread.
+2. Proposes a specific patch (file + line + diff).
+3. Waits for the principal's `commit` or refined patch.
+4. On `commit`: applies the edit, stages, commits with appropriate prefix (`decision:` or `docs(<canonical>):`), checks whether `CHANGELOG.md` needs an entry.
 
 The commit happens **manually** (the digest workflow proposes; the principal executes). No auto-commits — see § Anti-patterns.
+
+**Why the first step.** A status report is a courier: it carries statements that somebody else made. In the source implementation a project status said "launch without X as the fallback". The digest flagged a change of scope, the principal confirmed, and the constitution said X was out. The fallback was the team's own, written into a ticket six weeks earlier in case X slipped. The author of the status had asked whether it still held and repeated the answer, and X was still in the sprint. The patch was reverted the same day. The principal's `confirm` did not catch it, because they confirmed the digest's summary, not the sentence behind it. When the statement turns out to be our own coming back, the digest says so and proposes `verify` with the owner, or a note on the state of the work in the shard.
 
 ### `ignore Nd`
 
@@ -206,7 +277,11 @@ After expiry, if the underlying drift still applies, it's re-flagged in the next
 
 Principal supplies the patch directly. Often used when the principal already knows what the canonical state should be and doesn't want the workflow to propose.
 
-Behaves like `confirm` from step 3 onwards.
+Behaves like `confirm` from step 4 onwards.
+
+### `verify`
+
+The source may well be right, but whoever owns the decision has not said it: somebody else said it in a meeting. The digest drafts the question to the owner and canon stays as it is. The item stays open until the answer is in. A flag that rests on such a statement offers `verify` in place of `confirm` and `patch`.
 
 ### `discuss`
 

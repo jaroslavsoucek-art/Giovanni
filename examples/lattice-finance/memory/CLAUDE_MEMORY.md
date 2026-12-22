@@ -91,6 +91,7 @@ Detail in `knowledge/constitution.md`. Top-of-mind facts:
 - **EU AI Act enforcement guidance** — Lattice uses LLM for cash flow categorization; if model risk classification tightens, may need compliance review.
 - **Bank API consolidation (Open Banking 2.0)** — UK FCA consultation paper Q3 2026. Could change connector cost structure.
 - **Sarah's fund Q2 LP letter** — annually her LP relations affect her bandwidth; if Q2 letter shows pressure, expect more board scrutiny on burn.
+- **SOC 2 access log from the payroll vendor** — the auditor still lacks it, and the report date of 2026-06-13 hangs on it. ESCALATE → morgan-chen by 2026-05-25: "The payroll vendor owes the auditor its access log. Without it by 29 May the report slips past 13 June, and the board has to hear that on 9 June. Can you call them today?"
 
 ---
 

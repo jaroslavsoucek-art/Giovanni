@@ -187,7 +187,8 @@ def correction_check() -> int:
     if not prompt or prompt.lstrip().startswith("/"):
         return 0
     repo = gconfig.repo_root()
-    lcfg = gconfig.config(repo)["learning"]
+    cfg = gconfig.config(repo)
+    lcfg = cfg["learning"]
     if not lcfg["enabled"]:
         return 0
     hit = None
@@ -205,7 +206,7 @@ def correction_check() -> int:
            "procedure does something is wrong: fix that file now and say which; (b) rule — a standing "
            "rule of how the principal works: propose it with `scripts/inbox.py add --kind canon-patch` "
            "(plugin scripts) naming the target file; (c) one-off — only this case. Then append one line "
-           "to memory/learning/corrections.md: `- YYYY-MM-DD · <skill-fix|rule|one-off> · <target file "
+           "to " + cfg["memory_dir"] + "/learning/corrections.md: `- YYYY-MM-DD · <skill-fix|rule|one-off> · <target file "
            "or topic> · <the rule in ≤ 15 words, no names or case data>`. If it was not a correction, "
            "ignore this note.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",

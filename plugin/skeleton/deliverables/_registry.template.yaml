@@ -15,6 +15,9 @@
 #   - _archive/ and dotfiles are outside the registry. REGISTRY.md is auto-generated
 #     (scripts/build-deliverables-registry.py) — regenerate after every edit here.
 #   - date = creation/send date of the artifact (not last edit).
+#   - A draft says who it is for (consumer) and by when it goes (ship_by). A working paper
+#     nobody outside waits for: `consumer: internal — <what it is for>`, no date needed.
+#     The send queue: build-deliverables-registry.py --queue.
 #
 # Example entries below use the synthetic Lattice Finance test domain
 # (docs/test-domain.md). Replace with your own artifacts.
@@ -30,6 +33,8 @@ entries:
     status: draft
     type: document
     date: '2026-05-30'
+    consumer: sarah-vyas
+    ship_by: '2026-06-30'
     note: Series B narrative draft; awaiting sarah-vyas redline before v0.4.
 
   - file: 2026-05-18_design-partner-renewal-onepager.pdf

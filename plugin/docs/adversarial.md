@@ -142,7 +142,7 @@ A fork that wants to keep the IP but adjust the surface tone should edit the age
 │  • Voice match              │                  │  • Strongest counter-case   │
 │  • Provenance               │                  │  • Evidence under attack    │
 │  • Broken cross-refs        │                  │  • Missing perspectives     │
-│                             │                  │                             │
+│                             │                  │  • Leakage, hidden ask      │
 │  Verdict: SHIP/REWRITE/KILL │                  │  Verdict: SHIP/REWRITE/KILL │
 └──────────────┬──────────────┘                  └──────────────┬──────────────┘
                │                                                  │
@@ -233,7 +233,7 @@ Mirror of the workflow doc, expanded with rationale.
 | **Overriding the user's voice** | The user's draft style (terse, em-dashes, fragments) is not the agent's to polish away. |
 | **Co-authoring** | Review = flag. User = fix. Net-new prose proposals are rewriting, not review. |
 | **Compound verdicts** — "MOSTLY SHIP", "STRONG REWRITE" | Softening creep. Three-tier enum is exhaustive; compounds dilute the verdict. |
-| **SHIP with zero issues, single pass** | Suspicious. Re-read; if still zero, note that adversarial review may not have been the right invocation. |
+| **An issue found to have one** | A reviewer told that zero issues is suspicious will look until it has something to report. The author spends a round on it, and the next real finding weighs less. Zero is a result; `Passes run` shows it was earned. |
 | **Personally critical language** — "you weren't thinking", "obvious miss" | Attacks the writer, not the work. Not the IP. |
 
 ---
@@ -249,6 +249,24 @@ Patterns to watch for. If any persist over multiple weeks, the adversarial layer
 - User stops invoking adversarial review (= the friction stopped being useful)
 
 The first response to any of these is re-reading this doc + the agent prompt. If the issue persists, the agent prompt likely needs a tightening pass — not a wholesale rewrite, but explicit re-emphasis on the binding rules at the top.
+
+---
+
+## Why agreement with the repo is not verification
+
+In the source three reviewers passed a specification that rested on a wrong premise. Each of them compared the draft with the repo, and the repo agreed. A feature was dropped on the strength of that premise. It came back three months later, when somebody outside the project asked why it was missing.
+
+The repo is what the assistant wrote down. A reviewer that reads only the repo compares one set of notes with another. So both reviewers now treat two kinds of sentence differently: a claim about how something stands today, and the premise behind a promise. Neither passes on agreement. Each needs an anchor outside the repo that is a week old at most, or it is reported as unverified, and the draft waits or says "if".
+
+Seven days is a judgment, not a measurement. It is short enough that a ticket or a thread has rarely moved since, and long enough that one careful read serves a week of drafts.
+
+---
+
+## Why Pass 5 exists
+
+Passes 1–4 ask whether the draft is right. A draft can be right and still do harm: it tells a customer what another customer objected to, or it carries a request nobody will notice because it sits in the third sentence of a status paragraph. Both depend on who reads it, which is the one thing a reviewer that is handed only the text cannot know. So the main thread classifies the draft first, and the pass runs only when there is a reader.
+
+In the source the review procedure listed leakage and the hidden ask among its six points for months, while the agent's prompt ran four passes and contained neither. Nobody was checking them, and the output did not say so. That is why `Passes run` is a line of the verdict: a check that did not run has to be visible in the result, not only in the prompt.
 
 ---
 

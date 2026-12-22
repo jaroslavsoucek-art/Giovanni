@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import os
+import posixpath
 import re
 import sys
 from dataclasses import dataclass, field
@@ -37,6 +38,9 @@ from typing import Any, Callable
 try:
     import yaml  # type: ignore[import-not-found]
     HAVE_YAML = True
+    # libyaml where PyYAML has it. Hooks read the config after every edit, and the loader written
+    # in Python takes 10 ms for a file as long as the template, mostly for its comments.
+    YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 except ImportError:
     HAVE_YAML = False
 
@@ -88,6 +92,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "l1_limit_bytes": 32768,
     "strike_ratio_max": 0.02,
     "digest_state_limit_bytes": 32768,
+    # One entry (a top-level line with its indented lines) inside that file.
+    "digest_state_entry_limit_bytes": 4096,
+    # Files that are read whole: the operating file with what it imports, and
+    # the audit state (control-file-size).
+    "claude_md_limit_bytes": 40000,
+    "audit_state_limit_bytes": 8192,
     # Cadence (days)
     "audit_full_cadence_days": 35,
     "audit_light_cadence_days": 14,
@@ -113,6 +123,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # Deliverables lifecycle registry (opt-in — checks activate only when
     # <deliverables_dir>/_registry.yaml exists)
     "deliverables_dir": "deliverables",
+    # deliverables-consumer: drafts dated on or after this day name their `consumer` and
+    # `ship_by`. Empty = drafts without them are reported in a note and nothing fails.
+    "send_queue_from": "",
     # Reference date for every time-based check. Empty = the real today.
     # A frozen reference fork (a bundled example, a captured audit state) sets
     # this to the date it was captured, so cadence checks measure the snapshot's
@@ -138,6 +151,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # templates/governance.config.template.yaml; mechanism in docs/autonomy.md.
     "inbox": {},
     "autonomy": {},
+    # hooks/lib/git_guard.py: a session stages, commits and pushes only its own work.
+    "own_changes_guard": True,
     "learning": {},
     "schedule": [],
 }
@@ -150,7 +165,7 @@ def load_config(repo: Path) -> dict[str, Any]:
     cfg_path = repo / "docs" / "governance.config.yaml"
     if cfg_path.is_file() and HAVE_YAML:
         try:
-            file_cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+            file_cfg = yaml.load(cfg_path.read_text(encoding="utf-8"), Loader=YAML_LOADER)
             if isinstance(file_cfg, dict):
                 cfg.update({k: v for k, v in file_cfg.items() if v is not None})
         except yaml.YAMLError as e:
@@ -163,8 +178,9 @@ def load_config(repo: Path) -> dict[str, Any]:
         raw = os.environ.get(env_key)
         if raw is None:
             continue
-        # Coerce based on default type
-        default = DEFAULT_CONFIG[key]
+        # The default gives the type. A key only the file knows (readonly_channels, main_branch:
+        # hooks read them, the lint does not) has the type it has there.
+        default = DEFAULT_CONFIG.get(key, cfg[key])
         if isinstance(default, dict):
             continue  # structured blocks are file-only
         try:
@@ -180,6 +196,9 @@ def load_config(repo: Path) -> dict[str, Any]:
                 cfg[key] = raw
         except ValueError:
             print(f"WARNING: env {env_key}={raw!r} invalid for type {type(default).__name__}", file=sys.stderr)
+    for key, value in list(cfg.items()):
+        if key.endswith("_dir") and isinstance(value, str) and value:
+            cfg[key] = posixpath.normpath(value)  # `notes/` and `./notes` are the folder `notes`
     return cfg
 
 

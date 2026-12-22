@@ -3,12 +3,26 @@
 # Copy to docs/governance.config.yaml and edit. All keys are optional —
 # omitting a key uses the default shown in the comment.
 #
-# Env vars (GIOVANNI_<KEY_UPPERCASE>) override file values. Useful for
-# one-off audits without committing config changes.
+# Where a value comes from, the same for every key below and for everything
+# that reads it (the lint, the scripts, the hooks):
+#
+#   1. GIOVANNI_<KEY> in the environment, e.g. GIOVANNI_L1_LIMIT=500. For one
+#      run, such as an audit with another limit. A list is comma-separated.
+#   2. this file
+#   3. the default
+#
+# The blocks with keys of their own (layers, inbox, autonomy, learning,
+# schedule) are read from this file only.
 
 # ----------------------------------------------------------------------
 # Layer paths — change only if your fork renames directories
 # ----------------------------------------------------------------------
+# To rename one in a project that runs: git mv it, set the key, run
+# /giovanni:init again. Init keeps the files that exist and puts the telemetry
+# and the run logs of the new memory folder into .gitignore. Scripts and hooks
+# follow the key. Skills and agents write the default names, and follow the key
+# because the top of CLAUDE.md tells them to. A project set up before 0.5.1
+# takes that sentence over from templates/CLAUDE.template.md.
 
 # Knowledge directory (relative to repo root). Default: knowledge
 knowledge_dir: knowledge
@@ -29,8 +43,14 @@ l1_file: CLAUDE_MEMORY.md
 # Used by the opt-in deliverables lifecycle registry — the registry lint
 # rules no-op while <deliverables_dir>/_registry.yaml is absent.
 # See docs/governance.md § "Deliverables lifecycle registry".
-# Override via env: GIOVANNI_DELIVERABLES_DIR
 deliverables_dir: deliverables
+
+# From which day a draft in the registry has to name who it is for
+# (`consumer`) and by when it goes (`ship_by`) — lint: deliverables-consumer.
+# Default: empty = drafts without them are reported in a note, nothing fails.
+# Set it to the day you adopt the rule. Older drafts never fail it; they go
+# through the send queue in the light audit.
+# send_queue_from: 2026-12-01
 
 # ----------------------------------------------------------------------
 # Hard limits — calibrate to your context-window + domain velocity
@@ -55,6 +75,21 @@ l1_limit_bytes: 32768
 # digest_state.md is rewritten every run; nothing should accumulate. Over the
 # cap means it has turned into a journal — rotate, don't raise.
 digest_state_limit_bytes: 32768
+
+# One entry inside digest_state.md. Default: 4096 (4 KB).
+# A single long note can fill a third of the file, and rotating the old ones
+# does not help. Its full text goes to memory/archive/, a sentence stays.
+digest_state_entry_limit_bytes: 4096
+
+# CLAUDE.md together with the files it imports (`@path`). Default: 40000.
+# It is read whole at every session start. A line target does not hold it:
+# rules stay one line each and the lines grow. Over the cap, move the reasons
+# to docs/invariants.md; raise it only if you know what the extra rules buy.
+claude_md_limit_bytes: 40000
+
+# memory/audit_state.md. Default: 8192 (8 KB). One line per key: the previous
+# value goes to memory/archive/ when an audit writes the new one.
+audit_state_limit_bytes: 8192
 
 # Days an ACTIVE topic shard may go untouched before lint flags it.
 # Default: 45. A shard nobody has touched is either stale or finished, and
@@ -95,8 +130,9 @@ strike_ratio_max: 0.02
 # Section-by-section L1 review, shard graduation, archival.
 audit_full_cadence_days: 35
 
-# Light pruning cadence (days). Default: 14
-# Strip strikethroughs, archive resolved items, size check.
+# Light audit cadence (days). Default: 14
+# Reconcile L1 with its sources, cap the stakeholder trajectories, clear the
+# send queue. See docs/governance.md § Light audit.
 audit_light_cadence_days: 14
 
 # Resolved-shard retirement window (days). Default: 60
@@ -166,8 +202,8 @@ domain_leak_allowlist:
 # ----------------------------------------------------------------------
 
 # Channels demoted to ABSOLUTE read-only, as tool-name substrings
-# (e.g. slack, teams, gmail). Read by .claude/hooks/block-external-writes.sh:
-# any write-shaped call on a listed channel is denied outright, not asked.
+# (e.g. slack, teams, gmail). Read by the hook block-external-writes.sh: any
+# write-shaped call on a listed channel is denied outright, not asked.
 #
 # Default: [] — demotion is something your fork decides after a misfire,
 # not a shipped default. See docs/governance.md § Channel demotion.
@@ -175,22 +211,27 @@ domain_leak_allowlist:
 # Demoting a channel is two edits, not one: this key (the hook reads it) and
 # permissions.deny in .claude/settings.json (the harness reads that). Two
 # layers on purpose — neither is load-bearing alone.
-#
-# Override via env: GIOVANNI_READONLY_CHANNELS (comma-separated)
 readonly_channels: []
 
 # ----------------------------------------------------------------------
-# Branch warning
+# Git
 # ----------------------------------------------------------------------
+
+# Own-changes guard. Default: true. Two sessions in one working tree share its
+# index and its HEAD, and a scheduled run plus you is already two. The hook
+# stops `git add -A` / `.`, `git commit -a`, and a push that moves the main
+# branch to anything but an exact commit (`git push origin <sha>:main`).
+# Feature branches are pushed as usual. Set false if one session at a time
+# works here. Why: docs/invariants.md#stage-own-changes
+own_changes_guard: true
 
 # Threshold for `check-unmerged-claude-branches.sh` warning.
 # Default: 1 (warn on any unmerged claude/* branch).
 # Increase if you tolerate a small backlog.
-# Override via env: GIOVANNI_BRANCH_WARN_THRESHOLD
 # branch_warn_threshold: 1
 
-# Main branch name. Default: main.
-# Override via env: GIOVANNI_MAIN_BRANCH
+# Main branch name. Default: main (the own-changes guard also knows master and
+# the remote's default branch).
 # main_branch: main
 
 # ----------------------------------------------------------------------

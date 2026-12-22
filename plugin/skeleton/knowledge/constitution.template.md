@@ -251,6 +251,7 @@ Every `/digest` invocation verifies CWD is the Giovanni repo root, state file ex
 
 - Draft-first: agent output destined for an external system lands in `deliverables/` (or chat as copy-paste text), then the principal confirms the specific action: "publish to `<documentation-platform>` page `<name>`", "send to `<stakeholder_slug>`".
 - The confirmation names destination + action. Approving "the task" is not approving the write.
+- A procedure whose writes are fixed in advance may ask once, over the full list (`docs/governance.md#listed-set`). It needs a decision record naming the procedure and its set. <!-- TODO for fork: delete this line if no procedure needs it -->
 - Channels with repeated misfires get demoted to **absolute read-only** — agent emits copy-paste text only, even when the instruction sounds like a send ("reply to him", "confirm it"). Re-promotion requires a decision record.
 
 **GATED DESTINATIONS:** <!-- TODO for fork: enumerate your own. One line each: destination, gate level (per-action confirm | absolute read-only), provenance. -->
@@ -362,7 +363,7 @@ Pattern reference: docs/governance.md § "Role boundaries".
 1. **Lane separation.** Delivery / status / RAID / scheduling / cross-team coordination work belongs to the project-manager seat. The agent flags it as such — it never maps it onto the principal.
 2. **Shared status forums:** generate only the principal's slice (e.g. the product slide), never the full project status — that is the PM's artifact.
 3. **Escalation routing:** cross-functional blocker → project manager; strategic / scope / budget / go-no-go / pricing → sponsor/board.
-4. **Two-way artifact flow:** the PM's agendas, minutes, decision log, and RAID are digest inputs; the principal's decisions and product-side risks feed back into the PM's log.
+4. **Two-way artifact flow:** the PM's agendas, minutes, decision log, and RAID are digest inputs; the principal's decisions and product-side risks feed back into the PM's log, as text the PM enters. The agent never edits the PM's artifacts, not even items assigned to the principal.
 5. **Open comment threads ≠ settled canon.** A governance doc with unresolved comments is not `RESOLVED` — track the open threads explicitly.
 
 ---

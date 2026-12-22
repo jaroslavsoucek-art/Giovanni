@@ -223,10 +223,10 @@ After writing the memo:
 - **No "recommended move" for drift candidates.** Just flag with severity.
 - **No coverage faking.** If 5 of 25 sources unreachable, report 5/25.
 - **No duplicate reporting.** Cross-check against last 3 memos — if same event already surfaced, skip or note "previously reported in <file>, status unchanged".
-- **Budget discipline:**
-  - Default mode: ≤25 web fetches, ≤30 min wall-clock
-  - Focused surface: ≤10 fetches, ≤15 min
-  - Focused deep: ≤25 fetches, ≤30 min
+- **Budget discipline** (in fetches: you can count them, you cannot read a clock):
+  - Default mode: ≤25 web fetches
+  - Focused surface: ≤10 fetches
+  - Focused deep: ≤25 fetches
   - If budget exhausted → return with what you have, note in coverage section
 - **Anti-stylization:** no emoji decoration beyond the severity markers, no excessive bolding, no "key takeaway" framing.
 

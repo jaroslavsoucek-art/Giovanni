@@ -33,10 +33,10 @@ FAILS: list[str] = []
 
 ASK_SOC = "ask|tracker:soc2-evidence-request"
 ASK_VPE = "ask|thread:vp-eng-finalist-offer"
-RENEWAL = "e|stakeholders/lattice-design-partner-1"
+RENEWAL = "c|stakeholders/lattice-design-partner-1"
 PRICING = "a|knowledge/pricing.md:12"
 RUNWAY = "d|knowledge/board-deck.md:40+knowledge/constitution.md:88"
-HIRING = "c|decisions/2026-11-10-vp-eng-contractor-bridge"
+HIRING = "d|decisions/2026-11-10-vp-eng-contractor-bridge"
 CHLOG = "b|knowledge@3f9a2c1"
 SEATS = "a|knowledge/pricing.md:31"
 

@@ -8,7 +8,9 @@ Test fixtures for `scripts/lint.sh` and `scripts/lint.py`. Each fixture is a min
 <check-id>/
 ├── pass/                  # files that should NOT trigger the check
 │   └── <minimal repo subset>
-└── fail/                  # files that SHOULD trigger the check
+├── fail/                  # files that SHOULD trigger the check
+│   └── <minimal repo subset>
+└── fail-<what>/           # optional: a second way to fail, on its own
     └── <minimal repo subset>
 ```
 
@@ -16,10 +18,10 @@ The fixture's directory is treated as `LINT_REPO_ROOT` — so a fixture at `l1-s
 
 ## Test runner
 
-`scripts/run-lint-fixtures.sh` iterates every `<check-id>/{pass,fail}/` directory, runs `scripts/lint.sh --check <check-id>` against it, and asserts:
+`scripts/run-lint-fixtures.sh` iterates every `<check-id>/{pass,fail}*/` directory, runs `scripts/lint.sh --check <check-id>` against it, and asserts:
 
 - `pass/` → lint exits 0
-- `fail/` → lint exits 1
+- `fail/`, `fail-<what>/` → lint exits 1
 
 Some checks run with `GIOVANNI_*` env overrides so fixtures stay compact (e.g. `l1-size` runs with a 7-line warn limit) — see the override table in `run-lint-fixtures.sh`.
 
@@ -41,11 +43,14 @@ Fixture content rules: synthetic test domain only (Lattice Finance cast), Englis
 - `topic-shard-frontmatter` — pass: complete frontmatter; fail: missing fields + bad status
 - `stakeholder-frontmatter` — pass: schema-complete profile; fail: missing fields, bad enums, slug↔filename mismatch
 - `deliverables-registry` — pass: registry ↔ files consistent; fail: invalid status, orphan entry, unregistered file
+- `deliverables-consumer` — pass: a draft with `consumer` + `ship_by`, a working paper with its reason, a draft older than `send_queue_from`, a sent file; pass-unset: every defect below but no date in the config, so one note and exit 0; fail: no `ship_by`; fail-consumer: no `consumer`; fail-internal: `consumer: internal` without a reason (each one defect apart from pass)
 - `registry-stale` — pass: REGISTRY.md matches regen; fail: REGISTRY.md stale vs `_registry.yaml`
 - `silence-counter-verified` — pass: stamped counter, past-fact form, counter in a comment, resolved shard; fail: unstamped counter in L1 + stale stamp in an active shard (clock pinned via `GIOVANNI_SNAPSHOT_DATE`)
 - `rules-register-pointers` — pass: every `docs/invariants.md#<id>` pointer has an entry; fail: one pointer dangles
 - `decision-propagation` — pass: a reversal whose `## Propagation` has the published-pages line; fail: the same record without that line (one defect apart)
 - `readme-surface` — pass: README names the workflow, the command and the skill; fail: `fixture-flow` is missing while `st-fixture-flow` is present (substring matching would pass it)
+- `digest-state-size` — pass: short entries, a long comment that does not count; fail: many short entries over the (overridden) file cap; fail-entry: one long entry in a file under that cap
+- `control-file-size` — pass: both files under the (overridden) caps, a path that is only mentioned is not counted; fail-import: a short `CLAUDE.md` that imports a long file; fail-state: an audit state that kept its old lines
 - `digest-items-ledger` — pass: a valid ledger + a verbal ack in the state file; fail: the same ledger + a digest drift ack kept as a line in the state file
 
 Checks without fixtures (covered by lint runs against the real repo for now): `index-stale`, `map-stale`, `hook-syntax`, `script-syntax` (need a git repo / scripts tree inside the fixture), `digest-state-freshness` (needs date manipulation), `constitution-anchors`, `domain-leak`, `adversarial-verdict-format`, `slash-command-registry`, `stakeholder-slug-exists`. Follow-up can extend.

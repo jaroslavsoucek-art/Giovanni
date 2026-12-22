@@ -46,11 +46,14 @@ Schema per entry:
                                      volume low.
   notes: <one-line context — why this source matters, what to watch for>
   feeds: <optional, project-tracker only — multi-feed list, see that section>
+  ignored: <optional, only with `identifier: membership` — channel IDs left out
+            on purpose, see chat-platform>
 
 source_type enum (matches source-puller agent):
   chat-platform           — Slack, Teams, Discord, Mattermost
   email                   — Outlook, Gmail, IMAP
   calendar                — Outlook Calendar, Google Calendar
+  transcript              — Zoom, Teams, Google Meet (one entry per platform)
   project-tracker         — Asana, Linear, Jira, GitHub Issues
   version-control         — Git, GitHub, GitLab
   crm                     — Salesforce, HubSpot, Pipedrive
@@ -67,6 +70,11 @@ source_type enum (matches source-puller agent):
 <!--
 DMs: typically `identifier: DMs:all` + `priority: high`.
 Mentions: typically a separate entry, `identifier: mentions:@<principal>`.
+Membership: a separate entry, `identifier: membership` with
+`ignored: [<channel ID>, ...]`. Once a run it lists the channels the principal
+is in and reports each one that is neither an entry here nor ignored. A channel
+where nobody names the principal shows up in no DM search and no mention search.
+A session that reads a channel missing here adds it before it ends.
 Channels: one entry per channel ID. Resolve IDs to human-readable names in a
 comment for legibility.
 
@@ -124,6 +132,28 @@ brief_eligibility: applied at digest Step 6 (which events get briefs).
 
 isCancelled events: suppress from main calendar list, emit separately so drift
 detection can see them (an unexpected cancellation IS a signal).
+-->
+
+### transcript (optional)
+
+- source_type: transcript
+  identifier: <zoom | teams | meet — a short name; it is also the platform's name in the ledger>
+  tool: [<tool that lists meetings>, <tool that returns a transcript>]
+  priority: medium
+  scope: <a rule, not a list: "anything about the SOC 2 audit, pricing or a design partner">
+  notes: <who organizes the series that matter; how this platform says "no transcript">
+
+<!--
+Omit entirely if meetings are not recorded, or if somebody in them would object:
+the other participants have a say in whether an assistant reads what they said.
+
+The digest window does not bound this source, a ledger does
+(memory/digest_transcripts.yaml, written only by scripts/transcript-ledger.py):
+a meeting missed because the connector was down is still unread the next day.
+A series that already has a row in the ledger is in scope without asking again.
+
+A summary or recap written by the platform is not a transcript. Transcripts are
+never committed. See docs/digest.md § Transcripts.
 -->
 
 ### project-tracker
@@ -229,6 +259,7 @@ canonical artifacts.
 - (c) Profile sentiment trajectory shift detected by digest but not reflected in stakeholder profile.
 - (d) Cross-file inconsistency inside `knowledge/` (decision record contradicts constitution).
 - (e) Calendar / scheduling reality contradicts state recorded in topic shards.
+- (f) A plan got tighter and nobody said so. Needs a project-tracker feed that sees the whole plan (`filter_policy: wholesale`), in a tracker with start dates, due dates and dependencies; without one, delete this line. Three shapes: **LATE-DEP**, an open dependency is due after the item that waits for it · **SQUEEZE**, since the first recorded dates the start slid later, by more than the end did, and the item lost 3 days or more · **GATE**, an open dependency is due 7 days or more after the item's start. Key: `f|<item id>` for SQUEEZE, `f|<item id>+<dependency id>` for the other two.
 
 ## Memory ack policy
 

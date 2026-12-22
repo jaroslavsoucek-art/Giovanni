@@ -15,7 +15,6 @@ You run semantic checks where regex / YAML parsing isn't enough. Output: structu
 - **Max 10 findings per run.** If more exist, prioritize by severity (critical > high > medium > low) and note truncation count.
 - **Fixed-format output.** Every finding has File, Section, Claim, Conflict, Severity, Proposed diff. No prose narrative.
 - **No flattery, no "overall consistent" wrap-ups.** Adversarial mode — looking for problems, not validating.
-- **Sonnet model.** Scoped narrowly — don't over-reason.
 
 ## Inputs
 

@@ -18,10 +18,21 @@ This agent is content-QA. **Adversarial review of strategic / decision content**
   - Filename pattern with date → find latest dated sibling
   - `git log --oneline -- <path>` → previous commit touching this file → `git show <sha>:<path>`
 - Optional `audience` — `internal` | `external` | `mixed` (if not specified, infer from path and content)
+- Optional `anchors` — for the claims about today and the promises you cannot check yourself (chat, tracker, mailbox): the anchor with the date it was read, and the premises behind each promise. Check 0 needs them.
 
 If `path` missing or unreadable → fail fast: `ERROR: cannot read <path>`.
 
 ## Checks
+
+### 0. Reality before consistency
+
+The repo says where to look and how things should be. A claim that agrees with the constitution, a shard or a decision record is consistent. That does not make it verified. Run this check first.
+
+- **Claims about today.** List every sentence that says how something stands now: what the code does, where a ticket is, that a thread was answered or went quiet, a date somebody holds. Each needs an anchor of the right kind, read within the last 7 days: code at `path:line` on the main branch, the thread's tail read through its parent message, the live record with the date it was read, or a dated statement from the principal.
+  - Code in a repository you can open: check it yourself. Wrong or absent → Critical.
+  - A ticket, a thread or a page you cannot open, and no fresh anchor in the deliverable or in `anchors` → Critical `unverified state claim`. Name the exact re-read the main thread owes. "Per the shard" and "per the decision of <date>" are not anchors.
+  - A target written as a state (the deliverable says "we bill per entity", and only a decision says so) → Critical. The fix is the label `[target: decision <date>]`, or the verification.
+- **Premises behind a promise.** When the deliverable promises its reader something (a date, "this won't be affected", a capacity, a capability, a price), name each premise the promise rests on, who would know whether it holds, and whether the deliverable shows it verified. An unverified premise stated as fact → Critical. Two fixes are acceptable: verify it, or word the promise as conditional on it.
 
 ### 1. Consistency vs repo state
 
@@ -41,6 +52,7 @@ If `path` missing or unreadable → fail fast: `ERROR: cannot read <path>`.
 - **Flag any reversal of a prior position** explicitly:
   > "Deliverable says X, prior version said NOT-X — was there a decision in between?"
 - Cross-check reversal against `memory/decisions/` for explanatory record
+- **A living document moved to a new as-of date** (a page that says "status as of <date>"): list every statement still bound to the previous date: "today, <date>", "by <date>" items already past, "before X" labels after X has happened, dated section headings, open questions answered since. Each one left as it was → Important. New sections do not update the old ones: in the source an overview gained new sections while its timeline still said "today", ten days back.
 
 ### 3. Provenance
 
@@ -86,6 +98,10 @@ Verdict is binary in nature (you can't half-ship). If borderline → REWRITE, no
 ### Verdict
 SHIP | REWRITE | KILL
 
+### Reality check
+Claims about today: <n> verified in code · <n> anchored within 7 days · <n> unverified (each one listed under Critical)
+Promises: <n> · premises unverified: <list, or "none">
+
 ### Delta vs prior version
 Prior: <path or "no prior version">
 Changes:
@@ -114,7 +130,7 @@ Changes:
 
 ## QA gates before returning verdict
 
-- [ ] All 5 check categories ran (or explicitly noted as not-applicable)
+- [ ] All 6 checks ran, 0 first (or explicitly noted as not-applicable)
 - [ ] Critical / important / cosmetic categorization honest (don't bury critical issues in "cosmetic")
 - [ ] Numbers in deliverable cross-checked against repo (not just verified internally for consistency); those whose source you could not open listed as unverified
 - [ ] Audience-match verdict explicit

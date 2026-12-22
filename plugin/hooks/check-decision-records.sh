@@ -32,7 +32,7 @@ if [ ! -t 0 ]; then
     fi
 fi
 REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
+giovanni_config "${REPO_ROOT}"
 STAGED=$(git -C "${REPO_ROOT}" diff --cached --name-only --diff-filter=ACM 2>/dev/null \
     | grep "^${MEMORY_DIR}/decisions/.*\.md$")
 [ -z "${STAGED}" ] && exit 0

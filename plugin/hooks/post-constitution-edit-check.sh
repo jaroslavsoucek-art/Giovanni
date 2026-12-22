@@ -12,26 +12,24 @@
 # This hook does not block — it surfaces reminders. The pre-commit lint
 # (scripts/lint.sh) is the enforcement layer.
 #
-# Honors GIOVANNI_KNOWLEDGE_DIR / GIOVANNI_CONSTITUTION_FILE.
+# The file is `constitution_file` in `knowledge_dir` (docs/governance.config.yaml).
 
 set +e
 # Run only under Claude Code: the helpers live at a literal path under the plugin root.
 [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || exit 0
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
 . "${CLAUDE_PLUGIN_ROOT}/hooks/lib/env.sh"
-FILE=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" file-path 2>/dev/null)
+REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+giovanni_edited_file "${REPO_ROOT}"
 [ -z "${FILE}" ] && exit 0
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
-CONSTITUTION_FILE="${GIOVANNI_CONSTITUTION_FILE:-constitution.md}"
 case "${FILE}" in
     */${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}) ;;
     *) exit 0 ;;
 esac
-REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 CONST_PATH="${REPO_ROOT}/${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}"
 MSG=$(cat <<EOF
 ⚠ ${KNOWLEDGE_DIR}/${CONSTITUTION_FILE} was just edited.
-Per knowledge/README.md "How to amend safely" — pre-commit checklist:
+Per ${KNOWLEDGE_DIR}/README.md "How to amend safely" — pre-commit checklist:
   1. Commit prefix: docs(constitution): <slug>  (or decision: <slug>
      when this amendment is the artifact of a decision being recorded).
   2. Supersessions preserve the old section as a stub:
@@ -40,7 +38,7 @@ Per knowledge/README.md "How to amend safely" — pre-commit checklist:
   4. Inbound pointers in other knowledge / memory docs still resolve
      (grep for the old anchor).
   5. Decision-record back-link present where applicable:
-       Source: memory/decisions/<YYYY-MM-DD>-<slug>.md
+       Source: ${MEMORY_DIR}/decisions/<YYYY-MM-DD>-<slug>.md
 Pre-commit lint will check:
   - constitution-anchors (every H2/H3 has {#anchor-id})
   - domain-leak (if denylist configured in governance.config.yaml)

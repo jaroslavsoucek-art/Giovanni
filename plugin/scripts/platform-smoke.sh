@@ -11,6 +11,7 @@
 # Usage: bash <plugin>/scripts/platform-smoke.sh      (exit 0 = all hooks behave)
 
 set -uo pipefail
+unset $(git rev-parse --local-env-vars 2>/dev/null)   # in a hook, GIT_DIR may name the real repository
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PLUGIN_ROOT="$(dirname "${SCRIPT_DIR}")"
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
@@ -90,6 +91,11 @@ case "${OUT}" in *INBOX*"Ověřit lhůtu"*) ok "session-start shows the inbox (U
 
 OUT=$(hook pre-edit-confirm.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":$("${GIOVANNI_PY}" "${PLUGIN_ROOT}/hooks/lib/hookutil.py" system "${NPROJ}/knowledge/k.md" | sed 's/^{"systemMessage": //; s/}$//')}}")
 case "${OUT}" in *'"ask"'*) ok "confirm path asks before an edit" ;; *) bad "confirm path asks before an edit" "${OUT:0:200}" ;; esac
+
+hook git-own-changes-guard.sh '{"tool_name":"Bash","tool_input":{"command":"git add -A"}}' >/dev/null
+RC_ALL=${HOOK_RC}
+hook git-own-changes-guard.sh '{"tool_name":"Bash","tool_input":{"command":"git add memory/x.md"}}' >/dev/null
+if [ "${RC_ALL}" -eq 2 ] && [ "${HOOK_RC}" -eq 0 ]; then ok "own-changes guard stops git add -A, not a named path"; else bad "own-changes guard stops git add -A, not a named path" "rc=${RC_ALL}/${HOOK_RC} $(head -2 "${TMP}/err")"; fi
 
 OUT=$(hook prompt-correction.sh '{"prompt":"ne, příště to napiš jinak"}')
 case "${OUT}" in *"LEARNING LOOP"*) ok "a correction is noticed (Czech marker)" ;; *) bad "a correction is noticed" "${OUT:0:200}" ;; esac

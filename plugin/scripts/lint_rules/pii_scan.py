@@ -13,7 +13,7 @@ goes wrong, both silent until the repo is shared or pushed:
 
 What is scanned: every skill directory whose SKILL.md says
 `generated_from: chat-history`, the house-style doc (`learning.history.house_style`),
-`memory/learning/`, plus any extra paths in `learning.history.pii_scan_paths`.
+`<memory_dir>/learning/`, plus any extra paths in `learning.history.pii_scan_paths`.
 Patterns: the built-ins in scripts/history/pii.py plus
 `learning.history.pii_patterns`. Names: the denylist harvested into the
 workspace — absent on a machine without the export (CI, a second laptop), in
@@ -65,7 +65,8 @@ def run(ctx) -> None:
             except OSError:
                 pass
         targets += sorted(skills.glob("*/references/learned-*.md"))
-    for rel in [hist.get("house_style") or "knowledge/house-style.md", "memory/learning"] + list(hist.get("pii_scan_paths") or []):
+    house_style = hist.get("house_style") or f"{ctx.config['knowledge_dir']}/house-style.md"
+    for rel in [house_style, f"{ctx.config['memory_dir']}/learning"] + list(hist.get("pii_scan_paths") or []):
         p = repo / rel
         if p.exists():
             targets.append(p)

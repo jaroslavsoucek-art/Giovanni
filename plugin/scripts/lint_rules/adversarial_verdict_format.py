@@ -14,8 +14,8 @@ starting with _) is checked for:
   - YAML frontmatter present
   - verdict field present + matches SHIP | REWRITE | KILL exactly (case-insensitive
     on input; normalized to uppercase in finding messages)
-  - issue_count present + integer >= 1 (a review with zero issues is a
-    discipline-drift signal per workflow doc)
+  - issue_count present + integer >= 0 (zero is a valid result: a rule that
+    calls it a defect asks the reviewer to invent an issue)
   - severity counts (fatal_count, major_count, minor_count) if present
     must be non-negative integers
 
@@ -83,22 +83,21 @@ def run(ctx) -> None:
                     f"three-tier enum",
                 )
 
-        # Required: issue_count >= 1
+        # Required: issue_count >= 0
         ic = fm.get("issue_count")
         if ic is None:
             ctx.add(
                 "low",
                 CHECK_ID,
                 f"{rel(path, ctx.repo)}: missing 'issue_count' field "
-                f"(zero-issue reviews are a discipline-drift signal — see "
-                f"docs/adversarial.md §7)",
+                f"(write 0 for a review that found nothing)",
             )
-        elif not isinstance(ic, int) or ic < 1:
+        elif not isinstance(ic, int) or ic < 0:
             ctx.add(
                 "low",
                 CHECK_ID,
                 f"{rel(path, ctx.repo)}: issue_count={ic!r} invalid — must be "
-                f"integer >= 1",
+                f"integer >= 0",
             )
 
         # Optional: severity-bucket counts must be non-negative ints if present

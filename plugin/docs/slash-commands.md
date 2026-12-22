@@ -253,7 +253,7 @@ The orchestrator surfaces what was written; the principal decides commit groupin
 
 | Command | Path |
 |---|---|
-| `/giovanni:digest` | `memory/digest_state.md`, `memory/digest_items.yaml` (through `scripts/digest-items.py` only), `memory/briefs/<file>.md` |
+| `/giovanni:digest` | `memory/digest_state.md`, `memory/digest_items.yaml` (through `scripts/digest-items.py` only), `memory/digest_transcripts.yaml` (through `scripts/transcript-ledger.py` only, with a transcript source), `memory/briefs/<file>.md` |
 | `/giovanni:consistency-check` | `memory/audits/consistency/<YYYY-MM-DD>.md`, `memory/audits/consistency/_state.md` (append) |
 | `/giovanni:consistency-review` | `memory/audits/consistency/_state.md` (run entry completed + aggregate precision), accepted diffs applied to target files |
 | `/giovanni:market-radar` | `memory/intel/market-radar/<YYYY-WW>.md` or `memory/intel/market-radar/focused/<YYYY-MM-DD>_<slug>.md` |
@@ -327,7 +327,7 @@ What slash commands must NOT do.
 
 ### Command-specific (highlights — full list in each command file)
 
-- **`/giovanni:digest`:** no sequential source pull in main thread; no "recommended action" on drift flags; no hand edits to `memory/digest_items.yaml`
+- **`/giovanni:digest`:** no sequential source pull in main thread; no "recommended action" on drift flags; no hand edits to the two ledgers, `memory/digest_items.yaml` and `memory/digest_transcripts.yaml`
 - **`/giovanni:consistency-check`:** no auto-applying proposed diffs; no running on every session-start during shadow mode; no raising the 10-findings cap
 - **`/giovanni:consistency-review`:** no "accept all" without reading findings; no skipping the state-file update; no conflating reject (right finding, wrong diff) with false-positive (wrong finding)
 - **`/giovanni:market-radar`:** no "switch to X" framing for drift candidates; no padding empty memos; no daily cadence

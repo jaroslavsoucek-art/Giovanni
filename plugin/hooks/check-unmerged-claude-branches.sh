@@ -9,9 +9,9 @@
 #   - Any local refs/heads/claude/* not merged to main
 #   - Any refs/remotes/origin/claude/* not merged to main
 #
-# If GIOVANNI_BRANCH_WARN_THRESHOLD is set (default 1), only warns when
-# the count exceeds that threshold. Set to 3 if you tolerate a small
-# branch backlog.
+# Warns from `branch_warn_threshold` such branches up (default 1; set 3 if you
+# tolerate a small backlog), against `main_branch` (default main). Both are
+# keys of docs/governance.config.yaml.
 #
 # Always exits 0. Output goes to stdout (consumed as additionalContext)
 
@@ -21,14 +21,13 @@ set +e
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
 . "${CLAUDE_PLUGIN_ROOT}/hooks/lib/env.sh"
 REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-THRESHOLD="${GIOVANNI_BRANCH_WARN_THRESHOLD:-1}"
-MAIN_BRANCH="${GIOVANNI_MAIN_BRANCH:-main}"
 cd "${REPO_ROOT}" || exit 0
 git rev-parse --git-dir > /dev/null 2>&1 || exit 0
 branches=$(git for-each-ref --format='%(refname:short)' \
     'refs/heads/claude/*' \
     "refs/remotes/origin/claude/*" 2>/dev/null | sort -u)
 [ -z "${branches}" ] && exit 0
+giovanni_config "${REPO_ROOT}" BRANCH_WARN_THRESHOLD=1 MAIN_BRANCH=main   # only now: the hook runs at every stop
 unmerged_lines=""
 unmerged_count=0
 while IFS= read -r ref; do
@@ -40,7 +39,7 @@ while IFS= read -r ref; do
         unmerged_count=$((unmerged_count + 1))
     fi
 done <<< "${branches}"
-[ "${unmerged_count}" -lt "${THRESHOLD}" ] && exit 0
+[ "${unmerged_count}" -lt "${BRANCH_WARN_THRESHOLD}" ] && exit 0
 msg="⚠ UNMERGED CLAUDE SESSION BRANCHES (${unmerged_count}):\n${unmerged_lines}\nMerge: git merge origin/claude/<name>  |  Delete: git push origin --delete claude/<name>"
 "${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" system "$(printf '%b' "${msg}")"
 exit 0

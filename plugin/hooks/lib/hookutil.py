@@ -8,7 +8,8 @@ is called by its literal path, `${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py`.
 
 Subcommands (stdin is the hook's JSON where noted):
   tool-name                      stdin → tool_name
-  file-path                      stdin → tool_input.file_path
+  config REPO NAME…              GIOVANNI_<NAME>=<value> per setting; for giovanni_config in env.sh
+  edited-file REPO NAME…         stdin → FILE=<tool_input.file_path>, then the lines of config
   commit-gate                    stdin → gate | skip | fallthrough
   context EVENT MSG              print hookSpecificOutput.additionalContext JSON
   system MSG                     print {"systemMessage": MSG}
@@ -16,11 +17,12 @@ Subcommands (stdin is the hook's JSON where noted):
   field FILE REGEX first|last    third whitespace-separated token of the matching line
   trigger-conditions FILE        decision record → ok | empty
   strike-ratio STRIKE LINES MAX  → "<exceeds 0|1> <pct> <max pct>"
-  ack-expired FILE               count of `- [ack …expires YYYY-MM-DD…]` lines past today
+  ack-expired FILE NOW           count of `- [ack …expires YYYY-MM-DD…]` lines past the day of NOW (epoch)
   ping                           prints "ok" — lib/env.sh uses it to find a working interpreter on Windows
 """
 import datetime
 import json
+import os
 import re
 import sys
 
@@ -38,10 +40,35 @@ def cmd_tool_name(_args):
     print((d or {}).get("tool_name", "") or "")
 
 
-def cmd_file_path(_args):
+def cmd_config(args):
+    """The settings the way the lint resolves them: environment, config, default."""
+    from pathlib import Path  # late, like the lint: most calls of this file need neither
+    repo, names = Path(args[0]), [a.split("=", 1)[0] for a in args[1:]]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    try:
+        from lint import load_config
+        settings = load_config(repo)
+    except Exception as e:  # noqa: BLE001 — a hook goes on with its default
+        sys.stderr.write(f"WARNING: governance.config.yaml not read, the defaults apply — {e}\n")
+        return
+    for name in names:
+        value = settings.get(name.lower())
+        if value is None or isinstance(value, (list, dict)):
+            continue
+        text = str(value).lower() if isinstance(value, bool) else str(value)
+        if "\n" not in text:
+            print(f"GIOVANNI_{name}={text}")
+
+
+def cmd_edited_file(args):
     d = _stdin_json()
     ti = (d or {}).get("tool_input") or {}
-    print(ti.get("file_path", "") if isinstance(ti, dict) else "")
+    path = str(ti.get("file_path") or "") if isinstance(ti, dict) else ""
+    if not path or "\n" in path:
+        return
+    print("FILE=" + (path.replace("\\", "/") if os.name == "nt" else path))  # the hooks match on `/`
+    if os.path.isfile(os.path.join(args[0], "docs", "governance.config.yaml")):
+        cmd_config(args)
 
 
 def cmd_commit_gate(_args):
@@ -132,7 +159,7 @@ def cmd_strike_ratio(args):
 
 
 def cmd_ack_expired(args):
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.fromtimestamp(int(args[1]), datetime.timezone.utc).date()
     count = 0
     try:
         with open(args[0], encoding="utf-8") as fh:
@@ -160,7 +187,8 @@ def cmd_ping(_args):
 COMMANDS = {
     "ping": cmd_ping,
     "tool-name": cmd_tool_name,
-    "file-path": cmd_file_path,
+    "config": cmd_config,
+    "edited-file": cmd_edited_file,
     "commit-gate": cmd_commit_gate,
     "context": cmd_context,
     "system": cmd_system,

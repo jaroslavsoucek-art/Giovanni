@@ -4,6 +4,7 @@
 **Companion docs:** [`${CLAUDE_PLUGIN_ROOT}/docs/digest.md`](${CLAUDE_PLUGIN_ROOT}/docs/digest.md) (policy + rationale), [`${CLAUDE_PLUGIN_ROOT}/docs/governance.md`](${CLAUDE_PLUGIN_ROOT}/docs/governance.md) (cadence + ack mechanics).
 **State file:** `memory/digest_state.md` (per `memory/digest-state.template.md`).
 **Item ledger:** `memory/digest_items.yaml` — the state of every drift and ask across runs. Read and written only through `${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py` (`open` · `emit` · `verdict` · `stats`); the first `emit` creates it.
+**Transcript ledger** (only with a `transcript` source): `memory/digest_transcripts.yaml` — which meetings were read. Read and written only through `${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py` (`seen` · `record` · `stats`); the first `record` creates it.
 **Sources config:** `memory/digest_sources.md` (per `memory/digest-sources.template.md`).
 
 ---
@@ -57,7 +58,7 @@ An item's age is counted in **sightings** (runs the principal answered), never i
 Parse `memory/digest_sources.md`:
 
 - One entry per source. Schema in `memory/digest-sources.template.md`:
-  - `source_type` — from the generic enum (`chat-platform | email | calendar | project-tracker | version-control | crm | documentation-platform`)
+  - `source_type` — from the generic enum (`chat-platform | email | calendar | transcript | project-tracker | version-control | crm | documentation-platform`)
   - `identifier` — channel ID / folder / project ID / repo path
   - `time_window_override` — optional override of default digest window
   - `priority` — `high | medium | low` (triage hint, not strict ordering)
@@ -143,8 +144,30 @@ A lane that reports less than it did is a defect. A lane that reports more than 
 
 - **Every lane ends with a coverage line:** `coverage: <read>/<configured> <unit>`. Examples: `coverage: 22/22 tracked items`, `coverage: 45/47 channels — 2 ERROR`. Truncated, skipped and errored targets count as not read. The main thread renders any shortfall as `⚠ <source> partial: N/M` in System hygiene and does not treat that source's silence as "nothing happened".
 - **Targets come from the config, not the prompt.** A lane reads its target list from `memory/digest_sources.md` itself. A list copied into a spawn prompt is a snapshot. In the source, an item that started being tracked after the prompt was written was missing from every run, by construction.
+- **The config is compared with where the principal really is.** `coverage: 47/47` says nothing about a channel the config never listed. With a `membership` entry the puller returns `CONFIG GAP` for each channel the principal is in and the config neither reads nor ignores. Its messages count this run, and System hygiene offers the line to add: as an entry, or under `ignored`. The principal picks.
 - **Test the guard by breaking it.** A reconciliation check is real only once you have seen it fire on a truncated input. In the source, one run had two silent degradations of the same shape: (1) a lane piped lint output through `tail -5`, listed 3 of 5 findings and printed "Total findings: 5"; (2) a discovery query with a limit above the API's real page size returned a truncated result as if it were complete. The first fix for (1) was itself a no-op on macOS. It used GNU `\+` in BSD `sed`, the capture failed silently, and the guard never evaluated. A test against a truncated output caught it before production did.
 - **Deterministic, enumerable pulls belong in a script, not an agent.** When the work is "for each of these N ids, fetch the fields and the comment tail", a script does it in one process, enforces a wall-clock deadline where a clock exists, and prints its own `checked N/M`. In the source, 20 items × 2 calls took 16 s in a script. An agent on the same set ran 58 minutes, returned nothing and had to be killed, so the run lost the comment streams it existed for. The agent's cap ("~30 pulls, ~40 tool calls, mind the clock") did not hold: it was counted in units the agent does not count, against a clock it cannot read. Keep agents for pulls that need judgement about what to read next.
+
+### 4f. Transcripts — bounded by the ledger, not by the window
+
+Only when the config lists a `transcript` source. Why there is a ledger: `${CLAUDE_PLUGIN_ROOT}/docs/digest.md#transcripts`.
+
+1. **Before the spawn:** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py seen --via <platform> --now <window_end>`, one `--via` per configured platform. Spawn one puller per platform in the same message as the other sources, with the block printed for its platform as `extra_context`, whole.
+2. **A platform whose connector is down is not spawned.** Its discovery is `failed` this run. Its watermark stays, so the next run that can look starts before the hole.
+3. **What each finding becomes:**
+
+   | Finding | Goes to |
+   |---|---|
+   | `DECISION`, `CLAIM` that contradicts canon | drift candidate, Step 8 |
+   | `ASKED`, with no answer in the same transcript, the chat or the tracker | ask |
+   | `PRINCIPAL`, with no trace in L1, the tracker or a decision record | ask: record it, do it by a date, or drop it |
+   | `COMMITMENT` an item of the principal waits for | the topic shard; the profile in Step 7 |
+   | `OPEN` | the shard's open questions; the next brief for that series |
+
+4. **Said is not decided.** A sentence in a meeting is a signal. A drift that rests on it offers `confirm` and `patch` only when the owner of that decision said it. Otherwise the choice reads `verify with <owner> | ignore Nd | discuss`, and no canon patch is on offer. A number, date or name marked `[ASR?]` needs a second source; a drift that rests on it alone goes into the Recap.
+5. **Check the quote before the render.** Every quote a drift or an ask stands on is searched for in the transcript: in the file named in the block's header, or by asking the puller for a `reread` when the text was inline. A quote that is not there is not rendered, and neither is the item that stood on it.
+6. **A series that never yields a text** (`stats` names it after three in a row) is one ask: "<series>: no transcript 3× in a row. Ask <organizer> to record it or share the text?", with the message ready to send.
+7. **Record after the render**, Step 9. No transcript is saved into the repo; what enters it are quotes with their anchor `[<meeting> <date> · <speaker> <hh:mm:ss>]`.
 
 ### Why parallel
 
@@ -254,15 +277,16 @@ For each new fact / decision from Step 4/5 (post-synthesis):
    - Active topic shards (`memory/topics/`)
    - Active blockers list
 
-2. **Apply drift definitions** from `digest_sources.md`:
+2. **Apply the drift definitions** in `memory/digest_sources.md` § Drift definition. That list is the only one: its letters go into the ledger keys, so a second list with other letters would give one drift two keys. The shipped set:
    - (a) Source claim X contradicts canonical claim Y
-   - (b) Untracked knowledge / constitution edit since last_run
-   - (c) Decision record exists but knowledge / constitution not updated to reflect
-   - (d) Cross-file contradiction inside `knowledge/`
-   - (e) Profile sentiment shift unprocessed in canonical state
-   - (f) Other domain-specific drift definitions configured in fork
+   - (b) Canonical edit since last_run with no CHANGELOG entry
+   - (c) Profile sentiment shift not yet in the profile
+   - (d) Contradiction between canonical files, including a decision record the constitution does not reflect
+   - (e) Calendar reality contradicts a topic shard
+   - (f) A plan got tighter and nobody said so: `LATE-DEP`, `SQUEEZE`, `GATE` (`${CLAUDE_PLUGIN_ROOT}/docs/digest.md#plan-compression`). Computed from the dates the puller returns, for items whose dates or dependencies changed in this window. It is information about somebody else's plan; it becomes an ask only when it changes scope, acceptance or a date the principal promised
+   - any further letter is the fork's own
 
-3. **Give every candidate its key, then filter.** The key is the drift's fingerprint: `<type>|<anchor>`, where the type is the letter of the definition above and the anchor is what the drift is *about* (a canonical file and line, a decision record, a profile), never its wording. A drift that is reworded tomorrow must land on the same key. Suppress a candidate whose key is `ACKED` or `CLOSED` in the ledger (Step 1), and one that matches a verbal ack in `active_acks`. A closed key that comes back for a genuinely new reason is flagged with `--reopen` at emit, and the render says what is new.
+3. **Give every candidate its key, then filter.** The key is the drift's fingerprint: `<type>|<anchor>`, where the type is the letter of the definition in the config and the anchor is what the drift is *about* (a canonical file and line, a decision record, a profile), never its wording. A drift that is reworded tomorrow must land on the same key. Suppress a candidate whose key is `ACKED` or `CLOSED` in the ledger (Step 1), and one that matches a verbal ack in `active_acks`. A closed key that comes back for a genuinely new reason is flagged with `--reopen` at emit, and the render says what is new.
 
 4. **Re-evaluate expired acks:** a key under `ACK EXPIRED` in the ledger, or an expired verbal ack in `digest_state.md`, is checked again. Still applies → flag it (it re-enters as unseen). Gone → do nothing; `emit` closes the ledger item.
 
@@ -338,8 +362,11 @@ Active acks
 System hygiene (flags only when applicable)
   ⚠ asymmetry: <N>↑ / 0↓ — every correction this run raised urgency (Step 8.6)
   <the line `digest-items.py stats` prints — waiting / unseen / runs not answered>
+  <the line `transcript-ledger.py stats` prints, with a transcript source>
+  ⚠ <the first line of `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/build-deliverables-registry.py --queue`, only when it says "verdict needed">
   ⚠ Source pull failed: <source> — <error>
   ⚠ <source> partial: <N>/<M> <unit> — <why> (Step 4e; silence from this source is not evidence)
+  ⚠ CONFIG GAP: <channel> is not in digest_sources.md — read it, or ignore it? (Step 4e)
   ⚠ Degraded mode: source-puller fallback used (sequential pull)
   ⚠ Mirrored external tool/skill library sync >7d stale (optional — only if the fork mirrors one)
 ```
@@ -349,6 +376,12 @@ Drift items are numbered so the principal can reference `#N` in their response; 
 **Every ask carries a proposed answer.** A question on its own moves work from the assistant to the principal — which is backwards, and it is how a digest turns into a list of homework. A question plus the answer you would have given turns the ask into a yes/no: the principal corrects it or waves it through, and either way it took them ten seconds. If you cannot propose an answer, say what you would need in order to have one; an ask with neither is not ready to be asked.
 
 `unblocks` is the anti-padding field. If nothing moves when the question is answered, it is not an ask — it is curiosity, and it belongs nowhere in the digest.
+
+**An ask is for a choice nobody has made yet.** Before one goes in, grep its topic in `memory/decisions/` and read the text of the source it came from. Look for later records too: a record that changes an earlier one names it in `supersedes:` or `amends:`, and the earlier one says nothing. If the answer is there, there is no ask, and the digest carries the answer with its anchor. An option that stands only under a record's `## Trigger conditions` is a way back, not an open question, until the trigger fires.
+
+**A task newly assigned to the principal is an ask, not a line in the recap.** Somebody is waiting for an answer. Read the task's description and comments, then grep the repo: the answer may already be there. If it is, the ask carries the finished reply, and its tier is `now`, because it can be answered now. A due date weeks away does not lower it. If the answer is not in the repo, the ask says what is missing and who has it.
+
+**A mention is not a question.** A message that names the principal becomes an ask only when it asks them for something and nobody has closed it since. Read the thread to its last message first. A copy for information, an announcement, a reply to the principal's own question, a question that somebody else has answered or that its author has withdrawn: none of these is waiting for anything.
 
 ### Record what was rendered
 
@@ -365,6 +398,19 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py emit --run <YYYY-MM-DD> \
 - An item its **source** closed since the last run (the task was done, the thread answered it) is not rendered; pass `--close "<key>=<anchor of what closed it>"` instead. That is different from the principal deciding, and the ledger records which it was.
 - `emit` does not mark anything as seen. Only the principal's answer does (`verdict`, below).
 - A refusal (`REFUSED …`, exit 1) writes nothing and says why: a closed or acked key flagged again, an ask without a tier. Fix the item, not the ledger.
+
+### Record which transcripts were read
+
+With a `transcript` source, one call after the render, with the lines the pullers returned:
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py record --now <window_end> \
+  --discovery <platform>=ok|partial|failed|skipped … \
+  --row "<a LEDGER line, as returned>" …
+```
+
+- Name **every** configured platform, the ones that did not run included (`failed`: could not look, `skipped`: did not try).
+- After the render, not before: a run that dies in between reads those meetings again instead of losing them.
 
 ### Update `memory/digest_state.md`
 
@@ -384,7 +430,8 @@ Rules:
 - One line per fact. A source's health is a counter plus one sentence — not a history of what it did.
 - Durable lessons about a connector's quirks belong in `memory/digest_sources.md` (the playbook, which is *meant* to accumulate). Per-run numbers belong in this run's state and nowhere else.
 - Expired acks move to their section, then out.
-- Soft cap: **32 KB**. Over that, the file is a journal and needs rotating, not a bigger cap.
+- One entry: **4 KB** at most (a top-level line with the lines indented under it). Longer, and its full text goes to `memory/archive/<YYYY-MM>.md` word for word in the same run, with a sentence and a pointer left here. Do not shorten it without archiving it: the anchors go with the words.
+- The whole file: **32 KB**. Over that, it is a journal and needs rotating, not a bigger cap.
 
 ### Do NOT auto-commit
 
@@ -410,15 +457,18 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py verdict --run <date of the
 Then act on each verdict:
 
 **`#N confirm`:**
-1. Propose specific patch (file + line + diff).
-2. Wait for `commit` or principal-supplied refinement.
-3. On `commit`: Edit + `git add` + `git commit` with appropriate prefix (`decision:` or `docs(<canonical>):`) + check whether `CHANGELOG.md` needs update.
+1. Trace the statement before touching canon: who said it first and where, and where the work under it stands (the ticket's history and blockers, the sprint, the thread's tail). A status report that repeats something we said ourselves, or asks about it, changes nothing in canon: say so and propose `verify` with the owner, or a note on the state of the work in the shard.
+2. Propose specific patch (file + line + diff), with the original statement as its anchor.
+3. Wait for `commit` or principal-supplied refinement.
+4. On `commit`: Edit + `git add` + `git commit` with appropriate prefix (`decision:` or `docs(<canonical>):`) + check whether `CHANGELOG.md` needs update.
 
 **`#N ignore Nd`** (where N is days): nothing more to do. The ledger holds the ack and its expiry; Step 8 will not flag the key until it runs out. Do **not** also write a line into `digest_state.md` § Active acks (lint: `digest-items-ledger`).
 
 **`#N patch <text>`:**
 1. Use principal-supplied text as the patch.
 2. Otherwise behaves like `confirm` flow.
+
+**`#N verify`:** draft the question to the owner of the decision, for the principal to send. Canon stays as it is, and so does the item: `--set "<id>=discuss"`, until the owner has answered.
 
 **`#N discuss` / `#A<N> discuss`:** the item stays open and counts as seen. It comes back as a carried line (drift) or in Asks (ask) until it is decided.
 
@@ -438,6 +488,7 @@ A digest started by a scheduler (`GIOVANNI_HEADLESS=1`, see `${CLAUDE_PLUGIN_ROO
 - **The run ends at the write.** It renders (the render is the record of the run), calls `emit`, writes the state file, and stops. It does **not** call `verdict`: nobody answered, and that is exactly why this run's items stay `UNSEEN`. Its last line says where the answer belongs: a new session. Verdicts, drafts and follow-up work happen there, not in the run's own session.
 - **No external write, no commit beyond `autonomy.auto_commit_paths`, no canon edit.** A canon patch is always a drift for the principal. A `confirm_paths` edit is denied in a headless run by `pre-edit-confirm.sh`; do not route around it.
 - **Shell only through scripts that are in the allow list.** No ad-hoc `python3 -c`, heredoc, `curl` or `cat >>`. A step that would need one is skipped with a line in System hygiene (`⚠ <step> skipped: needs ad-hoc code`) and a proposal for a script in the inbox. `digest-items.py` must be allowed too; if it is not, read `memory/digest_items.yaml` directly for Step 1, skip `emit`, and write the whole prepared `emit` command into the inbox so the next attended session runs it first.
+- **Transcripts:** without permission for `transcript-ledger.py` the lane is skipped and named; nothing is lost, because its watermark did not move. A quote whose text cannot be searched in this run is rendered with `[quote unverified]`, and its flag offers `verify`, not `confirm`.
 - **A lane that needs an approval it does not have is skipped and named**, never worked around. The fix for a run that stopped at a prompt is a script or a rule, not a standing "allow".
 
 Why the run ends at the write: in the source implementation, on the first day after this seam was decided, the principal kept working in the scheduled run's own session. Sixty percent of that session's cost was work done after the digest had finished, because every further turn re-read the whole run (context grew from 109k to 516k tokens). A headless `claude -p` run ends by construction. A scheduled task in a desktop app does not: it leaves a session open that can be typed into, and there the rule is yours to keep.
@@ -454,22 +505,3 @@ If the principal verbally says "X changed" in chat:
    - [ack <today> expires <today+7d>] X changed | source: chat <today> | trigger: divergence with <where>
    ```
 3. Next digest respects the ack — doesn't re-flag the same divergence.
-
----
-
-## Cross-architect boundaries
-
-This workflow depends on the following deliverables owned by other architects:
-
-- **`giovanni:source-puller` agent spec** — `subagent-roster-architect` (done; `${CLAUDE_PLUGIN_ROOT}/agents/source-puller.md`)
-- **`giovanni:profile-bootstrap` agent spec** — `subagent-roster-architect` (done; `${CLAUDE_PLUGIN_ROOT}/agents/profile-bootstrap.md`)
-- **Brief template** — `memory-architect` (done; `memory/templates/brief.template.md`)
-- **Slash command `/giovanni:digest` implementation + drift ack CLI flow** — `slash-command-architect` (PENDING — see open items below)
-- **Constitution patch (digest as binding daily cadence)** — `governance-architect` (PENDING — patch text in this architect's report)
-
----
-
-## Open items for downstream architects
-
-- **`slash-command-architect`:** Build `/giovanni:digest` slash command that orchestrates Step 4 parallel fan-out (single message, N agent calls). Build `--force` flag for cadence guard override. Build drift response CLI mini-grammar (`drift #N confirm | ignore Nd | patch <text>`).
-- **`governance-architect`:** Add the digest cadence as binding section to the constitution template. See this architect's report for proposed section text.

@@ -14,11 +14,11 @@
 # Optional additional lines (silently ignored if absent):
 #   - last_watch_scan: YYYY-MM-DD
 #
-# Checks (all soft warnings — never blocks):
-#   1. Full memory-audit overdue (default 35d, env: GIOVANNI_AUDIT_FULL_CADENCE_DAYS)
-#   2. Light pruning pass overdue (default 14d, env: GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS)
-#   3. L1 size > config.l1_limit (default 300)
-#   4. Strikethrough ratio > config.strike_ratio_max (default 2 %)
+# Checks (all soft warnings — never blocks), with the setting each one follows:
+#   1. Full memory-audit overdue     audit_full_cadence_days (default 35)
+#   2. Light audit overdue           audit_light_cadence_days (default 14)
+#   3. L1 size                       l1_limit (default 300)
+#   4. Strikethrough ratio           strike_ratio_max (default 0.02)
 #
 # Silent if state file missing (fresh fork — no signal). Emits warnings
 # via Claude Code's stdout-as-additional-context channel. Always exits 0.
@@ -29,15 +29,11 @@ set +e
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
 . "${CLAUDE_PLUGIN_ROOT}/hooks/lib/env.sh"
 REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
-L1_FILE="${GIOVANNI_L1_FILE:-CLAUDE_MEMORY.md}"
+giovanni_config "${REPO_ROOT}" AUDIT_FULL_CADENCE_DAYS=35 AUDIT_LIGHT_CADENCE_DAYS=14 L1_LIMIT=300 STRIKE_RATIO_MAX=0.02 SNAPSHOT_DATE=
 STATE_FILE="${REPO_ROOT}/${MEMORY_DIR}/audit_state.md"
 L1_PATH="${REPO_ROOT}/${MEMORY_DIR}/${L1_FILE}"
-AUDIT_FULL_CADENCE=${GIOVANNI_AUDIT_FULL_CADENCE_DAYS:-35}
-AUDIT_LIGHT_CADENCE=${GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS:-14}
-L1_LIMIT=${GIOVANNI_L1_LIMIT:-300}
-STRIKE_RATIO_MAX=${GIOVANNI_STRIKE_RATIO_MAX:-0.02}
 WARNINGS=""
+NOW_EPOCH=$(giovanni_now)
 
 # Days since YYYY-MM-DD, UTC. Returns 1 when the date is empty or unparsable.
 age_days() {
@@ -46,22 +42,20 @@ age_days() {
     local epoch
     epoch=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" epoch date "$d" 2>/dev/null)
     [ -z "$epoch" ] && return 1
-    local now
-    now=$(date -u +%s)
-    echo $(( (now - epoch) / 86400 ))
+    echo $(( (NOW_EPOCH - epoch) / 86400 ))
 }
 
 if [ -f "${STATE_FILE}" ]; then
     LAST_AUDIT_FULL=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" field "${STATE_FILE}" '^- last_audit_full:' first)
     LAST_AUDIT_LIGHT=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" field "${STATE_FILE}" '^- last_audit_light:' first)
     if AGE=$(age_days "${LAST_AUDIT_FULL}"); then
-        if [ "${AGE}" -gt "${AUDIT_FULL_CADENCE}" ]; then
-            WARNINGS="${WARNINGS}⚠ Full memory-audit overdue: ${AGE}d since ${LAST_AUDIT_FULL} (cadence ${AUDIT_FULL_CADENCE}d). Run the memory-audit workflow.\n"
+        if [ "${AGE}" -gt "${AUDIT_FULL_CADENCE_DAYS}" ]; then
+            WARNINGS="${WARNINGS}⚠ Full memory-audit overdue: ${AGE}d since ${LAST_AUDIT_FULL} (cadence ${AUDIT_FULL_CADENCE_DAYS}d). Run the memory-audit workflow.\n"
         fi
     fi
     if AGE=$(age_days "${LAST_AUDIT_LIGHT}"); then
-        if [ "${AGE}" -gt "${AUDIT_LIGHT_CADENCE}" ]; then
-            WARNINGS="${WARNINGS}⚠ Light memory pruning overdue: ${AGE}d since ${LAST_AUDIT_LIGHT} (cadence ${AUDIT_LIGHT_CADENCE}d). Quick pass — grep '~~' in ${L1_FILE} and archive resolved items.\n"
+        if [ "${AGE}" -gt "${AUDIT_LIGHT_CADENCE_DAYS}" ]; then
+            WARNINGS="${WARNINGS}⚠ Light audit overdue: ${AGE}d since ${LAST_AUDIT_LIGHT} (cadence ${AUDIT_LIGHT_CADENCE_DAYS}d). Check every dated item in ${L1_FILE} against its source, cap the stakeholder trajectories, clear the send queue (docs/governance.md § Light audit).\n"
         fi
     fi
 fi
@@ -69,7 +63,7 @@ fi
 if [ -f "${L1_PATH}" ]; then
     LINES=$(wc -l < "${L1_PATH}" | tr -d ' ')
     if [ "${LINES}" -gt "${L1_LIMIT}" ]; then
-        WARNINGS="${WARNINGS}⚠ ${MEMORY_DIR}/${L1_FILE} = ${LINES} lines (limit ${L1_LIMIT}). L1 is operational shortcut — classify before append (decision → ${MEMORY_DIR}/decisions/, artifact → ${MEMORY_DIR}/archive/, canonical → constitution patch). See memory/README.md.\n"
+        WARNINGS="${WARNINGS}⚠ ${MEMORY_DIR}/${L1_FILE} = ${LINES} lines (limit ${L1_LIMIT}). L1 is operational shortcut — classify before append (decision → ${MEMORY_DIR}/decisions/, artifact → ${MEMORY_DIR}/archive/, canonical → constitution patch). See ${MEMORY_DIR}/README.md.\n"
     fi
     STRIKE_LINES=$(grep -c '~~' "${L1_PATH}" 2>/dev/null)
     [ -z "${STRIKE_LINES}" ] && STRIKE_LINES=0

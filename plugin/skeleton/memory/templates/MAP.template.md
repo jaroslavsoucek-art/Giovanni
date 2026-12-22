@@ -89,8 +89,9 @@ Status pulled from frontmatter; "-" for records without frontmatter.
 ## Briefs (memory/briefs/)
 
 <!--
-Table of briefs, sorted by event date descending. Old briefs stay — they're
-historical record.
+The 15 newest briefs, by event date descending (GIOVANNI_MAP_BRIEFS_RECENT), then one
+line with the count of the rest. Old briefs stay in memory/briefs/ — they're historical
+record — but the MAP is paid for on every turn, and nobody navigates to them.
 -->
 
 | Date | Event slug |

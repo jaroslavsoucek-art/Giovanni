@@ -4,7 +4,7 @@
 
 ## Live operational state
 
-- [CLAUDE_MEMORY.md](CLAUDE_MEMORY.md) — current state, active blockers, this week (128 lines)
+- [CLAUDE_MEMORY.md](CLAUDE_MEMORY.md) — current state, active blockers, this week (129 lines)
 - [audit_state.md](audit_state.md) — memory hygiene state (cadence + last runs)
 - [digest_state.md](digest_state.md) — daily digest state
 

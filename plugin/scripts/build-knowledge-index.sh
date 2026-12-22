@@ -14,24 +14,22 @@
 #   bash scripts/build-knowledge-index.sh          # write to knowledge/INDEX.md
 #   bash scripts/build-knowledge-index.sh --dry    # stdout only, no file write
 #
-# Configuration (env vars or governance.config.yaml — see docs/governance.md):
-#   GIOVANNI_CONSTITUTION_FILE  filename of constitution within knowledge/
-#                               (default: constitution.md). Used to mark
-#                               the constitution row in cross-references.
-#   GIOVANNI_KNOWLEDGE_DIR      relative path to knowledge dir from repo root
-#                               (default: knowledge)
+# Folders and file names come from docs/governance.config.yaml: knowledge_dir,
+# memory_dir, constitution_file (the row under Cross-references).
 
 set -e
+
+. "$(dirname "${BASH_SOURCE[0]}")/generator-lib.sh"   # before the cd below: the path may be relative
 
 # The project is not where this script lives: installed as a plugin, the script sits
 # in the plugin cache. Callers that know the project say so (GIOVANNI_REPO_ROOT — the
 # hooks and the lint export it); otherwise the project is the git repo of the cwd.
 REPO_ROOT="${GIOVANNI_REPO_ROOT:-${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}}"
 REPO_ROOT="$( cd "${REPO_ROOT}" && pwd )"
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
+giovanni_config "${REPO_ROOT}"
 KNOWLEDGE="${REPO_ROOT}/${KNOWLEDGE_DIR}"
+UP="$(up_from "${KNOWLEDGE_DIR}")"
 INDEX="${KNOWLEDGE}/INDEX.md"
-CONSTITUTION_FILE="${GIOVANNI_CONSTITUTION_FILE:-constitution.md}"
 DRY=0
 [ "${1:-}" = "--dry" ] && DRY=1
 
@@ -53,45 +51,30 @@ fi
 # ----- helpers -----
 
 human_size() {
-    local bytes="${1:-0}"
+    local bytes=$((${1:-0}))
     if [ "${bytes}" -gt 1048576 ]; then
         awk "BEGIN { printf \"%.1fM\", ${bytes} / 1048576 }"
     elif [ "${bytes}" -gt 1024 ]; then
-        awk "BEGIN { printf \"%dK\", ${bytes} / 1024 }"
+        echo "$((bytes / 1024))K"
     else
         echo "${bytes}B"
     fi
 }
 
+# The first H1, else the first line of text outside the frontmatter. Cut to 110 bytes (LC_ALL=C),
+# and pipes escaped so they do not break the table.
 first_h1() {
-    local f="$1"
-    local h1
-    h1=$(grep -m1 -E '^# [^#]' "${f}" 2>/dev/null | sed 's/^# *//' | head -c 110)
-    if [ -z "${h1}" ]; then
-        # Fall back to first non-blank, non-frontmatter line
-        h1=$(awk '
-            /^---$/ { fm = !fm; next }
-            !fm && NF { print; exit }
-        ' "${f}" | head -c 110)
-    fi
-    [ -z "${h1}" ] && h1="(no header)"
-    # Escape pipe chars so they do not break the markdown table
-    echo "${h1}" | sed 's/|/\\|/g'
-}
-
-last_commit_date() {
-    # Race fix: if the file has uncommitted changes (staged or working-tree)
-    # or is untracked, it is about to be committed → report TODAY so the
-    # freshly-generated index matches what `git log` will return AFTER the
-    # imminent commit. Without this, a pre-commit regen runs one commit
-    # behind and the committed index goes stale the instant the commit
-    # lands — failing the index-stale lint check on the very commit that
-    # wrote it.
-    if [ -n "$(git status --porcelain -- "$1" 2>/dev/null)" ]; then
-        date +%F
-    else
-        git log -1 --format='%ad' --date=short -- "$1" 2>/dev/null || echo "-"
-    fi
+    LC_ALL=C awk '
+        /^# [^#]/ { h = $0; sub(/^# */, "", h); exit }
+        /^---$/   { fm = !fm; next }
+        !fm && NF && text == "" { text = $0 }
+        END {
+            h = substr(h == "" ? text : h, 1, 110)
+            if (h == "") h = "(no header)"
+            gsub(/\|/, "\\|", h)
+            print h
+        }
+    ' "$1"
 }
 
 # ----- output -----
@@ -119,17 +102,12 @@ TMP_TOP=$(mktemp); trap 'rm -f "${OUT}" "${TMP_TOP}"' EXIT
 # file differs between two machines that share the same repo — a permanent phantom diff.
 find "${KNOWLEDGE}" -maxdepth 1 -name "*.md" -not -name "INDEX.md" -not -name "README.md" 2>/dev/null | LC_ALL=C sort > "${TMP_TOP}"
 TOP_COUNT=0
-while IFS= read -r f; do
-    [ -z "${f}" ] && continue
-    rel="${f#${REPO_ROOT}/}"
-    link="${f#${KNOWLEDGE}/}"
-    name=$(basename "${f}")
-    summary=$(first_h1 "${f}")
-    last=$(last_commit_date "${rel}")
-    size=$(human_size "$(wc -c < "${f}" | tr -d ' ')")
-    echo "| [${name}](${link}) | ${summary} | ${last} | ${size} |" >> "${OUT}"
+while IFS="${GEN_SEP}" read -r f last; do
+    name="${f##*/}"
+    [ -n "${last}" ] || last=$(last_commit_date "${KNOWLEDGE_DIR}/${name}")
+    echo "| [${name}](${name}) | $(first_h1 "${f}") | ${last} | $(human_size "$(wc -c < "${f}")") |" >> "${OUT}"
     TOP_COUNT=$((TOP_COUNT + 1))
-done < "${TMP_TOP}"
+done < <(with_dates "${KNOWLEDGE_DIR}" < "${TMP_TOP}")
 
 if [ "${TOP_COUNT}" -eq 0 ]; then
     echo "| _(no markdown docs yet — add one)_ | | | |" >> "${OUT}"
@@ -148,15 +126,11 @@ if [ "${DATA_COUNT}" -gt 0 ]; then
         echo "| File | Last modified | Size |"
         echo "|---|---|---|"
     } >> "${OUT}"
-    while IFS= read -r f; do
-        [ -z "${f}" ] && continue
-        rel="${f#${REPO_ROOT}/}"
-        link="${f#${KNOWLEDGE}/}"
-        name=$(basename "${f}")
-        last=$(last_commit_date "${rel}")
-        size=$(human_size "$(wc -c < "${f}" | tr -d ' ')")
-        echo "| [${name}](${link}) | ${last} | ${size} |" >> "${OUT}"
-    done < "${TMP_DATA}"
+    while IFS="${GEN_SEP}" read -r f last; do
+        name="${f##*/}"
+        [ -n "${last}" ] || last=$(last_commit_date "${KNOWLEDGE_DIR}/${name}")
+        echo "| [${name}](${name}) | ${last} | $(human_size "$(wc -c < "${f}")") |" >> "${OUT}"
+    done < <(with_dates "${KNOWLEDGE_DIR}" < "${TMP_DATA}")
 fi
 
 # Archive listing — count only
@@ -180,17 +154,17 @@ fi
     if [ -f "${KNOWLEDGE}/${CONSTITUTION_FILE}" ]; then
         echo "- **Living constitution:** [${CONSTITUTION_FILE}](${CONSTITUTION_FILE}) — single source of truth, supersedes any contradicting doc"
     fi
-    if [ -d "${REPO_ROOT}/memory" ]; then
-        echo "- **Working memory:** [../memory/](../memory/) — stakeholders, briefs, decisions, archive (plus optional intel, watch)"
+    if [ -d "${REPO_ROOT}/${MEMORY_DIR}" ]; then
+        echo "- **Working memory:** [${UP}/${MEMORY_DIR}/](${UP}/${MEMORY_DIR}/) — stakeholders, briefs, decisions, archive (plus optional intel, watch)"
     fi
     if [ -f "${REPO_ROOT}/CLAUDE.md" ]; then
-        echo "- **Claude instructions:** [../CLAUDE.md](../CLAUDE.md) — agent behaviour rules"
+        echo "- **Claude instructions:** [${UP}/CLAUDE.md](${UP}/CLAUDE.md) — agent behaviour rules"
     fi
     if [ -d "${REPO_ROOT}/.claude/agents" ]; then
         agent_count=$(find "${REPO_ROOT}/.claude/agents" -maxdepth 1 -type f -name "*.md" 2>/dev/null | wc -l | tr -d ' ')
         if [ "${agent_count}" -gt 0 ]; then
             agent_list=$(find "${REPO_ROOT}/.claude/agents" -maxdepth 1 -type f -name "*.md" 2>/dev/null | LC_ALL=C sort | xargs -I{} basename {} .md | tr '\n' ',' | sed 's/,/, /g; s/, $//')
-            echo "- **Custom agents:** [../.claude/agents/](../.claude/agents/) — ${agent_list}"
+            echo "- **Custom agents:** [${UP}/.claude/agents/](${UP}/.claude/agents/) — ${agent_list}"
         fi
     fi
 } >> "${OUT}"

@@ -20,7 +20,7 @@ Use `/giovanni:review` (not `/giovanni:redline`) when:
 - The position itself may be wrong (strategic pushback is the point)
 - The draft is early-stage and needs counter-case construction, not line edits
 
-The two commands return the same verdict format. The difference is emphasis: `/giovanni:redline` weights Pass 3 (symmetry/padding/RLHF-stylisms) and the verbatim-strike section higher than the strongest-counter-case section. Both still run all four passes.
+The two commands return the same verdict format. The difference is emphasis: `/giovanni:redline` weights Pass 3 (symmetry/padding/RLHF-stylisms) and the verbatim-strike section higher than the strongest-counter-case section. Both run the same passes.
 
 ## Usage
 
@@ -55,9 +55,10 @@ Identical to `/giovanni:review`. See `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.
    path: <draft-path or "inline">
    position: <text or null>
    audience: <internal | external | mixed | null>
+   classification: <channel · recipient(s) · purpose, same as /giovanni:review>
    emphasis: redline                  # biases output toward verbatim-strike list
    ```
-3. **Wait for agent return.** The agent runs all four passes but produces output weighted toward:
+3. **Wait for agent return.** The agent runs the same passes but produces output weighted toward:
    - **Verbatim strikes** — exact phrases to delete or replace, expanded list
    - **Pass 3 findings** (symmetry, padding, RLHF preambles, AI-stylisms, hedge phrasing)
    - **Voice/quality findings** (Pass 4) when audience mismatch detected
@@ -74,6 +75,7 @@ Identical to `/giovanni:review`. See `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.
 | Pass 2 (missing perspectives) | full | full |
 | Pass 3 (symmetry + padding) | normal | **heavier** |
 | Pass 4 (voice + quality) | normal | **heavier** |
+| Pass 5 (leakage + hidden ask, drafts with a recipient) | full | full |
 | Verbatim strikes section | normal list | **expanded — exhaustive line-level strikes** |
 | Recommended next action | "fix and re-review" | "apply strikes, re-read" |
 

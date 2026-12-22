@@ -71,7 +71,30 @@ Limits exist because they have teeth. Soft conventions get ignored. Hard limits 
 
 ## Audit cadence
 
-Two cadences. Both tracked in `memory/audit_state.md` (flat, see "State file placement" below).
+A weekly watch scan and two audits. All three are tracked in `memory/audit_state.md` (flat, see "State file placement" below).
+
+### Watch scan — every 7 days {#watch-scan}
+
+Every item on L1's watch list is checked at its source, not against what the last scan wrote: has it moved, and does somebody have to act now? Updates `last_watch_scan:`. Most items stay where they are. One that needs somebody to act is escalated, and an escalation is a message, not a label:
+
+```
+- <item> — ESCALATE → <addressee> by <date>: <finished text, or the path to it>
+```
+
+Without all three parts the item is still only being watched. The addressee follows from the routing rule (§ Role boundaries); an item in another seat's lane becomes text for its owner, not a task for the principal. The principal gets the text, and sending it stays behind the external write gate.
+
+**The second time is not another escalation.** When an escalated item comes up again, the scan proposes a move and the principal picks one:
+
+| Move | What has to be there |
+|---|---|
+| **send it now** | The finished text, and who gets it today: the same addressee, or one level up. |
+| **force a yes or no** | One question to whoever blocks, a deadline, and what happens without an answer. |
+| **wait for a named trigger** | The event, and the day somebody looks again. Until then the item is quiet. |
+| **accept the risk** | A decision record: what can happen, and that the principal lives with it. |
+
+Until a move is picked, the item stays on the list as `STUCK, no move since <date>`, and the light audit puts it into the same table as the send queue.
+
+Why: in the source one item stood under the heading "escalate" in seven scans in a row, almost eight weeks, and another in six of the seven. Nothing happened. The heading did not say to whom, by when or with what words, so every scan repeated it and looked complete. The first pass that asked for a move found in one line that the item belonged to another seat, and ten days later it was off the list.
 
 ### Light audit — every 14 days
 
@@ -85,17 +108,45 @@ So the rule is: **a cadence audit should look for what no hook can see.** Whethe
 
 **Second step: cap the stakeholder trajectories.** For every profile, count the entries in `## Sentiment trajectory`; move entries 11+ verbatim to `memory/stakeholders/_history/<slug>.md` and leave one pointer in Relationship history (`docs/stakeholder-profiles.md` § The cap). The digest and the profile refresh only append, so this is the one place the cap is applied. Add `T profiles cut / E entries → _history` to the audit note.
 
+**Third step: clear the send queue.** With a deliverables registry, `python3 <plugin>/scripts/build-deliverables-registry.py --queue` lists the drafts somebody outside waits for. The ones that need a verdict come first: their `ship_by` has come, or nobody ever said who they are for and when they go. The principal gives each of those one of three verdicts:
+
+| Verdict | What has to be there |
+|---|---|
+| **send** | The final text or file, to whom, through which channel. The send itself stays behind the external write gate. |
+| **kill** | One sentence why. The status goes to `superseded`. |
+| **re-date** | A new `ship_by`, and the sentence that tells the consumer the date has moved. Without that sentence it is a silent postponement. |
+
+"Leave it" is not a verdict. A row comes with a proposed verdict and the finished material, never as an open question. Before proposing anything, check that the draft has not already gone out (`docs/invariants.md#source-tail-first`): in the first pass in the source, four had. Watch-list items marked `STUCK` go into the same table, with a registry or without, and get one of their four moves (§ Watch scan). With more than twenty rows, propose the ten oldest and give the number of the rest. Add `Q drafts: S sent / K killed / R re-dated` to the audit note.
+
+Why a pass and not only a field: a registry says what exists, and nothing in it pushes a draft out of the door. The source's registry was complete and held 69 drafts, half of them older than three weeks. Five weeks later 21 of them were marked sent, 39 killed, 7 marked as working papers, 1 was a document in use and 1 still waited. **One registry, one pass:** for two weeks the source ran a second triage over the same file with another age limit, and the two lists drifted apart.
+
 ### Full audit — every 35 days
 
 **Step 0 — diff the apparatus baseline.** `scripts/build-claude-baseline.sh --dry | diff memory/audits/claude-baseline.md -`. Every diff line is an item to explain: a new hook, agent, command or workflow with no row in the route table is a finding; a changed hash is "what changed and why". Then regenerate the baseline and commit it with the audit.
 
 The agentic layer grows by accretion — a command added in the session that needed it, an agent someone wrote once. Nothing records the shape of the whole, so nobody notices it doubling. The snapshot is deterministic (no dates, no SHAs), so an empty diff means genuinely nothing moved.
 
-**Also check `CLAUDE.md` against its own contract:** every rule one line plus a pointer, incident prose in `docs/invariants.md` § Behavioral rules, file under ~200 lines. Narrative grows back one incident at a time, and every line of it is paid for on every turn.
+**Also check `CLAUDE.md` against its own contract:** every rule one line plus a pointer, incident prose in `docs/invariants.md` § Behavioral rules, file under ~200 lines. Narrative grows back one incident at a time, and every line of it is paid for on every turn. The lint `control-file-size` holds the bytes; the audit looks at the longest lines. **In `memory/audit_state.md` a new value replaces the old one**, which goes to `memory/archive/<YYYY-MM>.md`.
 
 **Then:** section-by-section L1 review. Archive resolved items. Graduate hot items to shards. Re-classify items that drifted into the wrong tier (e.g. a canonical fact sitting in L1). Updates `last_audit_full:`.
 
-The session-start hook (`session-start-audit-check.sh`) warns when either cadence is overdue.
+The session-start hook (`session-start-audit-check.sh`) warns when either audit is overdue. The watch scan has no hook, only its due date in L1 § System hygiene.
+
+### After a model change — read the prompts again {#prompt-audit}
+
+An event, not a cadence. A prompt is written against the model that misread it. When the model behind an agent changes, part of the prompt turns into noise, part of it starts to do harm, and no lint can tell which. Read every agent, skill and procedure, and the operating file, once, and look for these:
+
+| Look for | The risk | Instead |
+|---|---|---|
+| A quota or a suspicion: "zero issues is a red flag", "3–5 findings is typical" | the model obeys, and a good draft gets an invented finding | ask what was checked, and accept "nothing" |
+| A cap on length or effort: "max 3–4 sentences", "don't over-reason" | the part that was needed gets cut | "as long as the question needs" |
+| A limit the agent cannot measure: "≤ 30 min" | it is ignored, or guessed at | calls, fetches, items |
+| A rule wider than its reason: "search memory before every answer" | a search for things memory cannot hold, on every turn | name the case the rule is for |
+| A number that goes stale: "the 15 skills", "1,400 commits behind" | repeated as a fact | say where to read it |
+| A dated list of confirmed facts | read as today's state | call it a starting hypothesis; verify the item the answer rests on |
+| History in the prompt: "NEW", "was Step 5", dates in a `description:` | paid for on every spawn; and a description decides what gets routed there | the rule with one sentence of reason; the story goes to docs |
+
+In the source the first pass of this kind changed eight prompts. One of them had been telling an agent that a clone was 1,448 commits behind; that day it was 353.
 
 ### Resolved-shard retirement — every 60 days (configurable)
 
@@ -137,6 +188,33 @@ Giovanni's "never auto-commit" rule covers git. This section covers everything e
 **Ambiguous instruction ≠ publish authorization.** "Process X", "handle this", "do item 1" do not authorize publishing. The agent produces a local draft (typically in `deliverables/`) and asks for confirmation of the specific write — "publish to <documentation-platform> page <name>?", "send to <stakeholder_slug>?". The confirmation must name the destination and the action; approving "the task" is not approving the write.
 
 Both halves of this rule guard against the same failure shape: an ambiguous instruction read as write authorization. A terse "do item 1" gets read as "publish item 1 to the wiki"; a "confirm the meeting" gets read as "send the confirmation" when the principal wanted a confirmation *draft*. Neither reading is malicious — both are plausible. That is exactly why the gate is per-action and explicit: plausibility is not authorization.
+
+### One confirmation over a listed set {#listed-set}
+
+Some procedures fix their writes in advance. Filing a ticket is always the same six: the issue, a parent page, two pages under it, a link, a comment. Six questions in a row about a set the procedure itself prescribes do not protect anything. They train the automatic yes, which is the answer this gate exists to prevent.
+
+So a procedure may ask **once, for a listed set**:
+
+- **The procedure names the set, not the run.** What a run turns out to need along the way is not in it.
+- **The question shows every write**: destination, object, and the content that matters (the title, the acceptance criteria, the recipients). One confirmation, but an informed one.
+- **The yes covers the list and nothing else.** A write that was not on it needs its own yes, however small.
+- **A demoted channel is never on a list.**
+- **Hooks and permission rules stay as they are.** The harness may still prompt on each call. This rule says what counts as authorization, not what prompts.
+
+**Look for a duplicate before a write that cannot be taken back.** Many connectors can create an issue and have no tool to delete one, so a duplicate stays for good. Search for the same scope first, and show the query and the result in the question, so the principal sees how wide the search was.
+
+A fork adopts this per procedure, in a decision record that names the procedure and its set. The exception ends the first time something outside a list is published: from then on that procedure asks per action again.
+
+### Publishing again: who is on the other end {#republish-audience}
+
+A page that was private when it was first published may not be private today. Its audience is changed in the host's own interface, where the repo does not see it, and a republish reaches everybody on that list at once.
+
+- **Before the question, read the page's state from the server:** who can see it (only the principal, named people, the organisation, guests from outside, the public) and which version is live. The question names the audience: "Republish the roadmap page? Three changes; shared with named people, guests from outside among them."
+- **The audience is not the one on record** → say so in the question. A yes given before the principal saw the new audience does not count.
+- **The live version is not the one you published last** → somebody published in between. Read it before you overwrite it.
+- **Never record "private" as a standing fact** in a registry or a procedure. It is true on the day it was read; write the day next to it.
+
+In the source a procedure, a command and the registry all said "private, never shared" about a page that carried a full internal build. The server said it was shared with named people, guests from outside the organisation among them. The sharing was intended. Nobody had told the repo, and every republish question had been asked without it.
 
 ### Technical enforcement (the half that can't be rationalised around)
 
@@ -185,9 +263,10 @@ Many domains pair the principal (product / strategy / vision owner) with a peer 
 
 1. **Flag, don't absorb.** When incoming work is delivery / status / RAID / scheduling / cross-functional coordination, the agent flags it as the PM seat's lane — it does not map it onto the principal or silently do the PM's artifacts.
 2. **Slice, don't duplicate, shared forums.** For recurring status meetings the PM owns, the agent generates only the principal's slice (e.g. the product slide), never a full project status.
-3. **Escalation routing.** Cross-functional blocker → PM seat. Strategic / scope / budget / go-no-go / pricing → sponsor or board seat. The agent routes; it does not collapse everything onto the principal.
-4. **Consume PM artifacts as inputs.** The PM's agendas, minutes, decision log, and RAID feed the digest as sources; the principal's decisions and product-side risks feed back into the PM's log. Two systems, deliberate sync — not one system pretending to be both.
-5. **Open comment threads ≠ settled canon.** Unresolved comments in a governance document are not canon. Don't treat a doc with live disagreement as RESOLVED.
+3. **Escalation routing.** Cross-functional blocker → PM seat. Strategic / scope / budget / go-no-go / pricing → sponsor or board seat. The agent routes; it does not collapse everything onto the principal. What an escalation carries, and what happens when it comes back: § Watch scan.
+4. **Consume PM artifacts as inputs.** The PM's agendas, minutes, decision log, and RAID feed the digest as sources; the principal's decisions and product-side risks feed back into the PM's log, as text the PM enters. Two systems, deliberate sync — not one system pretending to be both.
+5. **Read another seat's artifact, never write to it.** Dates, status, assignee, comments and closing in a log or a plan belong to its owner. That holds for items assigned to the principal, and inside a cleanup the principal approved: an assignee is not an owner. The change goes to the owner as text, what to change and why (`docs/invariants.md#other-seats-artifact`).
+6. **Open comment threads ≠ settled canon.** Unresolved comments in a governance document are not canon. Don't treat a doc with live disagreement as RESOLVED.
 
 The fork-time role matrix (who holds which seat) lives in the constitution — see `knowledge/constitution.template.md` § Stakeholder model → "Operating model / role boundaries". Solo-founder forks without a PM seat delete the block; the pattern only binds where the seats actually exist.
 
@@ -197,12 +276,13 @@ The fork-time role matrix (who holds which seat) lives in the constitution — s
 
 `deliverables/` is the landing zone for outbound artifacts — drafts, decks, one-pagers, exports. Past a certain volume, a flat output directory rots: nobody knows what is current, sent, or superseded, and renaming files to encode status breaks every inbound reference. The registry fixes both.
 
-**Schema** (`deliverables/_registry.yaml`, template at `deliverables/_registry.template.yaml`): a single `entries:` list, one entry per file — `{file, status, type, date, note}`, with `status ∈ {live, draft, sent, superseded}`.
+**Schema** (`deliverables/_registry.yaml`, template at `deliverables/_registry.template.yaml`): a single `entries:` list, one entry per file — `{file, status, type, date, note}`, with `status ∈ {live, draft, sent, superseded}`. A draft also carries `consumer` and `ship_by`.
 
 **Binding rules once activated:**
 
 - **New file in `deliverables/` ⇒ registry entry.** No orphans in either direction — the `deliverables-registry` lint rule checks bidirectional completeness.
-- **Status flip = edit the yaml, NEVER rename or move the file.** Status lives in metadata, not in the path. This is the anti-link-rot rule: memory shards, knowledge docs, and decision records point at deliverable paths; a rename to encode "final" or "sent" silently breaks every one of those pointers.
+- **Status flip = edit the yaml, NEVER rename or move the file.** Status lives in metadata, not in the path. This is the anti-link-rot rule: memory shards, knowledge docs, and decision records point at deliverable paths; a rename to encode "final" or "sent" silently breaks every one of those pointers. The session that sends a draft flips it to `sent`; left for later hygiene, `draft` stops meaning anything.
+- **A draft says who it is for and by when it goes.** `consumer` names a person, a group or a forum, `ship_by` the day. A working paper nobody outside waits for says `consumer: internal — <what it is for>` and needs no date. Without this a letter to a sponsor and a page of notes are both `draft`, and the list cannot say which of them somebody is waiting for. The lint `deliverables-consumer` holds drafts dated on or after `send_queue_from`; older ones never fail it. A `ship_by` that has passed is not a lint finding either, because the gate would then go red by the calendar and not by a change. Both kinds go through the send queue, which the light audit clears (§ Light audit, third step). Between two audits the digest shows how long it is.
 - **`_archive/` and dotfiles are outside the registry.** Archive is historical record, not lifecycle state.
 - **`date` = creation/send date of the artifact, not last edit.**
 - **`REGISTRY.md` is auto-generated** by `scripts/build-deliverables-registry.py` from the yaml (regen-and-diff pattern, same as INDEX and MAP). Never hand-edit; after a yaml change, regenerate.
@@ -210,7 +290,7 @@ The fork-time role matrix (who holds which seat) lives in the constitution — s
 
 **Activation trigger:** this is an opt-in layer — the lint rules no-op while `_registry.yaml` is absent. Defer activation until your flat deliverables directory exceeds **~50 files**; below that, the maintenance cost outweighs the link-rot risk. When you activate, backfill every existing file in one commit.
 
-**Config:** `deliverables_dir` in `governance.config.yaml` (default `deliverables`, env override `GIOVANNI_DELIVERABLES_DIR`).
+**Config:** `deliverables_dir` in `governance.config.yaml` (default `deliverables`) · `send_queue_from`, the day from which a new draft has to name its `consumer` and `ship_by` (default empty: drafts without them are reported in a note, nothing fails).
 
 See `deliverables/README.md` for the full contract and a worked example.
 
@@ -265,11 +345,13 @@ resolved_shard_retirement_days: 90
 
 **Why configurable, not derived:** Giovanni doesn't introspect business cadence. The fork-er knows their own cycle better than any heuristic.
 
-**Override mechanism:** environment variable `GIOVANNI_RESOLVED_SHARD_RETIREMENT_DAYS` overrides config file. Useful for one-off audits ("what would 30d retirement give me?") without committing the change.
+**Override for one run:** every key of the config can be set as `GIOVANNI_<KEY>` in the environment, and that wins over the file. `GIOVANNI_RESOLVED_SHARD_RETIREMENT_DAYS=30` answers "what would 30d retirement give me?" without committing the change. The lint, the scripts and the hooks all take the environment first, then the config, then the default.
 
 ---
 
 ## What the hooks do (in plain English)
+
+Folders and file names in this table are the defaults. The hooks take them from `docs/governance.config.yaml`.
 
 | Hook | Fires when | What it does |
 |---|---|---|
@@ -279,9 +361,10 @@ resolved_shard_retirement_days: 90
 | `hooks/session-start-audit-check.sh` | At Claude Code session start | Warns if audit cadence overdue, L1 over size, strikethrough creep, consistency-check overdue or its findings untriaged. Surfaces only — never spawns an agent. Silent if state files missing (fresh fork). |
 | `hooks/session-start-digest.sh` | At Claude Code session start | Soft reminders from `memory/digest_state.md`: digest overdue (default 12h, `GIOVANNI_DIGEST_THRESHOLD_HOURS`), expired drift acks. Never blocks; silent on missing/malformed state. |
 | `hooks/check-decision-records.sh` | Pre-tool-use of `git commit` (matcher `Bash`, self-filters to commit invocations) | Blocks commit if any staged `memory/decisions/*.md` has empty `trigger_conditions`. Override: `GIOVANNI_SKIP_DECISION_CHECK=1`. |
+| `hooks/git-own-changes-guard.sh` | Pre-tool-use of `git add` / `commit` / `push` (matcher `Bash`, self-filters) | Blocks the forms that take another session's work along: `git add -A` / `.`, `git commit -a`, a push that moves the main branch to anything but an exact commit. The message carries the right form. Only in the project's own working tree; feature branches pass. Off: `own_changes_guard: false`. |
 | `hooks/block-external-writes.sh` | Pre-tool-use of any `mcp__*` tool | Enforces the external write gate in code: write-shaped calls on a demoted channel are **denied**, every other external write is **asked**, reads pass. Demoted channels come from `readonly_channels` in `docs/governance.config.yaml` (or `GIOVANNI_READONLY_CHANNELS`). |
 | `hooks/stop-ephemeral-commit-guard.sh` | Session stop, **only** in an ephemeral environment (`$CLAUDE_CODE_REMOTE`, or `GIOVANNI_EPHEMERAL=1`) | Warns on a dirty tree or unpushed commits. No-op on a persistent machine. |
-| `hooks/check-unmerged-claude-branches.sh` | Session start / stop | Warns if `claude/*` branches exist that aren't merged to `main`. Threshold configurable via `GIOVANNI_BRANCH_WARN_THRESHOLD` (default 1). |
+| `hooks/check-unmerged-claude-branches.sh` | Session start / stop | Warns if `claude/*` branches exist that aren't merged to `main`. Threshold: `branch_warn_threshold` (default 1); the branch: `main_branch`. |
 
 **Trigger configuration** ships with the plugin: `hooks/hooks.json` maps SessionStart / PreToolUse / PostToolUse / Stop to the scripts in `hooks/`, every command anchored on `${CLAUDE_PLUGIN_ROOT}`, and every script reads the project from `$CLAUDE_PROJECT_DIR` rather than from its own location. (Giovanni once shipped hooks with no trigger map at all — executable, committed, never run — and a write gate that was prose only; the map is what makes the gate real.) What a plugin **cannot** carry is permissions, so the other half of the gate — `permissions.ask` / `permissions.deny` and `autoMemoryEnabled: false` — lives in the project's `.claude/settings.json`, written by `/giovanni:init` from `templates/settings.template.json`. Do not add a `hooks` block there: the plugin's hooks would run twice. To switch the hooks off, disable the plugin (`claude plugin disable giovanni@giovanni`); to switch one hook off, a fork edits `hooks/hooks.json` in its own `plugin/` copy.
 
@@ -325,7 +408,9 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `constitution-anchors` | medium | Every constitution H2/H3 has `{#anchor-id}` |
 | `decision-trigger-conditions` | critical | Decision records have non-empty trigger conditions |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
-| `digest-state-size` | medium | `digest_state.md` under its byte cap — state file, not a journal |
+| `deliverables-consumer` | high / medium | A draft dated on or after `send_queue_from` names its `consumer` and `ship_by`, or says it is a working paper and why (a note while the date is not set) |
+| `digest-state-size` | medium | `digest_state.md` under its byte cap, and every entry in it under its own — state file, not a journal |
+| `control-file-size` | high | `CLAUDE.md` with its imports, and `memory/audit_state.md`, under their byte caps — the files that are read whole |
 | `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
 | `hooks-portable-date` | high | Hooks use no single-platform commands (`date -j`, GNU `timeout`, `stat -f`, `readlink -f`) |
 | `domain-leak` | high | Configurable denylist matches caught (fork-time activity) |
@@ -441,7 +526,7 @@ Note the shape of it: nothing failed. No hook fired, no lint finding, no error. 
 
 8. **Skip the classification step** when adding content to memory. Memory authoring rules are binding for a reason — they prevent the four-week decay pattern.
 
-9. **Write to an external / shared system without explicit per-action confirmation.** Reads are free; writes (create / update / delete / post / send / publish) are gated. A generic task instruction is not publish authorization — draft locally, then ask for the specific write. See [External write gate](#external-write-gate).
+9. **Write to an external / shared system without explicit per-action confirmation.** Reads are free; writes (create / update / delete / post / send / publish) are gated. A generic task instruction is not publish authorization — draft locally, then ask for the specific write. The one exception is a procedure's [listed set](#listed-set). See [External write gate](#external-write-gate).
 
 10. **Rename or move a deliverable to encode its status.** Status lives in `deliverables/_registry.yaml` metadata, never in the path — renames break every inbound pointer. See [Deliverables lifecycle registry](#deliverables-registry).
 

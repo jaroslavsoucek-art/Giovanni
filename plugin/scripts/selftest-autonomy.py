@@ -36,7 +36,8 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def run(args, cwd=None, stdin=None, env=None):
     # UTF-8 both ways and in the child: on Windows the default is the ANSI code page, and the
     # Czech test strings below would fail to encode before the child even starts.
-    e = {**os.environ, "PYTHONUTF8": "1", **(env or {})}
+    # Without GIT_*: in a hook, GIT_DIR may name the real repository.
+    e = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, "PYTHONUTF8": "1", **(env or {})}
     e.pop("GIOVANNI_HEADLESS", None) if not (env or {}).get("GIOVANNI_HEADLESS") else None
     return subprocess.run(args, cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", env=e)

@@ -1,0 +1,1 @@
+- A rule that carries its whole story: on Monday the board deck quoted the runway from the old forecast, Sarah asked about it, the number was corrected in the deck and not in the constitution, and on Thursday the investor update quoted it again. So every number in a deck names its source.

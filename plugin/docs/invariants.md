@@ -37,6 +37,7 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `constitution-anchors` | every H2/H3 in the constitution has a stable `{#anchor}` | medium | lint.py |
 | `decision-trigger-conditions` | every decision record has non-empty `trigger_conditions` | high | lint.py |
 | `deliverables-registry` | every `deliverables/` item has a lifecycle entry | medium | lint.py |
+| `deliverables-consumer` | a draft dated on or after `send_queue_from` names its `consumer` and `ship_by`, or says that it is a working paper and why | high / medium (a note while the date is not set) | lint.py |
 | `digest-state-freshness` | `memory/digest_state.md` is not stale beyond threshold | note (reports, does not gate) | lint.py |
 | `domain-leak` | no prior-domain proper nouns in the project's `memory/`, `knowledge/`, `.claude/` | high | lint.py |
 | `hooks-portable-date` | hooks use no single-platform commands | high | lint.py |
@@ -48,7 +49,8 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `topic-shard-frontmatter` | topic shards carry the required frontmatter | medium | lint.py |
 | `workflow-route-table` | route table ↔ `skills/*/procedure.md` + `skills/`, both directions | medium | lint.py |
 | `l1-byte-size` | L1 within its byte budget (the cap line count is blind to) | high | lint.py |
-| `digest-state-size` | `digest_state.md` is a state file, not a journal | medium | lint.py |
+| `digest-state-size` | `digest_state.md` is a state file, not a journal: 32 KB for the file, 4 KB for one entry | medium | lint.py |
+| `control-file-size` | the files read whole stay within a byte budget: `CLAUDE.md` with its imports 40,000 B, `memory/audit_state.md` 8 KB | high | lint.py |
 | `topic-shard-stale` | an active shard must not freeze — refresh or retire | medium | lint.py |
 | `resolved-shard-status` | `_resolved/` holds only resolved shards; resolved shards get filed | medium | lint.py |
 | `agent-roster-match` | agent files ↔ roster rows ↔ declared model | medium | lint.py |
@@ -73,6 +75,7 @@ Hooks warn or gate in the moment. They are **additive** to lint, never a substit
 | `session-start-audit-check.sh` | audit cadence, L1 size, strikethrough creep, consistency-check cadence + pending triage | warns |
 | `session-start-digest.sh` | digest cadence, expired drift acks; records the plugin root for the git gates and reinstalls an outdated Giovanni pre-commit hook after a plugin update | warns |
 | `check-decision-records.sh` | no commit with an empty `trigger_conditions` | blocks |
+| `git-own-changes-guard.sh` | a session stages, commits and pushes only its own work: no `git add -A`, no `git commit -a`, the main branch moves only to an exact commit | blocks |
 | `check-unmerged-claude-branches.sh` | no forgotten unmerged `claude/*` branches | warns |
 | `block-external-writes.sh` | external writes gated per action; demoted channels denied | gates |
 | `stop-ephemeral-commit-guard.sh` | no unsaved work at the end of an ephemeral session | warns |
@@ -82,14 +85,16 @@ Hooks warn or gate in the moment. They are **additive** to lint, never a substit
 | `stop-session-record.sh` | the session's generalised shape (no prompt text) is recorded for the learning loop | records |
 | `prompt-correction.sh` | a correction is classified (skill-fix / rule / one-off) and logged before work continues | reminds |
 
-Every hook is shell form — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<file>.sh"` — and sources `hooks/lib/env.sh` first (interpreter + UTF-8 per platform). CI asserts the form and runs `scripts/platform-smoke.sh` on Linux and Windows.
+Every hook is shell form — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<file>.sh"` — and sources `hooks/lib/env.sh` first (interpreter + UTF-8 per platform). Shell code reads a setting of the project with `giovanni_config` from that file, never from the environment by itself: a script that did ignored the config, and a renamed folder left its map stale with a clean lint (`test-config.py` holds it). CI asserts the form and runs `scripts/platform-smoke.sh` on Linux and Windows.
 
 ## Enforced by cadence (a human runs it)
 
 | Id | Invariant | Cadence | Trigger |
 |---|---|---|---|
+| `watch-scan` | every watch-list item is checked at its source; one that needs somebody to act is escalated once, with addressee, date and text | 7 d | due date in L1 § System hygiene, no hook |
 | `audit-light` | L1 reconciled against reality (dates, statuses) | 14 d | hook warns |
 | `trajectory-cap` | a stakeholder profile keeps its 10 newest trajectory entries; older ones live verbatim in `stakeholders/_history/<slug>.md` | 14 d | light audit, second step |
+| `send-queue` | a draft whose `ship_by` has come, or that never said who it is for and when it goes, gets a verdict: send, kill or re-date | 14 d | light audit, third step |
 | `audit-full` | section-by-section L1 review, shard graduation, archival | 35 d | hook warns |
 | `shard-retirement` | resolved shards move to `topics/_resolved/` | 60 d | full audit |
 | `consistency-check` | 8 semantic drift checks the linter cannot reach, incl. knowledge↔knowledge and outbound published pages | weekly | `/giovanni:consistency-check` |
@@ -108,11 +113,17 @@ These are real rules — stated in `CLAUDE.md` or `docs/governance.md`, binding 
 | `read-doctrine` | synthetic outputs are not inputs; claims carry their original anchor | needs to read meaning, not shape | `consistency-checker` agent, partially |
 | `browser-read-only` | UI fallback never types into a composer | the harness cannot distinguish a search box from a composer | none possible — stated in the workflow, held by the agent |
 | `subagent-transcript-ban` | never read a subagent's raw transcript | no hook sees the read | none planned |
-| `external-write-per-action` | the confirmation names the destination and the action | the gate can force a prompt, not judge the answer | partial: `block-external-writes.sh` |
+| `external-write-per-action` | the confirmation names the destination and the action; a procedure with a fixed write set may ask once, over the whole list (`docs/governance.md#listed-set`); a republish also names who can see the page now (`docs/governance.md#republish-audience`) | the gate can force a prompt, not judge the answer | partial: `block-external-writes.sh` |
+| `other-seats-artifact` | nothing is written to a log or a plan another seat owns, not even on items assigned to the principal | the gate sees a tool and an item, not whose artifact it is | partial: `block-external-writes.sh` asks on every write, but one yes to "clean up my tasks" covers it |
+| `escalate-once` | an escalation names its addressee, its date and the finished text; when the same item comes up again, the principal picks a move instead (`docs/governance.md#watch-scan`) | knowing that it is the same item as last time means reading both | partial: an item with no move is carried as `STUCK` into the light audit. The form of the line could be linted |
 | `thread-supersession` | a cited thread message comes with the thread's last message and a supersedes verdict | needs to read meaning | partial: puller contract emits `→ tail:` on every thread bullet |
 | `asymmetric-test` | ranked output is checked for corrections that only ever raise urgency | judgement about direction of a correction | partial: digest renders `⚠ asymmetry: N↑ / 0↓` |
-| `target-not-state` | a claim about today's state carries a primary anchor, or is labelled as a target | needs to read meaning | `adversarial-reviewer` / `consistency-checker`, when they are run |
+| `said-not-decided` | a sentence said in a meeting changes canon only through the owner of the decision, and a quote is checked against the transcript before it is rendered (`docs/digest.md#transcripts`) | needs to know who owns what, and to read the text | partial: the puller types a finding `DECISION` only when an owner said it; the flag offers `verify` |
+| `target-not-state` | a claim about today's state carries a primary anchor, or is labelled as a target | needs to read meaning | partial: `deliverable-reviewer` check 0 and `adversarial-reviewer` Pass 1 block a draft on it, when they are run |
+| `verified-means-fixed` | a "verified" date moves only in the commit that fixes what the check found, or with a written reason why nothing changed | needs a register of verified claims, and not every project keeps one | a project with a register can lint it: blame the date, then look at what that commit changed |
+| `verify-before-estimate` | a claim about the organisation with no anchor in the repo is looked up in its own sources before it becomes an estimate or a question | no hook sees a lookup that did not happen | none planned |
 | `source-tail-first` | the tail of every source of an ask is read before a verdict or a draft | no hook sees what was not read | partial: the item ledger keeps each ask's `src`; the digest response sub-flow names the step |
+| `people-data-outside-repo` | raw research data and performance figures about named people never enter the repo; findings come in without identities | a path outside the repo cannot be linted, and a name next to a quote takes reading | partial: `pii-scan` covers what is learned from chat history |
 | `question-with-options` | uncertainty about what the principal means becomes a question with 2–4 named options | "am I unsure" cannot be measured | none possible |
 | `done-criteria` | non-trivial ad-hoc work starts with criteria and ends with a verdict per criterion | a conversation cannot be linted | none possible |
 | `decision-propagation` (completeness) | the Propagation list names *every* copy of the old state, and ticked lines were really patched | judgement | lint holds the section and the published line; the consistency check measures completeness afterwards |
@@ -128,9 +139,15 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 
 ### `rules-register`
 
-- **Rule:** each rule in `CLAUDE.md` is one line plus a pointer. A new rule is one line there and one entry here, in the same commit. `CLAUDE.md` stays under ~200 lines.
-- **Why:** in the source implementation the operating file had grown to 402 lines and 41 KB, most of it incident narrative appended after each failure. Moving the narrative into a register cut it to 155 lines and 22 KB, and no rule was dropped. The opposite failure is a rule with no reason attached: the first person who finds it inconvenient relaxes it. The register keeps the reason without making every turn pay for it.
-- **Enforced by:** lint `rules-register-pointers` (no dangling pointer). File size: audit cadence.
+- **Rule:** each rule in `CLAUDE.md` is one line plus a pointer. A new rule is one line there and one entry here, in the same commit. `CLAUDE.md` stays under ~200 lines and under its byte cap.
+- **Why:** in the source implementation the operating file had grown to 402 lines and 41 KB, most of it incident narrative appended after each failure. Moving the narrative into a register cut it to 155 lines and 22 KB, and no rule was dropped. Later it was back at 34 KB in 172 lines: the line target held, and the lines had grown. The opposite failure is a rule with no reason attached: the first person who finds it inconvenient relaxes it. The register keeps the reason without making every turn pay for it.
+- **Enforced by:** lint `rules-register-pointers` (no dangling pointer) and `control-file-size` (bytes, imports included).
+
+### `other-seats-artifact`
+
+- **Rule:** never write to an artifact another seat owns: a risk log, a delivery plan, a decision log. No due date, status, assignee, comment or closing, not even on an item assigned to the principal, and not even inside a cleanup the principal approved. Read it freely. Prepare the change as text for the owner: what to change and why.
+- **Why:** in the source the principal approved a cleanup of their own tasks. Two of the items were risks in the project manager's log that happened to be assigned to the principal, and the agent moved their dates with the rest. The yes had been given to the cleanup as a whole, so the write gate stopped nothing. The owner of a log reads its dates as their own. When somebody else moves them, the log stops being a source for anyone.
+- **Enforced by:** nothing beyond the write gate, which asks about a tool and an item and cannot say whose log it is.
 
 ### `thread-supersession`
 
@@ -170,9 +187,9 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 
 ### `stage-own-changes`
 
-- **Rule:** a commit stages only what this session changed: files by name, never `git add -A` or `.`. In a file another session also edited, only this session's hunks go into the index, and the working copy is left alone. Read `git diff --cached` before committing and check it carries nobody else's entries.
-- **Why:** in the source, two sessions shared one working tree. One of them committed the whole deliverables registry, which by then also held the other session's new entry, without that session's file. The committed registry pointed at a file that existed nowhere in history. The pre-push lint stopped the push and a second commit repaired it; without that gate a broken registry would have landed on the main branch. It recurs, because a shared file is where two sessions meet, and the registry changes in nearly every commit that ships a deliverable. A scheduled run plus an interactive session is already two sessions.
-- **Enforced by:** partly. The pre-commit lint gate runs on HEAD + staged, which is the tree the commit creates, so a registry entry whose file is not in the commit fails `deliverables-registry` before the commit exists. (The source needed a separate blocking check for this, because its pre-commit only regenerated indexes and left linting to pre-push.) Own hunks in every other shared file are judgment; no hook can tell whose line it is.
+- **Rule:** a commit stages only what this session changed: files by name, never `git add -A` or `.`. In a file another session also edited, only this session's hunks go into the index, and the working copy is left alone. Read `git diff --cached` before committing and check it carries nobody else's entries. A push to the branch everybody shares names an exact commit, `git push origin <sha>:<branch>`, never the branch or `HEAD`. Before it, `git log origin/<branch>..<sha>`; if a commit there is not this session's, stop and tell the principal.
+- **Why:** in the source, two sessions shared one working tree. One of them committed the whole deliverables registry, which by then also held the other session's new entry, without that session's file. The committed registry pointed at a file that existed nowhere in history. The pre-push lint stopped the push and a second commit repaired it; without that gate a broken registry would have landed on the main branch. It recurs, because a shared file is where two sessions meet, and the registry changes in nearly every commit that ships a deliverable. A scheduled run plus an interactive session is already two sessions. A month later, with this rule in the operating file, a commit took what a parallel session had staged, because the index is shared too. Two days after that, `git push origin main` carried a commit another session had just added, and the same day it happened the other way round. That is when the hook was written.
+- **Enforced by:** partly. The pre-commit lint gate runs on HEAD + staged, which is the tree the commit creates, so a registry entry whose file is not in the commit fails `deliverables-registry` before the commit exists. (The source needed a separate blocking check for this, because its pre-commit only regenerated indexes and left linting to pre-push.) Own hunks in every other shared file are judgment; no hook can tell whose line it is. `hooks/git-own-changes-guard.sh` stops the commands that take everything: `git add -A` / `.`, `git commit -a`, and a push that moves the main branch to anything but an exact commit. It cannot tell whose commit lies in the range, because every session commits under the same name, and it does not see what a plain `git commit` finds in the index. Those two looks stay with the session. `scripts/test-git-own-changes-guard.py` holds the forms and their decisions. Off with `own_changes_guard: false`.
 - **Not covered, on purpose:** the autonomy layer's automatic backup (`hooks/lib/autonomy.py`) commits every changed file under `autonomy.auto_commit_paths`, whichever session changed it. That is what a backup of working state is for. It is also one more reason canon lives under `confirm_paths`: a path where a half-finished edit from another session must not be committed does not belong in the automatic list.
 
 ### `question-with-options`
@@ -193,7 +210,30 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 
 - **Rule:** a decision record, a proposal, a topic shard, a digest line and a field in an API describe a target or a navigation state. None of them is today's reality. A claim about the current state (how the code behaves, who sends what, what an event is called, where a ticket stands) carries a primary anchor: code at `path:line` on the main branch, the live tail of the thread read through its parent message, or the live tracker record. Without one it is labelled as what it is: `[target: decision <date>]` or `[DERIVED: <path>]`.
 - **Why:** an amendment to the read doctrine, added in the source after four one-off corrections with the same cause in two days. A data source was inferred from the name of a data-transfer object. A sender identity was taken from a decision record that said who *should* send. An event name was quoted from a taxonomy proposal that was never built. A ticket's state was read from a shard, and from a thread opened through a reply instead of its parent, which hid the later messages. Each time the repo was read as evidence of the world. The repo is navigation: it says where to look.
-- **Enforced by:** nothing new. Same root as `read-doctrine`; the reviewers flag it when they are run.
+- **Enforced by:** the two reviewers, when they are run: an unanchored claim about today blocks the draft (`agents/deliverable-reviewer.md` check 0, `agents/adversarial-reviewer.md` Pass 1). Nothing outside a review.
+
+### `verified-means-fixed`
+
+- **Rule:** when a check finds a false claim, the correction goes into the document that makes the claim, in the same commit as the new "verified" date. A check that found nothing says so next to the date. A list of corrections kept anywhere else is a to-do, and is called that.
+- **Why:** in the source a re-verification of two sections of the constitution found four of five claims false. The corrections were written into the register of verifications and nowhere else. For 91 days the register said "verified" while the constitution said the false thing, and one patch in that time brought invented names back. A lint watched the age of the last check all along and was satisfied. It measured whether somebody had looked, not whether the result had arrived.
+- **Enforced by:** nothing here. The source now has a lint for it: it blames the line with the date, finds the commit, and checks that the same commit changed the document. That takes a register of verified claims. A project that keeps one can add the lint to its own `scripts/lint_rules/`.
+
+### `verify-before-estimate`
+
+- **Rule:** a claim about how the organisation or its product works, with no anchor in the repo, goes first to the source that would know: the help centre, the internal knowledge base, the dated changelog, the developer docs, a public register. Only then does it become `[ESTIMATE]` or a question to a person. Text that carries no date of its own is cited by the date its index was built, `[FACT: <source>, index built <date>, <path>]`, and never called current; only an entry that shows its own date may be quoted with it. A page behind a sign-in you do not have is handed over as a link. You do not summarise it from a search snippet.
+- **Why:** in the source the first three queries to the company's own knowledge bases found what five months of digests had not: who already owned a piece of the launch, and a gap in the product that another team had already written down. The digest hears what people say in channels it follows. It does not hear what a team wrote into its own documentation.
+- **Enforced by:** nothing.
+
+### `people-data-outside-repo`
+
+- **Rule:** two kinds of data about people stay outside git, outside every mirror of it and outside `deliverables/`.
+  - **What people told you in research:** recordings, transcripts, notes, the study file with their names. The repo gets a pointer to the folder and the findings without identities: a segment, or "respondent 3". Never a name and a quote together.
+  - **How named people perform:** nothing comes in. No figure about a named person in memory, a deliverable, a commit message, a brief, a chat channel or the tracker. The measurement itself does not rank people and has no single score; each person is compared with their own past. Whoever leads them knows about it before anybody uses it.
+
+  The folder is named in `CLAUDE.local.md`, which is gitignored.
+- **Why:** git keeps what it was given. A file deleted tomorrow stays in the history, and the history goes along when the repo is cloned, moved or shared. Without a rule the default wins: in the source fifteen profiles of named colleagues stood in the repo with no classification until an audit found them. Interview transcripts were next: by default the first analysis would have gone into `deliverables/`, which is both tracked and mirrored.
+- **Does not apply to:** stakeholder profiles. They are in the repo by design and carry their own rules (`memory/stakeholders/README.md`).
+- **Enforced by:** nothing. `/giovanni:init` puts `CLAUDE.local.md` into `.gitignore`; a folder outside the repo cannot be linted.
 
 ### `source-tail-first`
 

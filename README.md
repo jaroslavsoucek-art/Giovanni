@@ -145,7 +145,7 @@ files disagree, the higher row wins.
 | **Decisions** | `memory/decisions/` | Why canon says what it says. | A record without `trigger_conditions` cannot be committed. A decision that reverses an earlier one must list every place the old state still lives, published pages included. |
 | **Working memory** | `memory/CLAUDE_MEMORY.md` (L1), `memory/topics/` (L2) | What is being tracked right now. Expected to be stale within days. | L1 warns at 300 lines and fails at 400; strikethrough as a soft delete is capped; a resolved topic is retired, not left to rot. |
 | **Deep storage** | `memory/archive/`, `briefs/`, `stakeholders/`, `audits/` (L3) | What happened. | Stakeholder trajectories are append-only; an archived item carries why it was archived and where the live record is. |
-| **Drafts** | `deliverables/` | Nothing. A draft may contradict everything above. | A lifecycle registry (opt-in) so a draft is never mistaken for something sent. |
+| **Drafts** | `deliverables/` | Nothing. A draft may contradict everything above. | A lifecycle registry (opt-in): a draft is never mistaken for something sent, and it says who it is for and by when it goes. |
 | **Indexes** | `memory/MAP.md`, `knowledge/INDEX.md` | Navigation only. | Generated, never edited by hand; lint compares them with a fresh regeneration on every commit. |
 
 Two rules hold the structure up:
@@ -202,7 +202,7 @@ The first two rows run on their own. The rest are run by you or on a clock
 
 | When | What runs | What it catches |
 |---|---|---|
-| Every commit and every push | 32 lint checks in the git hooks, automatic | A stale index, a decision with no trigger conditions, a reversal with no propagation list, an overgrown L1, an unverified silence counter, a README that omits something runnable. |
+| Every commit and every push | 34 lint checks in the git hooks, automatic | A stale index, a decision with no trigger conditions, a reversal with no propagation list, an overgrown L1, an unverified silence counter, a README that omits something runnable. |
 | Every edit | Claude Code hooks, automatic | Indexes regenerate; a constitution edit is checked for its supersede pointer; in the autonomy layer, canon cannot be edited without your yes. |
 | Every day | `/giovanni:digest` | Where your sources say something the canon does not. A drift counts as seen only when you answered the run that showed it. |
 | Every week | `/giovanni:consistency-check`, 8 semantic checks | Memory that contradicts the constitution, a decision that never reached canon, a superseded term back in live text, a published page that canon has left behind. |
@@ -214,9 +214,9 @@ The first two rows run on their own. The rest are run by you or on a clock
 
 A system that claims to guard the truth should say where it does not.
 
-- **Fourteen binding rules are checked by no code**, because checking them
-  means reading meaning: was the tail of the thread read, is this sentence a
-  target or a state. They are listed with the reason and whatever partial
+- **Some binding rules are checked by no code**, because checking them means
+  reading meaning: was the tail of the thread read, is this sentence a target
+  or a state. Every one of them is listed with the reason and whatever partial
   guard exists in [`plugin/docs/invariants.md`](plugin/docs/invariants.md)
   § Declared but unenforced. An unenforced rule nobody lists is one bad
   session away from being a former rule.
@@ -479,7 +479,7 @@ proprietary content carried over. See
 | **4-layer memory** | `plugin/skeleton/memory/` (templates, examples, README — copied into your repo by `/giovanni:init`) | MAP → operational shortcut → topic shards → deep storage. Graduation criteria, hard limits, audit cadence. |
 | **Living constitution** | `plugin/skeleton/knowledge/` | Single source of truth, commit-traceable, anchor IDs, supersedes-pointer, auto-INDEX. |
 | **Per-stakeholder profiles** | `plugin/skeleton/memory/templates/stakeholder.template.md`, `plugin/docs/stakeholder-profiles.md` | Sentiment-trajectory time-series, communication style, predicted reactions, 6-value relationship-type enum. |
-| **Daily digest** | `plugin/skills/digest/`, `plugin/skeleton/memory/digest-*.template.md`, `plugin/docs/digest.md` | 9-step procedure, parallel source-puller fan-out, drift detection with ack expiry, brief auto-gen ≤48h. Drifts and asks keep their state across runs in an item ledger with one writer (`plugin/scripts/digest-items.py`): an item is "seen" when the principal answered the run, not when a run rendered it. |
+| **Daily digest** | `plugin/skills/digest/`, `plugin/skeleton/memory/digest-*.template.md`, `plugin/docs/digest.md` | 9-step procedure, parallel source-puller fan-out, drift detection with ack expiry, brief auto-gen ≤48h. Drifts and asks keep their state across runs in an item ledger with one writer (`plugin/scripts/digest-items.py`): an item is "seen" when the principal answered the run, not when a run rendered it. Meeting transcripts have a ledger of their own (`plugin/scripts/transcript-ledger.py`), so an outage leaves no hole. |
 | **Agents** | `plugin/agents/` (operational, shipped) · `.claude/agents/` (framework architects, not shipped) | 8 operational workers as `giovanni:<name>` — generic, model-tagged, tool-scoped, isolated context. Roster: `plugin/docs/agent-roster.md`. |
 | **Skills** | `plugin/skills/` | `/giovanni:init`, `digest`, `consistency-check`, `consistency-review`, `pulse`, `market-radar`, `review`, `redline`, `inbox`, `learn`, `learn-history`, `schedule`. Procedures sit beside the skill that runs them. |
 | **Adversarial-as-default review** | `plugin/agents/adversarial-reviewer.md`, `plugin/skills/review/procedure.md`, `plugin/docs/adversarial.md` | `SHIP / REWRITE / KILL` (no compounds), strongest-counter-case requirement, default-critical. |
@@ -491,7 +491,7 @@ proprietary content carried over. See
 Loose by design — the live lists are one command away (`bash plugin/scripts/lint.sh --list`, `claude plugin details giovanni`).
 
 - 7 architect agents (framework, `.claude/agents/`) + 8 operational agents (plugin) = 15
-- 12 skills · 4 procedures · 32 lint checks (27 Python rules + 5 bash) · 14 hooks
+- 12 skills · 4 procedures · 34 lint checks (29 Python rules + 5 bash) · 15 hooks
 - 9 memory templates + 9 worked Lattice examples · 1 living-constitution template · 1 operating contract (`plugin/templates/CLAUDE.template.md`)
 - 11 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
 - 1 fully-filled reference instance (`examples/lattice-finance/`) validated in CI

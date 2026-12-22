@@ -44,9 +44,10 @@
 # whenever another session has unstaged changes: the lint regenerates the map with that
 # session's files in it, finds the (correct) committed map "stale", and blocks the
 # commit. Linting the tree being committed is also the honest gate: the working tree is
-# not what lands. The machine-local lint config (docs/governance.config.yaml, untracked
-# in the framework repo because its denylist names the source domain) is copied in, or
-# the domain-leak check would run with an empty denylist and pass.
+# not what lands. A machine-local config (docs/governance.config.yaml, untracked in the
+# framework repo because its denylist names the source domain) is copied in, or the
+# domain-leak check would run with an empty denylist and pass. It is copied before the
+# regen: the generators take the folder names from it.
 #
 # WHY EVERY COMMIT REGENERATES, NOT ONLY ONE THAT TOUCHES THE SOURCE DIRS
 # The source started with a precise list of which paths feed which generator. The
@@ -89,14 +90,6 @@ fi
 # git runs this hook in Git Bash and `python3` is often missing or a Store stub).
 . "${PLUGIN}/hooks/lib/env.sh"
 
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
-DELIVERABLES_DIR="${GIOVANNI_DELIVERABLES_DIR:-deliverables}"
-
-INDEX_OUT="${KNOWLEDGE_DIR}/INDEX.md"
-MAP_OUT="${MEMORY_DIR}/MAP.md"
-REG_OUT="${DELIVERABLES_DIR}/REGISTRY.md"
-
 # ---------- 1. regen generated indexes from HEAD + staged ----------
 
 STAGE_WT=""
@@ -120,6 +113,9 @@ build_stage_worktree() {
             (unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE; git worktree remove --force "${wt}") >/dev/null 2>&1 || rm -rf "${wt}"
             return 1
         fi
+    fi
+    if [ -f docs/governance.config.yaml ] && ! git ls-files --error-unmatch docs/governance.config.yaml >/dev/null 2>&1; then
+        mkdir -p "${wt}/docs" && cp docs/governance.config.yaml "${wt}/docs/governance.config.yaml"
     fi
     STAGE_WT="${wt}"
 }
@@ -158,7 +154,17 @@ regen() {
 STAGED=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMRD)
 
 # One HEAD+staged worktree serves both the regen and the lint gate.
-if [ -n "${STAGED}" ] && ! build_stage_worktree; then
+FALLBACK=0
+if [ -n "${STAGED}" ] && ! build_stage_worktree; then FALLBACK=1; fi
+
+# The folder names come from the tree being committed: a commit that renames a folder
+# carries the new name in its config.
+giovanni_config "${STAGE_WT:-${REPO_ROOT}}"
+INDEX_OUT="${KNOWLEDGE_DIR}/INDEX.md"
+MAP_OUT="${MEMORY_DIR}/MAP.md"
+REG_OUT="${DELIVERABLES_DIR}/REGISTRY.md"
+
+if [ "${FALLBACK}" -eq 1 ]; then
     echo "⚠  pre-commit: could not build the HEAD+staged worktree — regen and lint run on the working tree instead." >&2
     UNSTAGED=$(git -c core.quotepath=off diff --name-only -- "${KNOWLEDGE_DIR}" "${MEMORY_DIR}" "${DELIVERABLES_DIR}/_registry.yaml" 2>/dev/null \
         | grep -vxF -e "${INDEX_OUT}" -e "${MAP_OUT}" -e "${REG_OUT}" || true)
@@ -194,10 +200,6 @@ if [ "${GIOVANNI_SKIP_LINT:-0}" = "1" ]; then
 fi
 
 LINT_ROOT="${STAGE_WT:-${REPO_ROOT}}"
-if [ -n "${STAGE_WT}" ] && [ -f docs/governance.config.yaml ] \
-    && ! git ls-files --error-unmatch docs/governance.config.yaml >/dev/null 2>&1; then
-    mkdir -p "${STAGE_WT}/docs" && cp docs/governance.config.yaml "${STAGE_WT}/docs/governance.config.yaml"
-fi
 
 # The framework repo carries the plugin inside the tree being committed; lint THAT copy,
 # so a commit that changes a lint rule is gated by the rule it commits.
