@@ -254,15 +254,15 @@ For each new fact / decision from Step 4/5 (post-synthesis):
    - Active topic shards (`memory/topics/`)
    - Active blockers list
 
-2. **Apply drift definitions** from `digest_sources.md`:
+2. **Apply the drift definitions** in `memory/digest_sources.md` § Drift definition. That list is the only one: its letters go into the ledger keys, so a second list with other letters would give one drift two keys. The shipped set:
    - (a) Source claim X contradicts canonical claim Y
-   - (b) Untracked knowledge / constitution edit since last_run
-   - (c) Decision record exists but knowledge / constitution not updated to reflect
-   - (d) Cross-file contradiction inside `knowledge/`
-   - (e) Profile sentiment shift unprocessed in canonical state
-   - (f) Other domain-specific drift definitions configured in fork
+   - (b) Canonical edit since last_run with no CHANGELOG entry
+   - (c) Profile sentiment shift not yet in the profile
+   - (d) Contradiction between canonical files, including a decision record the constitution does not reflect
+   - (e) Calendar reality contradicts a topic shard
+   - any further letter is the fork's own
 
-3. **Give every candidate its key, then filter.** The key is the drift's fingerprint: `<type>|<anchor>`, where the type is the letter of the definition above and the anchor is what the drift is *about* (a canonical file and line, a decision record, a profile), never its wording. A drift that is reworded tomorrow must land on the same key. Suppress a candidate whose key is `ACKED` or `CLOSED` in the ledger (Step 1), and one that matches a verbal ack in `active_acks`. A closed key that comes back for a genuinely new reason is flagged with `--reopen` at emit, and the render says what is new.
+3. **Give every candidate its key, then filter.** The key is the drift's fingerprint: `<type>|<anchor>`, where the type is the letter of the definition in the config and the anchor is what the drift is *about* (a canonical file and line, a decision record, a profile), never its wording. A drift that is reworded tomorrow must land on the same key. Suppress a candidate whose key is `ACKED` or `CLOSED` in the ledger (Step 1), and one that matches a verbal ack in `active_acks`. A closed key that comes back for a genuinely new reason is flagged with `--reopen` at emit, and the render says what is new.
 
 4. **Re-evaluate expired acks:** a key under `ACK EXPIRED` in the ledger, or an expired verbal ack in `digest_state.md`, is checked again. Still applies → flag it (it re-enters as unseen). Gone → do nothing; `emit` closes the ledger item.
 
