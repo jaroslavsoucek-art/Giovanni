@@ -491,7 +491,7 @@ proprietary content carried over. See
 Loose by design — the live lists are one command away (`bash plugin/scripts/lint.sh --list`, `claude plugin details giovanni`).
 
 - 7 architect agents (framework, `.claude/agents/`) + 8 operational agents (plugin) = 15
-- 12 skills · 4 procedures · 33 lint checks (28 Python rules + 5 bash) · 14 hooks
+- 12 skills · 4 procedures · 33 lint checks (28 Python rules + 5 bash) · 15 hooks
 - 9 memory templates + 9 worked Lattice examples · 1 living-constitution template · 1 operating contract (`plugin/templates/CLAUDE.template.md`)
 - 11 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
 - 1 fully-filled reference instance (`examples/lattice-finance/`) validated in CI

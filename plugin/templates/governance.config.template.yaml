@@ -195,8 +195,16 @@ domain_leak_allowlist:
 readonly_channels: []
 
 # ----------------------------------------------------------------------
-# Branch warning
+# Git
 # ----------------------------------------------------------------------
+
+# Own-changes guard. Default: true. Two sessions in one working tree share its
+# index and its HEAD, and a scheduled run plus you is already two. The hook
+# stops `git add -A` / `.`, `git commit -a`, and a push that moves the main
+# branch to anything but an exact commit (`git push origin <sha>:main`).
+# Feature branches are pushed as usual. Set false if one session at a time
+# works here. Why: docs/invariants.md#stage-own-changes
+own_changes_guard: true
 
 # Threshold for `check-unmerged-claude-branches.sh` warning.
 # Default: 1 (warn on any unmerged claude/* branch).
@@ -204,7 +212,8 @@ readonly_channels: []
 # Override via env: GIOVANNI_BRANCH_WARN_THRESHOLD
 # branch_warn_threshold: 1
 
-# Main branch name. Default: main.
+# Main branch name. Default: main (the own-changes guard also knows master and
+# the remote's default branch).
 # Override via env: GIOVANNI_MAIN_BRANCH
 # main_branch: main
 

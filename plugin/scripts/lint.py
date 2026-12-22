@@ -144,6 +144,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # templates/governance.config.template.yaml; mechanism in docs/autonomy.md.
     "inbox": {},
     "autonomy": {},
+    # hooks/lib/git_guard.py: a session stages, commits and pushes only its own work.
+    "own_changes_guard": True,
     "learning": {},
     "schedule": [],
 }

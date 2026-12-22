@@ -151,7 +151,7 @@ Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`sourc
 - **Conventional commits:** `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, plus `decision:` for decision records and `docs(memory):` / `docs(constitution):`.
 - **One commit = one logical decision.** Don't bundle a memory update with an architectural change.
 - **Commit and push only when asked.** Show the diff first.
-- **Stage only what this session changed.** Files by name, never `git add -A` or `.`; in a file another session also edited, only your own hunks; read `git diff --cached` before committing (→ `docs/invariants.md#stage-own-changes`).
+- **Stage only what this session changed.** Files by name, never `git add -A` or `.`; in a file another session also edited, only your own hunks; read `git diff --cached` before committing. **Push an exact commit:** `git log origin/<main_branch>..<sha>`, then `git push origin <sha>:<main_branch>`; a commit there that is not yours = stop and say so (→ `docs/invariants.md#stage-own-changes`).
 - `CHANGELOG.md` for meaningful changes (decisions, milestones, structural shifts) — not every commit.
 
 ---
