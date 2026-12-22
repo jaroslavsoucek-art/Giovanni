@@ -17,6 +17,8 @@ and no fixture can see:
     memory_dir, and two hints sent the agent to a folder the project does not have
   - init scaffolds into the folders of the config, and another run adds nothing beside them: a
     project that had renamed its constitution, as the setup guide suggests, got a blank second one
+  - the audit dates that init seeds, and those of the bundled example, are in the form the
+    session-start hook reads: the example had them in prose, and was never overdue
   - a frozen project (snapshot_date) is as old as it was on its day, at session start as in the lint
   - without PyYAML, or with a config nobody can read, the defaults apply and no hook fails
   - a setting is read through giovanni_config (hooks/lib/env.sh), with the default the template
@@ -344,11 +346,25 @@ def test_init(tmp: Path) -> None:
     for name in ("memory", "knowledge", "deliverables"):
         check(not (repo / name).exists(), f"init created {name}/ although the config names it otherwise")
     check("notes/.telemetry/" in read(repo / ".gitignore").splitlines(), "the telemetry of a renamed memory_dir is not in .gitignore")
+    out = hook(repo, "session-start-audit-check.sh", GIOVANNI_AUDIT_FULL_CADENCE_DAYS="-1", GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS="-1").stdout
+    check("Full memory-audit overdue: 0d" in out and "Light audit overdue: 0d" in out, f"the hook cannot read the audit dates init seeds: {out!r}")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "init", "--no-verify")
     p = shell(repo, "scripts/init-fork.sh", "--yes", "--skip-regen")
     changed = git(repo, "status", "--porcelain", "-uall", "--", ".gitignore", "notes", "docs/handbook", "outbox", "memory", "knowledge", "deliverables").stdout
     check(p.returncode == 0 and not changed, f"a second run of init is not a no-op in the folders of the config: {changed[:300]}")
+
+
+def test_example(tmp: Path) -> None:
+    source = PLUGIN.parent / "examples" / "lattice-finance"
+    if not source.is_dir():
+        return                                          # an installed plugin comes without it
+    repo = tmp / "example"
+    shutil.copytree(source, repo)
+    out = hook(repo, "session-start-audit-check.sh").stdout
+    check(not out, f"the example is past a cadence of its own: {out!r}")
+    out = hook(repo, "session-start-audit-check.sh", GIOVANNI_AUDIT_FULL_CADENCE_DAYS="13", GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS="5").stdout
+    check("Full memory-audit overdue: 14d" in out and "Light audit overdue: 6d" in out, f"the hook cannot read the audit dates of the example: {out!r}")
 
 
 def test_defaults_when_the_config_cannot_be_read(tmp: Path) -> None:
@@ -392,7 +408,7 @@ def main() -> int:
         test_demoted_channels(tmp)
         tests = [test_every_script_asks_the_one_reader, test_python_scripts]
         if find_bash():
-            tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks, test_init,
+            tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks, test_init, test_example,
                       test_defaults_when_the_config_cannot_be_read]
         else:
             print("  note: no usable bash on PATH — the hooks and shell scripts were not run")

@@ -230,7 +230,7 @@ Before adding content to memory, classify. **Default is NOT L1.** L1 is a restri
 | **35 days** | L1 full audit | Step 0: diff the agentic-surface baseline (`<plugin>/scripts/build-claude-baseline.sh --dry`). Then section-by-section review; archive resolved items; graduate hot items to shards |
 | **60 days** | Resolved shard retirement | Move `topics/<slug>.md` to `topics/_resolved/<slug>.md` if `status: resolved` and untouched |
 
-Cadence state lives in `memory/audit_state.md` (one canonical file with last-run dates + thresholds). Session-start hook warns when overdue.
+Cadence state lives in `memory/audit_state.md`: one line per audit with the date of the last one (`- last_audit_full: YYYY-MM-DD`, `- last_audit_light: …`). The session-start hook looks for exactly these lines and warns when one is overdue. The cadences are in `docs/governance.config.yaml`.
 
 ---
 
