@@ -452,9 +452,10 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py verdict --run <date of the
 Then act on each verdict:
 
 **`#N confirm`:**
-1. Propose specific patch (file + line + diff).
-2. Wait for `commit` or principal-supplied refinement.
-3. On `commit`: Edit + `git add` + `git commit` with appropriate prefix (`decision:` or `docs(<canonical>):`) + check whether `CHANGELOG.md` needs update.
+1. Trace the statement before touching canon: who said it first and where, and where the work under it stands (the ticket's history and blockers, the sprint, the thread's tail). A status report that repeats something we said ourselves, or asks about it, changes nothing in canon: say so and propose `verify` with the owner, or a note on the state of the work in the shard.
+2. Propose specific patch (file + line + diff), with the original statement as its anchor.
+3. Wait for `commit` or principal-supplied refinement.
+4. On `commit`: Edit + `git add` + `git commit` with appropriate prefix (`decision:` or `docs(<canonical>):`) + check whether `CHANGELOG.md` needs update.
 
 **`#N ignore Nd`** (where N is days): nothing more to do. The ledger holds the ack and its expiry; Step 8 will not flag the key until it runs out. Do **not** also write a line into `digest_state.md` § Active acks (lint: `digest-items-ledger`).
 

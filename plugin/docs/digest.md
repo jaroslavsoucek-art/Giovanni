@@ -246,11 +246,14 @@ When a drift gets flagged, the principal has five options. Each is recorded in t
 
 Principal agrees the drift is real. The digest workflow:
 
-1. Proposes a specific patch (file + line + diff).
-2. Waits for the principal's `commit` or refined patch.
-3. On `commit`: applies the edit, stages, commits with appropriate prefix (`decision:` or `docs(<canonical>):`), checks whether `CHANGELOG.md` needs an entry.
+1. Traces the statement to whoever said it first, and checks where the work under it stands: the ticket's history and blockers, the sprint, the tail of the thread.
+2. Proposes a specific patch (file + line + diff).
+3. Waits for the principal's `commit` or refined patch.
+4. On `commit`: applies the edit, stages, commits with appropriate prefix (`decision:` or `docs(<canonical>):`), checks whether `CHANGELOG.md` needs an entry.
 
 The commit happens **manually** (the digest workflow proposes; the principal executes). No auto-commits — see § Anti-patterns.
+
+**Why the first step.** A status report is a courier: it carries statements that somebody else made. In the source implementation a project status said "launch without X as the fallback". The digest flagged a change of scope, the principal confirmed, and the constitution said X was out. The fallback was the team's own, written into a ticket six weeks earlier in case X slipped. The author of the status had asked whether it still held and repeated the answer, and X was still in the sprint. The patch was reverted the same day. The principal's `confirm` did not catch it, because they confirmed the digest's summary, not the sentence behind it. When the statement turns out to be our own coming back, the digest says so and proposes `verify` with the owner, or a note on the state of the work in the shard.
 
 ### `ignore Nd`
 
@@ -266,7 +269,7 @@ After expiry, if the underlying drift still applies, it's re-flagged in the next
 
 Principal supplies the patch directly. Often used when the principal already knows what the canonical state should be and doesn't want the workflow to propose.
 
-Behaves like `confirm` from step 3 onwards.
+Behaves like `confirm` from step 4 onwards.
 
 ### `verify`
 
