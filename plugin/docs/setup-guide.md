@@ -108,6 +108,7 @@ Open `memory/digest_sources.md` (the file you just copied). Replace template ent
 - `version-control` → GitHub / GitLab / etc.
 - `crm` → Salesforce / HubSpot / etc.
 - `documentation-platform` → Confluence / Notion / SharePoint / etc.
+- `transcript` → Zoom / Teams / Google Meet; optional, read [`digest.md`](digest.md) § Transcripts first
 
 **Discipline:** quality > quantity. 3-5 well-targeted sources beat 10 noisy ones. First-pass: configure 2-3 most-trafficked, iterate based on digest signal quality.
 

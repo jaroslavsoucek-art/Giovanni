@@ -51,6 +51,7 @@ source_type enum (matches source-puller agent):
   chat-platform           — Slack, Teams, Discord, Mattermost
   email                   — Outlook, Gmail, IMAP
   calendar                — Outlook Calendar, Google Calendar
+  transcript              — Zoom, Teams, Google Meet (one entry per platform)
   project-tracker         — Asana, Linear, Jira, GitHub Issues
   version-control         — Git, GitHub, GitLab
   crm                     — Salesforce, HubSpot, Pipedrive
@@ -124,6 +125,28 @@ brief_eligibility: applied at digest Step 6 (which events get briefs).
 
 isCancelled events: suppress from main calendar list, emit separately so drift
 detection can see them (an unexpected cancellation IS a signal).
+-->
+
+### transcript (optional)
+
+- source_type: transcript
+  identifier: <zoom | teams | meet — a short name; it is also the platform's name in the ledger>
+  tool: [<tool that lists meetings>, <tool that returns a transcript>]
+  priority: medium
+  scope: <a rule, not a list: "anything about the SOC 2 audit, pricing or a design partner">
+  notes: <who organizes the series that matter; how this platform says "no transcript">
+
+<!--
+Omit entirely if meetings are not recorded, or if somebody in them would object:
+the other participants have a say in whether an assistant reads what they said.
+
+The digest window does not bound this source, a ledger does
+(memory/digest_transcripts.yaml, written only by scripts/transcript-ledger.py):
+a meeting missed because the connector was down is still unread the next day.
+A series that already has a row in the ledger is in scope without asking again.
+
+A summary or recap written by the platform is not a transcript. Transcripts are
+never committed. See docs/digest.md § Transcripts.
 -->
 
 ### project-tracker

@@ -4,6 +4,7 @@
 **Companion docs:** [`${CLAUDE_PLUGIN_ROOT}/docs/digest.md`](${CLAUDE_PLUGIN_ROOT}/docs/digest.md) (policy + rationale), [`${CLAUDE_PLUGIN_ROOT}/docs/governance.md`](${CLAUDE_PLUGIN_ROOT}/docs/governance.md) (cadence + ack mechanics).
 **State file:** `memory/digest_state.md` (per `memory/digest-state.template.md`).
 **Item ledger:** `memory/digest_items.yaml` — the state of every drift and ask across runs. Read and written only through `${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py` (`open` · `emit` · `verdict` · `stats`); the first `emit` creates it.
+**Transcript ledger** (only with a `transcript` source): `memory/digest_transcripts.yaml` — which meetings were read. Read and written only through `${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py` (`seen` · `record` · `stats`); the first `record` creates it.
 **Sources config:** `memory/digest_sources.md` (per `memory/digest-sources.template.md`).
 
 ---
@@ -57,7 +58,7 @@ An item's age is counted in **sightings** (runs the principal answered), never i
 Parse `memory/digest_sources.md`:
 
 - One entry per source. Schema in `memory/digest-sources.template.md`:
-  - `source_type` — from the generic enum (`chat-platform | email | calendar | project-tracker | version-control | crm | documentation-platform`)
+  - `source_type` — from the generic enum (`chat-platform | email | calendar | transcript | project-tracker | version-control | crm | documentation-platform`)
   - `identifier` — channel ID / folder / project ID / repo path
   - `time_window_override` — optional override of default digest window
   - `priority` — `high | medium | low` (triage hint, not strict ordering)
@@ -145,6 +146,27 @@ A lane that reports less than it did is a defect. A lane that reports more than 
 - **Targets come from the config, not the prompt.** A lane reads its target list from `memory/digest_sources.md` itself. A list copied into a spawn prompt is a snapshot. In the source, an item that started being tracked after the prompt was written was missing from every run, by construction.
 - **Test the guard by breaking it.** A reconciliation check is real only once you have seen it fire on a truncated input. In the source, one run had two silent degradations of the same shape: (1) a lane piped lint output through `tail -5`, listed 3 of 5 findings and printed "Total findings: 5"; (2) a discovery query with a limit above the API's real page size returned a truncated result as if it were complete. The first fix for (1) was itself a no-op on macOS. It used GNU `\+` in BSD `sed`, the capture failed silently, and the guard never evaluated. A test against a truncated output caught it before production did.
 - **Deterministic, enumerable pulls belong in a script, not an agent.** When the work is "for each of these N ids, fetch the fields and the comment tail", a script does it in one process, enforces a wall-clock deadline where a clock exists, and prints its own `checked N/M`. In the source, 20 items × 2 calls took 16 s in a script. An agent on the same set ran 58 minutes, returned nothing and had to be killed, so the run lost the comment streams it existed for. The agent's cap ("~30 pulls, ~40 tool calls, mind the clock") did not hold: it was counted in units the agent does not count, against a clock it cannot read. Keep agents for pulls that need judgement about what to read next.
+
+### 4f. Transcripts — bounded by the ledger, not by the window
+
+Only when the config lists a `transcript` source. Why there is a ledger: `${CLAUDE_PLUGIN_ROOT}/docs/digest.md#transcripts`.
+
+1. **Before the spawn:** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py seen --via <platform> --now <window_end>`, one `--via` per configured platform. Spawn one puller per platform in the same message as the other sources, with the block printed for its platform as `extra_context`, whole.
+2. **A platform whose connector is down is not spawned.** Its discovery is `failed` this run. Its watermark stays, so the next run that can look starts before the hole.
+3. **What each finding becomes:**
+
+   | Finding | Goes to |
+   |---|---|
+   | `DECISION`, `CLAIM` that contradicts canon | drift candidate, Step 8 |
+   | `ASKED`, with no answer in the same transcript, the chat or the tracker | ask |
+   | `PRINCIPAL`, with no trace in L1, the tracker or a decision record | ask: record it, do it by a date, or drop it |
+   | `COMMITMENT` an item of the principal waits for | the topic shard; the profile in Step 7 |
+   | `OPEN` | the shard's open questions; the next brief for that series |
+
+4. **Said is not decided.** A sentence in a meeting is a signal. A drift that rests on it offers `confirm` and `patch` only when the owner of that decision said it. Otherwise the choice reads `verify with <owner> | ignore Nd | discuss`, and no canon patch is on offer. A number, date or name marked `[ASR?]` needs a second source; a drift that rests on it alone goes into the Recap.
+5. **Check the quote before the render.** Every quote a drift or an ask stands on is searched for in the transcript: in the file named in the block's header, or by asking the puller for a `reread` when the text was inline. A quote that is not there is not rendered, and neither is the item that stood on it.
+6. **A series that never yields a text** (`stats` names it after three in a row) is one ask: "<series>: no transcript 3× in a row. Ask <organizer> to record it or share the text?", with the message ready to send.
+7. **Record after the render**, Step 9. No transcript is saved into the repo; what enters it are quotes with their anchor `[<meeting> <date> · <speaker> <hh:mm:ss>]`.
 
 ### Why parallel
 
@@ -339,6 +361,7 @@ Active acks
 System hygiene (flags only when applicable)
   ⚠ asymmetry: <N>↑ / 0↓ — every correction this run raised urgency (Step 8.6)
   <the line `digest-items.py stats` prints — waiting / unseen / runs not answered>
+  <the line `transcript-ledger.py stats` prints, with a transcript source>
   ⚠ Source pull failed: <source> — <error>
   ⚠ <source> partial: <N>/<M> <unit> — <why> (Step 4e; silence from this source is not evidence)
   ⚠ Degraded mode: source-puller fallback used (sequential pull)
@@ -366,6 +389,19 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py emit --run <YYYY-MM-DD> \
 - An item its **source** closed since the last run (the task was done, the thread answered it) is not rendered; pass `--close "<key>=<anchor of what closed it>"` instead. That is different from the principal deciding, and the ledger records which it was.
 - `emit` does not mark anything as seen. Only the principal's answer does (`verdict`, below).
 - A refusal (`REFUSED …`, exit 1) writes nothing and says why: a closed or acked key flagged again, an ask without a tier. Fix the item, not the ledger.
+
+### Record which transcripts were read
+
+With a `transcript` source, one call after the render, with the lines the pullers returned:
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py record --now <window_end> \
+  --discovery <platform>=ok|partial|failed|skipped … \
+  --row "<a LEDGER line, as returned>" …
+```
+
+- Name **every** configured platform, the ones that did not run included (`failed`: could not look, `skipped`: did not try).
+- After the render, not before: a run that dies in between reads those meetings again instead of losing them.
 
 ### Update `memory/digest_state.md`
 
@@ -422,6 +458,8 @@ Then act on each verdict:
 1. Use principal-supplied text as the patch.
 2. Otherwise behaves like `confirm` flow.
 
+**`#N verify`:** draft the question to the owner of the decision, for the principal to send. Canon stays as it is, and so does the item: `--set "<id>=discuss"`, until the owner has answered.
+
 **`#N discuss` / `#A<N> discuss`:** the item stays open and counts as seen. It comes back as a carried line (drift) or in Asks (ask) until it is decided.
 
 **`#A<N> <answer>`:** the ask is closed with the answer verbatim. Then do the step the answer unblocks, with one check first:
@@ -440,6 +478,7 @@ A digest started by a scheduler (`GIOVANNI_HEADLESS=1`, see `${CLAUDE_PLUGIN_ROO
 - **The run ends at the write.** It renders (the render is the record of the run), calls `emit`, writes the state file, and stops. It does **not** call `verdict`: nobody answered, and that is exactly why this run's items stay `UNSEEN`. Its last line says where the answer belongs: a new session. Verdicts, drafts and follow-up work happen there, not in the run's own session.
 - **No external write, no commit beyond `autonomy.auto_commit_paths`, no canon edit.** A canon patch is always a drift for the principal. A `confirm_paths` edit is denied in a headless run by `pre-edit-confirm.sh`; do not route around it.
 - **Shell only through scripts that are in the allow list.** No ad-hoc `python3 -c`, heredoc, `curl` or `cat >>`. A step that would need one is skipped with a line in System hygiene (`⚠ <step> skipped: needs ad-hoc code`) and a proposal for a script in the inbox. `digest-items.py` must be allowed too; if it is not, read `memory/digest_items.yaml` directly for Step 1, skip `emit`, and write the whole prepared `emit` command into the inbox so the next attended session runs it first.
+- **Transcripts:** without permission for `transcript-ledger.py` the lane is skipped and named; nothing is lost, because its watermark did not move. A quote whose text cannot be searched in this run is rendered with `[quote unverified]`, and its flag offers `verify`, not `confirm`.
 - **A lane that needs an approval it does not have is skipped and named**, never worked around. The fix for a run that stopped at a prompt is a script or a rule, not a standing "allow".
 
 Why the run ends at the write: in the source implementation, on the first day after this seam was decided, the principal kept working in the scheduled run's own session. Sixty percent of that session's cost was work done after the digest had finished, because every further turn re-read the whole run (context grew from 109k to 516k tokens). A headless `claude -p` run ends by construction. A scheduled task in a desktop app does not: it leaves a session open that can be typed into, and there the rule is yours to keep.

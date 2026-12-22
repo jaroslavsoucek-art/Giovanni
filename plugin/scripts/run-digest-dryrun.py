@@ -42,7 +42,7 @@ except ImportError:
 # Source-type enum — mirrors memory/digest-sources.template.md + source-puller.
 SOURCE_TYPES = {
     "chat-platform", "email", "calendar", "project-tracker",
-    "version-control", "crm", "documentation-platform",
+    "transcript", "version-control", "crm", "documentation-platform",
 }
 
 # Step-12 render contract — section markers a rendered digest must demonstrate.

@@ -1,6 +1,6 @@
 ---
 name: source-puller
-description: Pull a SINGLE source for a specified time window and return structured findings. Use for parallel fan-out in digest workflows. Caller specifies source_type + identifier + window. Returns plain markdown bullets — no synthesis, no prioritization, no recommendation. Generic over source_type enum (chat-platform / email / calendar / project-tracker / version-control / crm / documentation-platform).
+description: Pull a SINGLE source for a specified time window and return structured findings. Use for parallel fan-out in digest workflows. Caller specifies source_type + identifier + window. Returns plain markdown bullets — no synthesis, no prioritization, no recommendation. Generic over source_type enum (chat-platform / email / calendar / transcript / project-tracker / version-control / crm / documentation-platform).
 model: sonnet
 ---
 
@@ -33,6 +33,7 @@ If any required input missing → fail fast: return one line `ERROR: missing <fi
 | `chat-platform` | Team chat / DM / channels | Slack, Teams, Discord, Mattermost |
 | `email` | Mail folders / search | Outlook, Gmail, IMAP |
 | `calendar` | Meeting events in a window | Outlook Calendar, Google Calendar |
+| `transcript` | What was said in meetings, one platform per source | Zoom, Teams, Google Meet |
 | `project-tracker` | Tasks / issues / project ops | Asana, Linear, Jira, GitHub Issues |
 | `version-control` | Repo activity (commits, PRs, branches) | Git, GitHub, GitLab |
 | `crm` | Customer / pipeline activity | Salesforce, HubSpot, Pipedrive |
@@ -68,6 +69,33 @@ For every source_type the playbook is the same shape:
 - Format per bullet: `<start ISO>  <subject>  attendees=<count>  organizer=<email>  location=<short>`
 - Suppress events whose title matches the fork's configured stand-up/recurring patterns (config in `memory/digest_sources.md`).
 - Cancelled events: suppress from main list, emit a separate trailing block `Cancelled in window: <list>` so drift detection can use them.
+
+### transcript
+
+**The ledger bounds this source, not the window.** `extra_context` carries the block `transcript-ledger.py seen` printed for this platform: where discovery starts, the read cap, which meetings to read again, which are done, which series are in scope already. Ignore `window_start`; `window_end` is your *now*. You never write the ledger. Missing block → `ERROR: missing ledger block`.
+
+1. **Find** the meetings that ended between `discover_from` and `window_end`. A meeting is matched to a ledger line by start (UTC, to the minute) and title. A series the block lists as in scope **is** in scope, whatever date or number its title carries today; judge only a new series, against the scope rule in `memory/digest_sources.md`. A meeting outside the scope appears nowhere in your output: it is somebody's private calendar.
+2. **Read** the unseen ones (READ AGAIN plus what you found and is not DONE), newest first, up to the cap. A recurring series can hand you its latest occurrence instead of the one you asked for: check the date in the transcript before you quote it. A summary or recap written by the platform is not a transcript and never stands in for one.
+3. **Emit** one block per meeting you read, at most 12 bullets, and no other text from the transcript: no summary, no attendee list.
+
+   ```
+   ### <title> · <YYYY-MM-DD HH:MM> · organizer <name> · file=<path the text was saved to | inline>
+   - <TYPE> <one line> — "<verbatim quote, at most 25 words>" [<speaker> <hh:mm:ss>]
+   ```
+
+   `DECISION` (somebody who owns the matter decides it) · `CLAIM` (a date, number, scope or status stated as fact) · `ASKED` (a question or task for the principal) · `PRINCIPAL` (they committed to something or decided it) · `COMMITMENT` (somebody else's: who, what, by when) · `OPEN` (raised, not closed). A proposal, a question or thinking aloud is not a `DECISION`; when in doubt it is `CLAIM` or `OPEN`. A topic the meeting returned to and closed differently: both statements in one bullet, the later one last.
+   Quote in the language spoken, without tidying. A name, number or date the transcription may have misheard gets `[ASR?]`; never repair it.
+4. **End with the ledger lines**, one for every meeting in scope you resolved or did not get to, then the discovery state:
+
+   ```
+   LEDGER
+   <platform> ;; <start ISO> ;; <title> ;; <organizer> ;; <status> ;; <number of bullets> ;; <ref> ;; <note>
+   discovery: <platform>=<ok | partial | failed>
+   ```
+
+   Status: `processed` (you had the text) · `no-transcript` (the meeting has none) · `unreadable` (there is one and the platform does not hand it over; `note` = the error code) · `error` (the connector failed on this meeting) · `queued` (found, over the cap). `ref` is the handle that reads it without another search. Discovery is `partial` when you stopped with results left, `failed` when you could not look; then return no lines for meetings you did not see.
+
+`extra_context: reread <start ISO> <title>` → no discovery and no ledger lines: read that one meeting and return its block.
 
 ### project-tracker
 

@@ -135,6 +135,33 @@ What the ledger does not do: it cannot tell whether the agent emitted everything
 
 ---
 
+## Transcripts — bounded by a ledger, not by a window {#transcripts}
+
+Every other source is read for the window since the last run. A transcript does not fit one. The text appears hours after the meeting, the connector is down for a day, the run reaches its read cap, and the window has moved on by the time the text is there.
+
+In the source implementation the lane was one line in the sources config, with no step in the procedure and no record of what had been read. It ran three times in two months, each time because somebody remembered it. When the connector failed for a day, the next run never went back for that day's meetings.
+
+So "unread" is read from a ledger with one writer, `memory/digest_transcripts.yaml` through `scripts/transcript-ledger.py`:
+
+- **A watermark per platform**: discovery is complete up to here. It moves only when the platform answered in full. After an outage the next run starts before the hole.
+- **A row per meeting**: `processed` is final. A meeting without a text is tried again for three days, one that was over the read cap for fourteen. What expires unread is counted out loud in System hygiene.
+- **A series with a row stays in scope.** Scope is a judgement ("anything about the SOC 2 audit"), and a judgement made again every morning drifts: in the source the lane skipped three meetings whose series already had rows in the ledger. The puller judges only a series it has never seen.
+
+Reading what people said is not the same as reading what they wrote, and four rules come with it:
+
+1. **Said is not decided.** A sentence in a meeting changes canon only when the owner of the decision said it. Otherwise the flag offers `verify` (§ Ack flow).
+2. **The machine that wrote the transcript mishears.** A number, a date or a name marked `[ASR?]` needs a second source.
+3. **A quote is checked against the text before the principal sees it.** The puller is a model; a quote that reads well and is not there is the most expensive mistake this lane can make.
+4. **A recap written by the platform is not an input.** It is already a synthesis, and its mistakes carry no anchor.
+
+The transcript itself never enters the repo. The ledger holds titles, organizers and error codes; canon gets a quote with its speaker and time.
+
+Before you switch the lane on: the other people in those meetings have a say in whether an assistant reads what they said. Ask, and if somebody objects, narrow the scope to meetings where everybody agreed.
+
+What to expect: in the source, over the first six weeks, one platform handed over a text for just under half of the meetings and the other for none. A platform that never hands over a text still costs a discovery call every morning. After a month, look at `stats` and decide whether to keep it.
+
+---
+
 ## State is state, not a journal
 
 `memory/digest_state.md` is rewritten every run. Nothing accumulates in it.
@@ -209,7 +236,7 @@ An end that was pulled in is not a `SQUEEZE`: somebody decided to deliver sooner
 
 ## Ack flow — principal options
 
-When a drift gets flagged, the principal has four options. Each is recorded in the item ledger with the principal's words (`digest-items.py verdict`, § Item ledger); the first three then change something.
+When a drift gets flagged, the principal has five options. Each is recorded in the item ledger with the principal's words (`digest-items.py verdict`, § Item ledger); the first three then change something.
 
 ### `confirm`
 
@@ -236,6 +263,10 @@ After expiry, if the underlying drift still applies, it's re-flagged in the next
 Principal supplies the patch directly. Often used when the principal already knows what the canonical state should be and doesn't want the workflow to propose.
 
 Behaves like `confirm` from step 3 onwards.
+
+### `verify`
+
+The source may well be right, but whoever owns the decision has not said it: somebody else said it in a meeting. The digest drafts the question to the owner and canon stays as it is. The item stays open until the answer is in. A flag that rests on such a statement offers `verify` in place of `confirm` and `patch`.
 
 ### `discuss`
 
