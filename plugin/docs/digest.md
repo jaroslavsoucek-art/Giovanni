@@ -138,7 +138,7 @@ The split that keeps it honest:
 | Where | What | Grows? |
 |---|---|---|
 | `memory/digest_state.md` | timestamps, counters, one-sentence source health, active acks | no — rewritten each run, soft cap 32 KB |
-| `memory/digest_sources.md` | durable connector lessons: auth shape, rate limits, query spellings that fail | yes — deliberately |
+| `memory/digest_sources.md` | durable connector lessons: auth shape, response shapes seen so far, rate limits, query spellings that fail | yes — deliberately |
 
 ---
 

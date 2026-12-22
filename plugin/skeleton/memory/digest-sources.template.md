@@ -37,6 +37,10 @@ Schema per entry:
   identifier: <platform-specific identifier>
   time_window_override: <optional ISO 8601 duration, e.g. "P7D" — overrides
                         default digest window for this source only>
+  tool: <optional: the MCP tool or script that pulls this source, by its bare
+        name, never with a generated server id. Two routes to the same source
+        (the app's own connector and a named server) = a list, in the order to
+        try. First comes the one signed in where the digest runs.>
   priority: <high | medium | low>  — triage hint for synthesis, NOT a strict
                                      ordering. high = always include even if
                                      volume low.

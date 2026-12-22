@@ -91,6 +91,7 @@ Probe shape, per source type:
 - **Cheapest identity call the connector has** (`whoami`, current user, account info). An identity response means a live token, whatever the session-start banner says.
 - **Point-read on a known id** for chat platforms — never a search. A search returning zero is ambiguous: dead connector, wrong workspace, or a genuinely quiet channel look identical. A point-read on an id you know exists is unambiguous.
 - **Tool availability** for connectors that vanish entirely when deauthorised: zero tools = account-level outage, go to fallback.
+- **Two routes to one source** (the app's own connector and a named server from `.mcp.json`): probe the one `memory/digest_sources.md` lists first. Probe the other only when the first has no tools or fails. The source is dead when both are.
 - **Fallback probe** (browser automation, if the fork uses it): does an authenticated session exist? If yes, fallback is viable this run.
 
 After the probe:
@@ -134,7 +135,7 @@ Rules:
 - Group sources by **backend**, not by product name. Different backends → parallel. Same backend → serialize.
 - Within a shared backend, either one dedicated agent does its sources in sequence, or the main thread does them one call per message.
 - Do not make main-thread calls to a backend while an agent is in flight against it.
-- **Guard:** verify the response answers the request — asked for id X, got id X; asked for issues, got issue schema. A mismatch is retried sequentially, never trusted.
+- **Guard:** verify the response answers the request — asked for id X, got id X; asked for issues, got issue schema. A mismatch is retried sequentially, never trusted. Judge by the items, not by the wrapper: the same tool can return the same list in a different envelope from one week to the next, so a new wrapper is neither a mismatch nor an empty result (puller contract, *Detect the envelope*).
 
 ### 4e. Lane honesty — every lane says what it actually covered
 

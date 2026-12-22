@@ -61,7 +61,7 @@ status: draft
 <!--
 Title format: "Decision: <action> — <subject>"
 Examples:
-- "Decision: HU launch price tactically confirmed at €19.90, future-flexible"
+- "Decision: pricing v2 launches as a platform fee, per-seat closed to new customers"
 - "Decision: VP Engineering hire deferred to Q3, contractor bridge instead"
 
 Avoid passive ("was decided"); state the decision in active voice.

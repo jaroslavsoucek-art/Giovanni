@@ -7,7 +7,8 @@ connectors rename their tools. Until the source implementation audited its own g
 went through with no decision: forwarding mail, answering a calendar invite, trashing a
 thread, editing labels, renaming a file, sharing a connector, a generic "execute any write"
 tool, a document tool called just `batch`, running a scheduled task. A gate that fails
-silently is worse than no gate, because everyone believes it is there.
+silently is worse than no gate, because everyone believes it is there. A second look a
+month later found four more.
 
 The table below is real tool names and the decision each must get:
 
@@ -15,8 +16,9 @@ The table below is real tool names and the decision each must get:
     deny   a write to a channel demoted to read-only (run with the channel demoted)
     pass   the gate stays out of it: reads, local/harness servers, non-MCP tools
 
-A new connector or a renamed tool = add a row here. A write tool that lands in `pass` is a
-hole; fix the lists in write_gate.py, not the expectation.
+A new connector, a renamed tool or an update that brought new tools = add a row here. A
+write tool that lands in `pass` is a hole; fix the lists in write_gate.py, not the
+expectation.
 
 Run by scripts/run-lint-fixtures.sh (pre-push + CI). The server segment is a made-up `x`
 on purpose: the gate is server-agnostic and connector ids rotate.
@@ -58,7 +60,14 @@ ASK = [
     "batch", "update", "create", "delete",
     "certify_query", "uncertify_query", "share_connector", "share_live_queries", "unshare_connector",
     "comment-on-design", "publish-brand-template", "request-outline-review",
-    "use_figma", "send_code_to_figma",
+    "use_figma", "send_code_to_figma", "html_to_figma", "autofill-design",
+    "weave_build_workflow", "weave_run_tool", "weave_run_model", "run_live_calls",
+    "table_sync_rows", "board_restore", "record_ui_feedback",
+    # hosted pages and their database
+    "publish_version", "publish_files", "edit_version", "db_write", "db_str_replace",
+    # code host
+    "accept_merge_request", "add_branch", "add_commit", "fork_repository", "link_work_items",
+    "save_merge_request", "save_merge_request_review", "save_note", "save_pipeline", "save_work_item",
     "create_scheduled_task", "update_scheduled_task", "run_scheduled_task", "run_in_terminal",
 ]
 
@@ -76,6 +85,12 @@ PASS = [
     "capabilities_invoke_read", "get_meeting_assets", "get_meeting_transcript", "search",
     "shared_results", "list_certified_queries", "get_certified_query_source",
     "weave_get_tool_run_output", "list_task_runs", "fetch_page", "whoami", "get_me",
+    "get_live_results", "weave_get_workflow", "db_get", "db_query", "read_artifact",
+    # code host; the first three carry a write verb as a noun (READ_EXACT in write_gate.py)
+    "get_merge_request", "list_merge_requests", "get_commit",
+    "get_artifact_file", "get_job", "get_pipeline", "get_project", "get_repository_file", "get_work_item",
+    "list_branches", "list_commits", "list_pipelines", "list_releases", "list_repository_tree", "list_tags",
+    "list_work_items", "search_labels", "semantic_search",
 ]
 
 # With the chat channel demoted: every write is denied, the first step of a file upload
