@@ -380,6 +380,8 @@ Drift items are numbered so the principal can reference `#N` in their response; 
 
 **A task newly assigned to the principal is an ask, not a line in the recap.** Somebody is waiting for an answer. Read the task's description and comments, then grep the repo: the answer may already be there. If it is, the ask carries the finished reply, and its tier is `now`, because it can be answered now. A due date weeks away does not lower it. If the answer is not in the repo, the ask says what is missing and who has it.
 
+**A mention is not a question.** A message that names the principal becomes an ask only when it asks them for something and nobody has closed it since. Read the thread to its last message first. A copy for information, an announcement, a reply to the principal's own question, a question that somebody else has answered or that its author has withdrawn: none of these is waiting for anything.
+
 ### Record what was rendered
 
 Right after the render, one call tells the ledger what this run showed:

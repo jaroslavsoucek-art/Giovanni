@@ -111,6 +111,8 @@ The proposed answer is not a courtesy. A bare question moves work from the assis
 
 **A task newly assigned to the principal is one, even when its due date is weeks away.** In the source implementation a colleague assigned the principal a task that asked for a contact. The digest listed it under things to watch, because it was due in a month. The contact had been confirmed two weeks before and was sitting in a topic shard: the reply could have gone out that morning, and the principal found the task on their own. What decides the tier is whether it can be answered now. The digest therefore reads the task, looks for the answer in the repo and, when it finds one, puts the finished reply in the ask.
 
+**A mention is not a question.** In the source implementation a report counted every tracker comment that named the principal as a question waiting for their answer, and listed six. The principal opened the comments: one was the answer to a question of their own, one was a copy for information, one announced a change. In another the author had written an hour later that both questions were closed. The report had counted the mentions and had not read the threads. A list like that is worse than none, because the next one is not believed.
+
 (Not to be confused with the *Asks / decisions needed today* section in a meeting brief, which is what the principal wants **from the counterparty** in that meeting.)
 
 ---
