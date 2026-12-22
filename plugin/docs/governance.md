@@ -154,6 +154,17 @@ So a procedure may ask **once, for a listed set**:
 
 A fork adopts this per procedure, in a decision record that names the procedure and its set. The exception ends the first time something outside a list is published: from then on that procedure asks per action again.
 
+### Publishing again: who is on the other end {#republish-audience}
+
+A page that was private when it was first published may not be private today. Its audience is changed in the host's own interface, where the repo does not see it, and a republish reaches everybody on that list at once.
+
+- **Before the question, read the page's state from the server:** who can see it (only the principal, named people, the organisation, guests from outside, the public) and which version is live. The question names the audience: "Republish the roadmap page? Three changes; shared with named people, guests from outside among them."
+- **The audience is not the one on record** → say so in the question. A yes given before the principal saw the new audience does not count.
+- **The live version is not the one you published last** → somebody published in between. Read it before you overwrite it.
+- **Never record "private" as a standing fact** in a registry or a procedure. It is true on the day it was read; write the day next to it.
+
+In the source a procedure, a command and the registry all said "private, never shared" about a page that carried a full internal build. The server said it was shared with named people, guests from outside the organisation among them. The sharing was intended. Nobody had told the repo, and every republish question had been asked without it.
+
 ### Technical enforcement (the half that can't be rationalised around)
 
 Prose in this document is a rule the agent reads and can talk itself past — "the principal clearly meant publish". Two mechanisms sit below it, and neither depends on the agent agreeing:

@@ -161,7 +161,7 @@ Giovanni's subagents ship with the plugin and spawn as `giovanni:<name>` (`sourc
 - Don't invent numbers or sources. Unknown → `[ESTIMATE: basis]` or `[TBD: who confirms]`.
 - No "great question" or equivalent RLHF filler.
 - No symmetric pro/con lists when one side clearly wins.
-- **Never write to an external or shared system without explicit per-action approval.** Reads are free; create / update / delete / post / send / publish is gated. A general instruction ("handle X") is not publish authorization — produce a draft and ask for confirmation naming the destination and the action. A procedure whose writes are fixed in advance may ask once, over the full list; a write that is not on it needs its own yes. See `docs/governance.md` § External write gate.
+- **Never write to an external or shared system without explicit per-action approval.** Reads are free; create / update / delete / post / send / publish is gated. A general instruction ("handle X") is not publish authorization — produce a draft and ask for confirmation naming the destination and the action. A procedure whose writes are fixed in advance may ask once, over the full list; a write that is not on it needs its own yes. Publishing a page again? Read from the server who can see it now, and name them in the question. See `docs/governance.md` § External write gate.
 - **Demoted channels are read-only, absolutely** (`readonly_channels` in `docs/governance.config.yaml`) — including when the instruction sounds like a send. Output is copy-paste text in chat.
 - **Browser fallback is read navigation only.** Direct URL, scroll, read. Never type into a composer, search box, or reply field — the write gate does not watch that path.
 
