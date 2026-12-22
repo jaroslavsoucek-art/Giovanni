@@ -13,6 +13,8 @@ and no fixture can see:
     to know the environment and the default only, so all of that was silent
   - no Python script has a folder of its own: the PII scan missed the learned files of a renamed
     memory_dir, and two hints sent the agent to a folder the project does not have
+  - init scaffolds into the folders of the config, and another run adds nothing beside them: a
+    project that had renamed its constitution, as the setup guide suggests, got a blank second one
   - without PyYAML, or with a config nobody can read, the defaults apply and no hook fails
   - a setting is read through giovanni_config (hooks/lib/env.sh), with the default the template
     shows. This is what keeps the next script from reading the environment only
@@ -300,6 +302,23 @@ schedule: [{name: morning, prompt: x, at: '07:00'}]
     check(not (repo / "memory").exists() and not (repo / "knowledge").exists(), "a Python script created a folder with the default name")
 
 
+def test_init(tmp: Path) -> None:
+    repo = project(tmp / "init", RENAMED)
+    p = shell(repo, "scripts/init-fork.sh", "--yes")
+    check(p.returncode == 0, f"init with renamed folders: exit {p.returncode}, {p.stderr.strip()[-300:]}")
+    for name in ("docs/handbook/principles.md", "docs/handbook/INDEX.md", "notes/NOW.md", "notes/MAP.md", "notes/audit_state.md",
+                 "notes/digest_sources.md", "notes/templates/topic-shard.template.md", "notes/decisions/.gitkeep", "outbox/README.md"):
+        check((repo / name).is_file(), f"init did not create {name}")
+    for name in ("memory", "knowledge", "deliverables"):
+        check(not (repo / name).exists(), f"init created {name}/ although the config names it otherwise")
+    check("notes/.telemetry/" in read(repo / ".gitignore").splitlines(), "the telemetry of a renamed memory_dir is not in .gitignore")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "init", "--no-verify")
+    p = shell(repo, "scripts/init-fork.sh", "--yes", "--skip-regen")
+    changed = git(repo, "status", "--porcelain", "-uall", "--", ".gitignore", "notes", "docs/handbook", "outbox", "memory", "knowledge", "deliverables").stdout
+    check(p.returncode == 0 and not changed, f"a second run of init is not a no-op in the folders of the config: {changed[:300]}")
+
+
 def test_defaults_when_the_config_cannot_be_read(tmp: Path) -> None:
     write(tmp / "no-yaml" / "yaml.py", "raise ImportError('no PyYAML here')\n")
     files = {"memory/topics/pricing-v2.md": SHARD.format("pricing-v2", ago(1)), "memory/audit_state.md": f"- last_audit_full: {ago(50)}\n"}
@@ -338,7 +357,7 @@ def main() -> int:
         test_every_key_from_the_environment(tmp)        # alone: it changes this process's environment
         tests = [test_every_script_asks_the_one_reader, test_python_scripts]
         if find_bash():
-            tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks,
+            tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks, test_init,
                       test_defaults_when_the_config_cannot_be_read]
         else:
             print("  note: no usable bash on PATH — the hooks and shell scripts were not run")

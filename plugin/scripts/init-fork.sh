@@ -9,7 +9,9 @@
 #      permission layer of .claude/settings.json, the CLAUDE.md operating
 #      contract) plus the READMEs and per-artifact templates the agents read
 #      at run time (memory/templates/, memory/examples/, …). Existing files
-#      are NEVER overwritten (idempotent; --force to re-copy).
+#      are NEVER overwritten (idempotent; --force to re-copy). Folders and file
+#      names are those of docs/governance.config.yaml: a project that renamed its
+#      constitution or its memory folder gets no second one from another run.
 #   2. Create the runtime memory subdirectories (stakeholders, topics,
 #      decisions, briefs, archive) with .gitkeep.
 #   3. Seed audit_state.md + the stakeholder roster README.
@@ -57,7 +59,7 @@ while [ $# -gt 0 ]; do
         --skip-regen)    SKIP_REGEN=1; shift ;;
         --project-root)  [ $# -ge 2 ] || { echo "--project-root needs a path" >&2; exit 2; }; PROJECT_ARG="$2"; shift 2 ;;
         --without)       [ $# -ge 2 ] || { echo "--without needs a comma-separated layer list" >&2; exit 2; }; WITHOUT="$2"; shift 2 ;;
-        --help|-h)       sed -n '2,46p' "$0" | sed -E 's/^# ?//'; exit 0 ;;
+        --help|-h)       sed -n '2,/^$/p' "$0" | sed -E 's/^# ?//'; exit 0 ;;
         *) echo "Unknown arg: $1" >&2; exit 2 ;;
     esac
 done
@@ -135,7 +137,7 @@ done
 if [ "${ASSUME_YES}" -ne 1 ]; then
     echo "About to scaffold Giovanni in: ${PROJECT}"
     echo "  → copy templates to runtime files (existing files preserved)"
-    echo "  → create memory/{stakeholders,topics,decisions,briefs,archive,…}/"
+    echo "  → create the memory folders (stakeholders, topics, decisions, briefs, archive, …)"
     echo "  → regenerate MAP.md / INDEX.md, run lint (informational)"
     printf "Proceed? [y/N] "
     read -r reply
@@ -196,12 +198,13 @@ DIGEST=1; layer_on digest || DIGEST=0
 EXCLUDE=""
 [ "${STAKEHOLDERS}" -eq 0 ] && EXCLUDE="${EXCLUDE} stakeholder*"
 [ "${DIGEST}" -eq 0 ] && EXCLUDE="${EXCLUDE} digest*"
+giovanni_config "${PROJECT}"
 
-copy_template "${SKELETON}/knowledge/constitution.template.md"              "knowledge/constitution.md"
-copy_template "${SKELETON}/memory/templates/operational-memory.template.md" "memory/CLAUDE_MEMORY.md"
+copy_template "${SKELETON}/knowledge/constitution.template.md"              "${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}"
+copy_template "${SKELETON}/memory/templates/operational-memory.template.md" "${MEMORY_DIR}/${L1_FILE}"
 if [ "${DIGEST}" -eq 1 ]; then
-    copy_template "${SKELETON}/memory/digest-sources.template.md"           "memory/digest_sources.md"
-    copy_template "${SKELETON}/memory/digest-state.template.md"             "memory/digest_state.md"
+    copy_template "${SKELETON}/memory/digest-sources.template.md"           "${MEMORY_DIR}/digest_sources.md"
+    copy_template "${SKELETON}/memory/digest-state.template.md"             "${MEMORY_DIR}/digest_state.md"
 fi
 
 # The permission half of the external write gate + autoMemoryEnabled: false. The
@@ -210,11 +213,11 @@ copy_template "${TEMPLATES}/settings.template.json"                         ".cl
 
 # What the agents read at run time: schema READMEs, per-artifact templates, worked
 # examples. Project-owned so a fork can edit them.
-copy_template "${SKELETON}/knowledge/README.md"                             "knowledge/README.md"
-copy_template "${SKELETON}/memory/README.md"                                "memory/README.md"
-copy_dir      "${SKELETON}/memory/templates"                                "memory/templates"
-copy_dir      "${SKELETON}/memory/examples"                                 "memory/examples"
-copy_dir      "${SKELETON}/deliverables"                                    "deliverables"
+copy_template "${SKELETON}/knowledge/README.md"                             "${KNOWLEDGE_DIR}/README.md"
+copy_template "${SKELETON}/memory/README.md"                                "${MEMORY_DIR}/README.md"
+copy_dir      "${SKELETON}/memory/templates"                                "${MEMORY_DIR}/templates"
+copy_dir      "${SKELETON}/memory/examples"                                 "${MEMORY_DIR}/examples"
+copy_dir      "${SKELETON}/deliverables"                                    "${DELIVERABLES_DIR}"
 
 # The operating contract. Three cases:
 #   no CLAUDE.md                      → the template becomes CLAUDE.md
@@ -241,17 +244,17 @@ RUNTIME_DIRS="topics decisions briefs archive"
 [ "${STAKEHOLDERS}" -eq 1 ] && RUNTIME_DIRS="stakeholders ${RUNTIME_DIRS}"
 for d in ${RUNTIME_DIRS}
 do
-    if [ ! -d "memory/${d}" ]; then
-        mkdir -p "memory/${d}"
-        touch "memory/${d}/.gitkeep"
-        echo "  + memory/${d}/"
+    if [ ! -d "${MEMORY_DIR}/${d}" ]; then
+        mkdir -p "${MEMORY_DIR}/${d}"
+        touch "${MEMORY_DIR}/${d}/.gitkeep"
+        echo "  + ${MEMORY_DIR}/${d}/"
     fi
 done
 
 # ----- 3. Seed audit_state.md + stakeholder roster README -----
-if [ ! -f "memory/audit_state.md" ]; then
+if [ ! -f "${MEMORY_DIR}/audit_state.md" ]; then
     TODAY=$(date +%F)
-    cat > "memory/audit_state.md" <<EOF
+    cat > "${MEMORY_DIR}/audit_state.md" <<EOF
 # Memory audit state
 
 > Seeded by Giovanni's init on ${TODAY}. Read by the session-start audit hook
@@ -261,12 +264,12 @@ if [ ! -f "memory/audit_state.md" ]; then
 - last_audit_light: ${TODAY}
 - last_watch_scan: ${TODAY}
 EOF
-    echo "  + memory/audit_state.md"
+    echo "  + ${MEMORY_DIR}/audit_state.md"
 fi
 
-if [ "${STAKEHOLDERS}" -eq 1 ] && [ -f "${SKELETON}/memory/templates/stakeholders-README.template.md" ] && [ ! -f "memory/stakeholders/README.md" ]; then
-    cp "${SKELETON}/memory/templates/stakeholders-README.template.md" "memory/stakeholders/README.md"
-    echo "  + memory/stakeholders/README.md"
+if [ "${STAKEHOLDERS}" -eq 1 ] && [ -f "${SKELETON}/memory/templates/stakeholders-README.template.md" ] && [ ! -f "${MEMORY_DIR}/stakeholders/README.md" ]; then
+    cp "${SKELETON}/memory/templates/stakeholders-README.template.md" "${MEMORY_DIR}/stakeholders/README.md"
+    echo "  + ${MEMORY_DIR}/stakeholders/README.md"
 fi
 
 # Machine-local state of the autonomy layer (telemetry, run logs, locks) and the
@@ -274,7 +277,7 @@ fi
 # git: per machine, noisy, and full of personal data. CLAUDE.local.md is the principal's
 # own config: it names the folder outside the repo where data about people lives.
 touch .gitignore
-for pat in "memory/.telemetry/" "memory/.runs/" "memory/.*.lock" ".history/" "CLAUDE.local.md"; do
+for pat in "${MEMORY_DIR}/.telemetry/" "${MEMORY_DIR}/.runs/" "${MEMORY_DIR}/.*.lock" ".history/" "CLAUDE.local.md"; do
     grep -qxF "${pat}" .gitignore 2>/dev/null || { printf '%s\n' "${pat}" >> .gitignore; echo "  + .gitignore: ${pat}"; }
 done
 
@@ -296,8 +299,8 @@ if [ "${SKIP_REGEN}" -ne 1 ]; then
     else
         # INDEX first: the MAP lists knowledge/INDEX.md when it exists, so the other
         # order leaves a MAP that the very next lint calls stale.
-        GIOVANNI_REPO_ROOT="${PROJECT}" bash "${SCRIPT_DIR}/build-knowledge-index.sh" >/dev/null 2>&1 && echo "  · knowledge/INDEX.md regenerated"
-        GIOVANNI_REPO_ROOT="${PROJECT}" bash "${SCRIPT_DIR}/build-memory-map.sh"     >/dev/null 2>&1 && echo "  · memory/MAP.md regenerated"
+        GIOVANNI_REPO_ROOT="${PROJECT}" bash "${SCRIPT_DIR}/build-knowledge-index.sh" >/dev/null 2>&1 && echo "  · ${KNOWLEDGE_DIR}/INDEX.md regenerated"
+        GIOVANNI_REPO_ROOT="${PROJECT}" bash "${SCRIPT_DIR}/build-memory-map.sh"     >/dev/null 2>&1 && echo "  · ${MEMORY_DIR}/MAP.md regenerated"
     fi
 fi
 
@@ -311,10 +314,11 @@ echo "────────────────────────�
 echo ""
 echo "Scaffolded. Next steps (docs/setup-guide.md in the plugin has the full walkthrough):"
 echo ""
-echo "  · Fill knowledge/constitution.md          — your operating principles, posture, roles"
-[ "${STAKEHOLDERS}" -eq 1 ] && echo "  · Bootstrap memory/stakeholders/<slug>.md  — 5-10 key people (agent giovanni:profile-bootstrap)"
-[ "${DIGEST}" -eq 1 ] && echo "  · Configure memory/digest_sources.md      — your chat / email / calendar / tracker sources"
-[ "${DIGEST}" -eq 1 ] && echo "  · Seed memory/digest_state.md             — set a first-run window timestamp"
+step() { printf '  · %-39s — %s\n' "$1" "$2"; }
+step "Fill ${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}" "your operating principles, posture, roles"
+[ "${STAKEHOLDERS}" -eq 1 ] && step "Bootstrap ${MEMORY_DIR}/stakeholders/<slug>.md" "5-10 key people (agent giovanni:profile-bootstrap)"
+[ "${DIGEST}" -eq 1 ] && step "Configure ${MEMORY_DIR}/digest_sources.md" "your chat / email / calendar / tracker sources"
+[ "${DIGEST}" -eq 1 ] && step "Seed ${MEMORY_DIR}/digest_state.md" "set a first-run window timestamp"
 echo "  · bash \"${PLUGIN_ROOT}/scripts/install-hooks.sh\""
 echo "                                             — git pre-commit (regen + lint) and pre-push gates"
 echo "  · Review .claude/settings.json            — the external write gate's permission layer"
