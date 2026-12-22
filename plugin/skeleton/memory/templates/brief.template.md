@@ -84,10 +84,10 @@ Concrete positions you want to land. Each one:
 - Evidence (data / quotes / contract clauses backing the position)
 
 Bad: "mention pricing"
-Good: "Land €19.90 as launch anchor with explicit future-flexibility clause.
-Goal: close pricing reasoning task without committing to permanent price.
-Evidence: BC v2 shows 3.5% churn at €19.90; competitor benchmark range €18-29;
-DK/SE will deviate via flexibility clause, no precedent issue."
+Good: "Land the platform fee as the basis for the renewal.
+Goal: settle the price model today without committing to a multi-year rate.
+Evidence: under pricing v2 the account moves from €15K to roughly €12K a month;
+the ROI review counted 12 hours a week of manual forecasting saved."
 
 3-5 talking points typical. Fewer = under-prepared; more = unrealistic to
 land in one meeting, prune.
