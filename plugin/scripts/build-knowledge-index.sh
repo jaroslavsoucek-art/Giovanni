@@ -14,12 +14,8 @@
 #   bash scripts/build-knowledge-index.sh          # write to knowledge/INDEX.md
 #   bash scripts/build-knowledge-index.sh --dry    # stdout only, no file write
 #
-# Configuration (env vars or governance.config.yaml — see docs/governance.md):
-#   GIOVANNI_CONSTITUTION_FILE  filename of constitution within knowledge/
-#                               (default: constitution.md). Used to mark
-#                               the constitution row in cross-references.
-#   GIOVANNI_KNOWLEDGE_DIR      relative path to knowledge dir from repo root
-#                               (default: knowledge)
+# Folders and file names come from docs/governance.config.yaml: knowledge_dir,
+# memory_dir, constitution_file (the row under Cross-references).
 
 set -e
 
@@ -30,10 +26,10 @@ set -e
 # hooks and the lint export it); otherwise the project is the git repo of the cwd.
 REPO_ROOT="${GIOVANNI_REPO_ROOT:-${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}}"
 REPO_ROOT="$( cd "${REPO_ROOT}" && pwd )"
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
+giovanni_config "${REPO_ROOT}"
 KNOWLEDGE="${REPO_ROOT}/${KNOWLEDGE_DIR}"
+UP="$(up_from "${KNOWLEDGE_DIR}")"
 INDEX="${KNOWLEDGE}/INDEX.md"
-CONSTITUTION_FILE="${GIOVANNI_CONSTITUTION_FILE:-constitution.md}"
 DRY=0
 [ "${1:-}" = "--dry" ] && DRY=1
 
@@ -158,17 +154,17 @@ fi
     if [ -f "${KNOWLEDGE}/${CONSTITUTION_FILE}" ]; then
         echo "- **Living constitution:** [${CONSTITUTION_FILE}](${CONSTITUTION_FILE}) — single source of truth, supersedes any contradicting doc"
     fi
-    if [ -d "${REPO_ROOT}/memory" ]; then
-        echo "- **Working memory:** [../memory/](../memory/) — stakeholders, briefs, decisions, archive (plus optional intel, watch)"
+    if [ -d "${REPO_ROOT}/${MEMORY_DIR}" ]; then
+        echo "- **Working memory:** [${UP}/${MEMORY_DIR}/](${UP}/${MEMORY_DIR}/) — stakeholders, briefs, decisions, archive (plus optional intel, watch)"
     fi
     if [ -f "${REPO_ROOT}/CLAUDE.md" ]; then
-        echo "- **Claude instructions:** [../CLAUDE.md](../CLAUDE.md) — agent behaviour rules"
+        echo "- **Claude instructions:** [${UP}/CLAUDE.md](${UP}/CLAUDE.md) — agent behaviour rules"
     fi
     if [ -d "${REPO_ROOT}/.claude/agents" ]; then
         agent_count=$(find "${REPO_ROOT}/.claude/agents" -maxdepth 1 -type f -name "*.md" 2>/dev/null | wc -l | tr -d ' ')
         if [ "${agent_count}" -gt 0 ]; then
             agent_list=$(find "${REPO_ROOT}/.claude/agents" -maxdepth 1 -type f -name "*.md" 2>/dev/null | LC_ALL=C sort | xargs -I{} basename {} .md | tr '\n' ',' | sed 's/,/, /g; s/, $//')
-            echo "- **Custom agents:** [../.claude/agents/](../.claude/agents/) — ${agent_list}"
+            echo "- **Custom agents:** [${UP}/.claude/agents/](${UP}/.claude/agents/) — ${agent_list}"
         fi
     fi
 } >> "${OUT}"

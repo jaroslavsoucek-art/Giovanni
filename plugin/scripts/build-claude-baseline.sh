@@ -35,7 +35,8 @@ PLUGIN_ROOT="$(dirname "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")"
 . "${PLUGIN_ROOT}/hooks/lib/env.sh"
 cd "$REPO_ROOT"
 
-OUT="memory/audits/claude-baseline.md"
+giovanni_config "${REPO_ROOT}"
+OUT="${MEMORY_DIR}/audits/claude-baseline.md"
 DRY=0
 # Anything but --dry used to WRITE. In the source a subagent ran this with --help to learn
 # the usage and overwrote the committed baseline, which is the reference a memory audit

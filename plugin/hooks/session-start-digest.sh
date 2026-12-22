@@ -15,8 +15,7 @@
 #   - State file malformed (don't pretend; let lint catch the malformation)
 #   - All checks pass (a clean state should produce no noise)
 #
-# Env overrides:
-#   GIOVANNI_MEMORY_DIR                  default "memory"
+# The folder is `memory_dir` of docs/governance.config.yaml. From the environment only:
 #   GIOVANNI_DIGEST_STATE_FILE           default "digest_state.md"
 #   GIOVANNI_DIGEST_THRESHOLD_HOURS      default 12
 
@@ -51,7 +50,7 @@ if [ -n "${GIT_DIR_PATH}" ]; then
     fi
 fi
 
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
+giovanni_config "${REPO_ROOT}"
 STATE_FILENAME="${GIOVANNI_DIGEST_STATE_FILE:-digest_state.md}"
 STATE_FILE="${REPO_ROOT}/${MEMORY_DIR}/${STATE_FILENAME}"
 THRESHOLD_HOURS=${GIOVANNI_DIGEST_THRESHOLD_HOURS:-12}

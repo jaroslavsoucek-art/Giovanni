@@ -10,22 +10,21 @@
 #   {"hook_event_name": "PostToolUse", "tool_name": "Edit|Write",
 #    "tool_input": {"file_path": "...", ...}, ...}
 #
-# Honors GIOVANNI_KNOWLEDGE_DIR (default: knowledge). Always exits 0.
+# The folder is `knowledge_dir` of docs/governance.config.yaml (default: knowledge). Always exits 0.
 
 set +e
 # Run only under Claude Code: the helpers live at a literal path under the plugin root.
 [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || exit 0
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
 . "${CLAUDE_PLUGIN_ROOT}/hooks/lib/env.sh"
-FILE=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" file-path 2>/dev/null)
+REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+giovanni_edited_file "${REPO_ROOT}"
 [ -z "${FILE}" ] && exit 0
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
 case "${FILE}" in
     */${KNOWLEDGE_DIR}/INDEX.md) exit 0 ;;
     */${KNOWLEDGE_DIR}/*) ;;
     *) exit 0 ;;
 esac
-REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 export GIOVANNI_REPO_ROOT="${REPO_ROOT}"
 if [ -x "${CLAUDE_PLUGIN_ROOT}/scripts/build-knowledge-index.sh" ]; then
     if "${CLAUDE_PLUGIN_ROOT}/scripts/build-knowledge-index.sh" >/dev/null 2>&1; then

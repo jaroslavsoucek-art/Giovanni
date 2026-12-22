@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import os
+import posixpath
 import re
 import sys
 from dataclasses import dataclass, field
@@ -37,6 +38,9 @@ from typing import Any, Callable
 try:
     import yaml  # type: ignore[import-not-found]
     HAVE_YAML = True
+    # libyaml where PyYAML has it. Hooks read the config after every edit, and the loader written
+    # in Python takes 10 ms for a file as long as the template, mostly for its comments.
+    YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 except ImportError:
     HAVE_YAML = False
 
@@ -161,7 +165,7 @@ def load_config(repo: Path) -> dict[str, Any]:
     cfg_path = repo / "docs" / "governance.config.yaml"
     if cfg_path.is_file() and HAVE_YAML:
         try:
-            file_cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+            file_cfg = yaml.load(cfg_path.read_text(encoding="utf-8"), Loader=YAML_LOADER)
             if isinstance(file_cfg, dict):
                 cfg.update({k: v for k, v in file_cfg.items() if v is not None})
         except yaml.YAMLError as e:
@@ -192,6 +196,9 @@ def load_config(repo: Path) -> dict[str, Any]:
                 cfg[key] = raw
         except ValueError:
             print(f"WARNING: env {env_key}={raw!r} invalid for type {type(default).__name__}", file=sys.stderr)
+    for key, value in list(cfg.items()):
+        if key.endswith("_dir") and isinstance(value, str) and value:
+            cfg[key] = posixpath.normpath(value)  # `notes/` and `./notes` are the folder `notes`
     return cfg
 
 

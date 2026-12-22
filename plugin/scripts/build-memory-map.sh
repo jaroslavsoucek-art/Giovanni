@@ -16,11 +16,8 @@
 #   bash scripts/build-memory-map.sh          # write to memory/MAP.md
 #   bash scripts/build-memory-map.sh --dry    # stdout only, no file write
 #
-# Configuration (env vars or governance.config.yaml):
-#   GIOVANNI_MEMORY_DIR             default: memory
-#   GIOVANNI_KNOWLEDGE_DIR          default: knowledge
-#   GIOVANNI_CONSTITUTION_FILE      default: constitution.md
-#   GIOVANNI_L1_FILE                default: CLAUDE_MEMORY.md  (operational L1)
+# Folders and file names come from docs/governance.config.yaml: memory_dir, knowledge_dir,
+# deliverables_dir, constitution_file, l1_file. From the environment only:
 #   GIOVANNI_MAP_BRIEFS_RECENT      default: 15  (newest briefs listed; the rest is one count line)
 
 set -e
@@ -32,14 +29,12 @@ set -e
 # hooks and the lint export it); otherwise the project is the git repo of the cwd.
 REPO_ROOT="${GIOVANNI_REPO_ROOT:-${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}}"
 REPO_ROOT="$( cd "${REPO_ROOT}" && pwd )"
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
-KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
-CONSTITUTION_FILE="${GIOVANNI_CONSTITUTION_FILE:-constitution.md}"
-L1_FILE="${GIOVANNI_L1_FILE:-CLAUDE_MEMORY.md}"
+giovanni_config "${REPO_ROOT}"
 BRIEFS_RECENT="${GIOVANNI_MAP_BRIEFS_RECENT:-15}"
 
 MEMORY="${REPO_ROOT}/${MEMORY_DIR}"
 MAP="${MEMORY}/MAP.md"
+UP="$(up_from "${MEMORY_DIR}")"
 DRY=0
 [ "${1:-}" = "--dry" ] && DRY=1
 
@@ -139,7 +134,7 @@ if [ -d "${MEMORY}/topics" ]; then
             echo "| [${slug}](topics/${name}) | ${status} | ${last_touch} | ${owner} |" >> "${OUT}"
         done < <(frontmatter_rows "slug,status,last_touch,owner" < "${TMP_TOPICS}")
     else
-        echo "_(no active shards yet — graduate items from L1 when they hit the criteria — see \`memory/README.md\`)_" >> "${OUT}"
+        echo "_(no active shards yet — graduate items from L1 when they hit the criteria — see \`${MEMORY_DIR}/README.md\`)_" >> "${OUT}"
     fi
 fi
 
@@ -177,14 +172,14 @@ fi
 } >> "${OUT}"
 
 if [ -f "${REPO_ROOT}/${KNOWLEDGE_DIR}/INDEX.md" ]; then
-    echo "- [${KNOWLEDGE_DIR}/INDEX.md](../${KNOWLEDGE_DIR}/INDEX.md) — auto-generated knowledge index" >> "${OUT}"
+    echo "- [${KNOWLEDGE_DIR}/INDEX.md](${UP}/${KNOWLEDGE_DIR}/INDEX.md) — auto-generated knowledge index" >> "${OUT}"
 fi
 if [ -f "${REPO_ROOT}/${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}" ]; then
     constitution_lines=$(wc -l < "${REPO_ROOT}/${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}" | tr -d ' ')
-    echo "- [${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}](../${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}) — single source of truth (${constitution_lines} lines)" >> "${OUT}"
+    echo "- [${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}](${UP}/${KNOWLEDGE_DIR}/${CONSTITUTION_FILE}) — single source of truth (${constitution_lines} lines)" >> "${OUT}"
 fi
 if [ -f "${REPO_ROOT}/CLAUDE.md" ]; then
-    echo "- [CLAUDE.md](../CLAUDE.md) — agent behaviour rules" >> "${OUT}"
+    echo "- [CLAUDE.md](${UP}/CLAUDE.md) — agent behaviour rules" >> "${OUT}"
 fi
 
 # ----- Decision records -----
@@ -374,7 +369,7 @@ cat >> "${OUT}" <<EOF
 **Need to write something → classify first** (see \`${MEMORY_DIR}/README.md\` "Classification rule"):
 
 - Decision → \`${MEMORY_DIR}/decisions/\`
-- Historical artifact → \`${MEMORY_DIR}/archive/\` or \`deliverables/\`
+- Historical artifact → \`${MEMORY_DIR}/archive/\` or \`${DELIVERABLES_DIR}/\`
 - Canonical fact → constitution patch proposal
 - Operational current state → \`${L1_FILE}\` (then likely graduate to shard)
 EOF

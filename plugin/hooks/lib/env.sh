@@ -14,6 +14,8 @@
 #
 # GIOVANNI_PYTHON overrides the probe (a name on PATH or an absolute path).
 # Sets and exports GIOVANNI_PY.
+#
+# Below: giovanni_config, the way shell code reads the project's settings.
 
 export PYTHONUTF8=1
 GIOVANNI_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
@@ -36,3 +38,52 @@ if [ -z "${GIOVANNI_PY:-}" ]; then
     fi
 fi
 export GIOVANNI_PY
+
+# giovanni_config <project root> [<NAME>=<default>...]
+#
+# The project's settings for shell code. Sets KNOWLEDGE_DIR, MEMORY_DIR, DELIVERABLES_DIR,
+# CONSTITUTION_FILE and L1_FILE, and each further NAME, a key of docs/governance.config.yaml in
+# capitals. The value comes from GIOVANNI_<NAME> in the environment, then from the config, then
+# it is the default. Scripts used to read the environment and the default only: a project that
+# renamed a folder in its config had a map nobody refreshed and a lint that called it clean.
+#
+# The file is read by the parser the lint uses. Without PyYAML, or when the file cannot be read,
+# the defaults apply. The five names above are exported, so that a generator started from here
+# does not read the file again. So call it for the tree the rest of the script works on.
+GIOVANNI_LAYOUT="KNOWLEDGE_DIR=knowledge MEMORY_DIR=memory DELIVERABLES_DIR=deliverables CONSTITUTION_FILE=constitution.md L1_FILE=CLAUDE_MEMORY.md"
+giovanni_config() {
+    local root="$1" pair var ask=""
+    shift
+    set -- ${GIOVANNI_LAYOUT} "$@"
+    for pair in "$@"; do
+        var="GIOVANNI_${pair%%=*}"
+        [ -n "${!var:-}" ] || ask="${ask} ${pair%%=*}"
+    done
+    if [ -n "${ask}" ] && [ -f "${root}/docs/governance.config.yaml" ]; then
+        giovanni_vars config "${root}" ${ask}
+    fi
+    for pair in "$@"; do
+        var="GIOVANNI_${pair%%=*}"
+        printf -v "${pair%%=*}" '%s' "${!var:-${pair#*=}}"
+    done
+    export GIOVANNI_KNOWLEDGE_DIR GIOVANNI_MEMORY_DIR GIOVANNI_DELIVERABLES_DIR GIOVANNI_CONSTITUTION_FILE GIOVANNI_L1_FILE
+}
+
+# giovanni_edited_file <project root>
+#
+# For the hooks that run after every edit: FILE is the edited file, from the event on stdin, the
+# rest is giovanni_config. One Python start does both.
+giovanni_edited_file() {
+    FILE=""
+    giovanni_vars edited-file "$1" ${GIOVANNI_LAYOUT}
+    giovanni_config /dev/null       # the file is read; this fills in the defaults
+}
+
+# The NAME=value lines of a hookutil.py subcommand, as shell variables.
+giovanni_vars() {
+    local lines line
+    lines=$("${GIOVANNI_PY}" "${GIOVANNI_LIB_DIR}/hookutil.py" "$@" | tr -d '\r') || true
+    while IFS= read -r line; do
+        case "${line}" in *=*) printf -v "${line%%=*}" '%s' "${line#*=}" ;; esac
+    done <<< "${lines}"
+}

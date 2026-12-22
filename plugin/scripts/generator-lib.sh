@@ -8,8 +8,14 @@
 # 10 s, so at about a hundred docs the INDEX would quietly stop refreshing. Now git is asked once
 # per directory and one awk reads all the frontmatter: 0.4 s and 3.9 s on the same tree.
 
+# giovanni_config (the project's settings) and the interpreter behind it.
+. "$(dirname "${BASH_SOURCE[0]}")/../hooks/lib/env.sh"
+
 # Field separator in the rows below: not whitespace, so `read` keeps empty fields.
 GEN_SEP=$'\037'
+
+# up_from <dir>   the way from a folder back to the project root: notes → .. · docs/notes → ../..
+up_from() { printf '%s' "$1" | sed 's,[^/][^/]*,..,g'; }
 
 # with_dates <dir>   stdin: absolute paths of files under <dir> (relative to REPO_ROOT)
 #                    stdout: path SEP date of the last commit, in the same order

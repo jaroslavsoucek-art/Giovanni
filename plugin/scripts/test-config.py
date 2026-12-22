@@ -7,8 +7,15 @@ and no fixture can see:
   - every key of the template can be overridden with GIOVANNI_<KEY>, also one the lint has no
     default for. Such a key used to crash the reader, and with it the hooks that ask it: the
     gate on the confirm paths and the own-changes guard exited 0 and let everything through
+  - shell code reads the config too. A project whose folders, file names and limits are set in
+    the config and nowhere else gets its map, index and registry rebuilt after an edit and in a
+    commit, a stale one is a finding, and the session-start hooks find its files. Shell code used
+    to know the environment and the default only, so all of that was silent
+  - without PyYAML, or with a config nobody can read, the defaults apply and no hook fails
+  - a setting is read through giovanni_config (hooks/lib/env.sh), with the default the template
+    shows. This is what keeps the next script from reading the environment only
 
-Works in a temporary project. Synthetic test domain only (docs/test-domain.md).
+Works in temporary projects. Synthetic test domain only (docs/test-domain.md).
 
 Exit 0 = all assertions hold · 1 = a failure (listed on stdout).
 """
@@ -21,6 +28,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -45,18 +54,41 @@ def find_bash():
     return None if path and os.name == "nt" and "system32" in path.lower() else path
 
 
-def project(path: Path, config: str) -> Path:
-    (path / "docs").mkdir(parents=True)
-    (path / "docs" / "governance.config.yaml").write_text(config, encoding="utf-8")
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))              # not write_text: CRLF on Windows
+
+
+def git(repo: Path, *args: str, **extra_env: str):
+    return subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                          cwd=str(repo), env=dict(CLEAN_ENV, **extra_env), capture_output=True, text=True, encoding="utf-8")
+
+
+def project(path: Path, config: str, files: dict[str, str] | None = None, branch: str = "main") -> Path:
+    for name, text in {"docs/governance.config.yaml": config, **(files or {})}.items():
+        write(path / name, text)
+    git(path, "init", "-q")
+    git(path, "config", "core.autocrlf", "false")
+    git(path, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
+    git(path, "add", "-A")
+    git(path, "commit", "-q", "-m", "init")
     return path
 
 
-def hook(repo: Path, name: str, event: dict, **extra_env: str):
-    """The way Claude Code runs it."""
+def shell(repo: Path, script: str, *args: str, stdin: str = "", **extra_env: str):
     env = dict(CLEAN_ENV, CLAUDE_PLUGIN_ROOT=PLUGIN.as_posix(), CLAUDE_PROJECT_DIR=str(repo),
                GIOVANNI_PYTHON=Path(sys.executable).as_posix(), **extra_env)
-    return subprocess.run([find_bash(), (PLUGIN / "hooks" / name).as_posix()], input=json.dumps(event), cwd=str(repo),
-                          env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    return subprocess.run([find_bash(), (PLUGIN / script).as_posix(), *args], input=stdin, cwd=str(repo),
+                          env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
+
+
+def hook(repo: Path, name: str, event: dict | None = None, **extra_env: str):
+    """The way Claude Code runs it."""
+    return shell(repo, f"hooks/{name}", stdin=json.dumps(event or {}), **extra_env)
+
+
+def edited(path: Path) -> dict:
+    return {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
 
 
 def template_settings() -> dict:
@@ -93,12 +125,173 @@ def test_every_key_from_the_environment(tmp: Path) -> None:
 
 def test_gates_with_an_override(tmp: Path) -> None:
     repo = project(tmp / "gates", TEMPLATE.read_text(encoding="utf-8") + '\nautonomy:\n  confirm_paths: ["knowledge/*"]\n')
-    subprocess.run(["git", "init", "-q", str(repo)], check=True, env=CLEAN_ENV)
     demoted = {"GIOVANNI_READONLY_CHANNELS": "slack"}
-    p = hook(repo, "pre-edit-confirm.sh", {"tool_name": "Edit", "tool_input": {"file_path": str(repo / "knowledge" / "k.md")}}, **demoted)
+    p = hook(repo, "pre-edit-confirm.sh", edited(repo / "knowledge" / "k.md"), **demoted)
     check('"ask"' in p.stdout, f"a demoted channel in the environment switched the confirm gate off: {p.stderr.strip()[-200:]}")
     p = hook(repo, "git-own-changes-guard.sh", {"tool_name": "Bash", "tool_input": {"command": "git add -A"}, "cwd": str(repo)}, **demoted)
     check(p.returncode == 2, f"a demoted channel in the environment switched the own-changes guard off: {p.stderr.strip()[-200:]}")
+
+
+# ---------------------------------------------------------------------------
+# A project that renamed everything, in the config and nowhere else
+
+def ago(days: int) -> str:
+    return (date.today() - timedelta(days=days)).isoformat()
+
+
+RENAMED = """\
+memory_dir: notes/              # the slash people write
+knowledge_dir: docs/handbook    # two levels down
+deliverables_dir: outbox
+constitution_file: principles.md
+l1_file: NOW.md
+l1_limit: 5
+strike_ratio_max: 0.5
+audit_full_cadence_days: 100
+audit_light_cadence_days: 3
+branch_warn_threshold: 2
+main_branch: trunk
+"""
+SHARD = "---\nslug: {0}\nstatus: active\nowner: alex-park\nlast_touch: {1}\nkey_stakeholders: [alex-park]\n---\n\n# {0}\n"
+
+
+def renamed_files() -> dict[str, str]:
+    return {
+        "CLAUDE.md": "# Lattice Finance\n",
+        "notes/NOW.md": "# Now\n\n~~done~~\n" + "- a line\n" * 5,
+        "notes/audit_state.md": f"# Memory audit state\n\n- last_audit_full: {ago(50)}\n- last_audit_light: {ago(5)}\n",
+        "notes/digest_state.md": f"# Digest state\n\n## Last run\n\n- timestamp: {ago(9)}T08:00:00Z\n",
+        "notes/topics/pricing-v2.md": SHARD.format("pricing-v2", ago(1)),
+        "notes/MAP.md": "",
+        "docs/handbook/principles.md": "# Principles {#principles}\n",
+        "docs/handbook/INDEX.md": "",
+        "outbox/_registry.yaml": "entries:\n  - file: memo.md\n    status: sent\n    type: document\n    date: '2026-06-10'\n",
+        "outbox/memo.md": "# Memo\n",
+    }
+
+
+def test_generators(tmp: Path) -> None:
+    repo = project(tmp / "generators", RENAMED, renamed_files())
+    for script, out, expected in (("build-knowledge-index.sh", "docs/handbook/INDEX.md", ["(principles.md)", "(../../notes/)", "(../../CLAUDE.md)"]),
+                                  ("build-memory-map.sh", "notes/MAP.md", ["(topics/pricing-v2.md)", "(NOW.md)", "(../docs/handbook/INDEX.md)", "(../docs/handbook/principles.md)"])):
+        p = shell(repo, f"scripts/{script}")
+        text = (repo / out).read_text(encoding="utf-8")
+        check(p.returncode == 0 and bool(text), f"{script} with renamed folders: exit {p.returncode}, {p.stderr.strip()[-200:]}")
+        for link in expected:
+            check(link in text, f"{out} does not link to {link}")
+        for link in re.findall(r"\]\(([^)]+)\)", text):
+            check(((repo / out).parent / link).exists(), f"{out}: a link to nowhere, {link}")
+        for name in ("memory/", "knowledge/", "deliverables/", "CLAUDE_MEMORY.md", "constitution.md"):
+            check(not re.search(rf"(?<![\w/-]){re.escape(name)}", text), f"{out} still speaks of {name}")
+    p = shell(repo, "scripts/build-claude-baseline.sh")
+    check((repo / "notes/audits/claude-baseline.md").is_file() and not (repo / "memory").exists(),
+          f"build-claude-baseline.sh wrote outside memory_dir: {p.stderr.strip()[-200:]}")
+
+    write(repo / "other" / "NOW.md", "# Now\n")
+    shell(repo, "scripts/build-memory-map.sh", GIOVANNI_MEMORY_DIR="other")
+    check((repo / "other" / "MAP.md").is_file(), "GIOVANNI_MEMORY_DIR does not win over memory_dir in a generator")
+
+
+def test_lint_and_commit(tmp: Path) -> None:
+    repo = project(tmp / "commit", RENAMED, renamed_files())
+    for check_id, out in (("map-stale", "notes/MAP.md"), ("index-stale", "docs/handbook/INDEX.md"), ("registry-stale", "outbox/REGISTRY.md")):
+        p = shell(repo, "scripts/lint.sh", "--check", check_id)
+        check(p.returncode == 1 and f"[{check_id}] {out} differs" in p.stdout, f"{check_id} with renamed folders: exit {p.returncode}, {p.stdout.strip()[-200:]}")
+
+    # The commit rebuilds all three from the tree it creates, and passes its own gate.
+    shutil.copy(PLUGIN / "scripts" / "git-hooks" / "pre-commit", repo / ".git" / "hooks" / "pre-commit")
+    os.chmod(repo / ".git" / "hooks" / "pre-commit", 0o755)
+    gate = {"GIOVANNI_PLUGIN_ROOT": PLUGIN.as_posix(), "GIOVANNI_PYTHON": Path(sys.executable).as_posix(), "GIOVANNI_L1_LIMIT": "50"}
+    write(repo / "notes/topics/renewals.md", SHARD.format("renewals", ago(0)))
+    git(repo, "add", "notes/topics/renewals.md")
+    p = git(repo, "commit", "-q", "-m", "a shard", **gate)
+    check(p.returncode == 0, f"a commit with renamed folders did not pass the gate: {(p.stdout + p.stderr).strip()[-600:]}")
+    committed = {name: git(repo, "show", f"HEAD:{name}").stdout for name in ("notes/MAP.md", "docs/handbook/INDEX.md", "outbox/REGISTRY.md")}
+    check("(topics/renewals.md)" in committed["notes/MAP.md"], "the commit left the map as it was")
+    check("(principles.md)" in committed["docs/handbook/INDEX.md"], "the commit left the index as it was")
+    check("memo.md" in committed["outbox/REGISTRY.md"], "the commit left the registry as it was")
+
+    # A config that is not in git (the framework repo has one) counts as well.
+    git(repo, "rm", "-q", "--cached", "docs/governance.config.yaml")
+    git(repo, "commit", "-q", "-m", "a machine-local config", **gate)
+    write(repo / "notes/topics/soc2.md", SHARD.format("soc2", ago(0)))
+    git(repo, "add", "notes/topics/soc2.md")
+    p = git(repo, "commit", "-q", "-m", "another shard", **gate)
+    check("(topics/soc2.md)" in git(repo, "show", "HEAD:notes/MAP.md").stdout, f"an untracked config did not reach the generators: {(p.stdout + p.stderr).strip()[-400:]}")
+
+
+def test_edit_hooks(tmp: Path) -> None:
+    repo = project(tmp / "edits", RENAMED, renamed_files())
+    p = hook(repo, "post-memory-edit.sh", edited(repo / "notes/topics/pricing-v2.md"))
+    check("notes/MAP.md auto-refreshed" in p.stdout and "(topics/pricing-v2.md)" in (repo / "notes/MAP.md").read_text(encoding="utf-8"),
+          f"an edit under memory_dir did not rebuild the map: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
+    p = hook(repo, "post-knowledge-edit.sh", edited(repo / "docs/handbook/principles.md"))
+    check("docs/handbook/INDEX.md auto-refreshed" in p.stdout and "(principles.md)" in (repo / "docs/handbook/INDEX.md").read_text(encoding="utf-8"),
+          f"an edit under knowledge_dir did not rebuild the index: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
+    p = hook(repo, "post-constitution-edit-check.sh", edited(repo / "docs/handbook/principles.md"))
+    check("docs/handbook/principles.md was just edited" in p.stdout and "notes/decisions/" in p.stdout,
+          f"an edit of constitution_file got no checklist: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
+    for name, path in (("post-memory-edit.sh", "memory/topics/x.md"), ("post-knowledge-edit.sh", "knowledge/x.md"),
+                       ("post-constitution-edit-check.sh", "knowledge/constitution.md")):
+        p = hook(repo, name, edited(repo / path))
+        check(p.returncode == 0 and not p.stdout, f"{name} acts on the default folder although the config renamed it: {p.stdout.strip()[:200]}")
+    p = hook(repo, "post-memory-edit.sh", edited(repo / "notes/topics/pricing-v2.md"), GIOVANNI_MEMORY_DIR="other")
+    check(not p.stdout, "GIOVANNI_MEMORY_DIR does not win over memory_dir in a hook")
+
+
+def test_session_hooks(tmp: Path) -> None:
+    repo = project(tmp / "sessions", RENAMED, renamed_files(), branch="trunk")
+    out = hook(repo, "session-start-audit-check.sh").stdout
+    check("Light audit overdue: 5d" in out and "(cadence 3d)" in out, f"an audit past the cadence of the config is not reported: {out!r}")
+    check("Full memory-audit" not in out, f"an audit within the cadence of the config is reported: {out!r}")
+    check("notes/NOW.md = 8 lines (limit 5)" in out, f"l1_file over l1_limit is not reported: {out!r}")
+    check("Strikethrough" not in out, f"strike_ratio_max of the config is ignored: {out!r}")
+    out = hook(repo, "session-start-audit-check.sh", GIOVANNI_AUDIT_FULL_CADENCE_DAYS="10", GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS="90",
+               GIOVANNI_L1_LIMIT="50", GIOVANNI_STRIKE_RATIO_MAX="0.1").stdout
+    check("Full memory-audit overdue: 50d" in out and "Strikethrough creep in NOW.md" in out and "Light audit" not in out and "(limit" not in out,
+          f"the environment does not win over the config in the audit hook: {out!r}")
+    check("Digest stale" in hook(repo, "session-start-digest.sh").stdout, "the digest state under memory_dir is not found")
+
+    write(repo / "notes/decisions/2026-06-12-pricing.md", "---\nslug: pricing\nstatus: active\n---\n\n# Pricing\n")
+    git(repo, "add", "notes/decisions/2026-06-12-pricing.md")
+    p = hook(repo, "check-decision-records.sh", {"tool_name": "Bash", "tool_input": {"command": "git commit -m x"}})
+    check(p.returncode == 2, f"a decision record without trigger conditions passes under memory_dir: exit {p.returncode}")
+
+    for name in ("claude/a", "claude/b"):
+        git(repo, "checkout", "-q", "-b", name, "trunk")
+        git(repo, "commit", "-q", "--allow-empty", "-m", name)
+        out = hook(repo, "check-unmerged-claude-branches.sh").stdout
+        check(("ahead of trunk" in out) == (name == "claude/b"), f"branch_warn_threshold 2 / main_branch trunk after {name}: {out!r}")
+
+
+def test_defaults_when_the_config_cannot_be_read(tmp: Path) -> None:
+    write(tmp / "no-yaml" / "yaml.py", "raise ImportError('no PyYAML here')\n")
+    files = {"memory/topics/pricing-v2.md": SHARD.format("pricing-v2", ago(1)), "memory/audit_state.md": f"- last_audit_full: {ago(50)}\n"}
+    for name, config, extra in (("no PyYAML", "memory_dir: notes\n", {"PYTHONPATH": str(tmp / "no-yaml")}),
+                                ("a broken config", "memory_dir: [notes\n", {}), ("a config that is a list", "- memory_dir\n", {})):
+        repo = project(tmp / name.replace(" ", "-"), config, files)
+        p = hook(repo, "post-memory-edit.sh", edited(repo / "memory/topics/pricing-v2.md"), **extra)
+        check(p.returncode == 0 and "memory/MAP.md auto-refreshed" in p.stdout, f"{name}: no default after an edit: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
+        p = hook(repo, "session-start-audit-check.sh", **extra)
+        check(p.returncode == 0 and "Full memory-audit overdue: 50d" in p.stdout, f"{name}: no default at session start: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
+
+
+def test_every_script_asks_the_one_reader(_tmp: Path) -> None:
+    offered = template_settings()
+    asked: dict[str, str] = {}
+    files = [f for d in ("hooks", "hooks/lib", "scripts", "scripts/git-hooks") for f in sorted((PLUGIN / d).iterdir())
+             if f.suffix == ".sh" or f.name == "pre-commit"]
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        asked.update(re.findall(r"\b([A-Z][A-Z0-9_]*)=([\w./-]+)", " ".join(re.findall(r'(?m)^(?:GIOVANNI_LAYOUT=|\s*giovanni_config ).*$', text))))
+        for name in re.findall(r"\$\{?!?GIOVANNI_([A-Z0-9_]+)", text):
+            check(name.lower() not in offered, f"{f.name} reads GIOVANNI_{name} by itself: {name.lower()} is a key of the config, ask giovanni_config")
+    asked.pop("GIOVANNI_LAYOUT", None)
+    check({"MEMORY_DIR", "L1_FILE", "L1_LIMIT", "MAIN_BRANCH"} <= set(asked), f"this test no longer sees what the scripts ask for: {sorted(asked)}")
+    for name, default in asked.items():
+        shown = offered.get(name.lower())
+        lints = DEFAULT_CONFIG.get(name.lower(), shown)
+        check(str(shown) == str(lints) == default, f"three defaults for {name.lower()}: {default} in shell, {lints} in lint.py, {shown} in the template")
 
 
 def main() -> int:
@@ -106,11 +299,15 @@ def main() -> int:
     for name in [k for k in os.environ if k.startswith("GIOVANNI_")]:
         del os.environ[name]
     try:
-        test_every_key_from_the_environment(tmp)
+        test_every_key_from_the_environment(tmp)        # alone: it changes this process's environment
+        test_every_script_asks_the_one_reader(tmp)
         if find_bash():
-            test_gates_with_an_override(tmp)
+            with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 2)) as pool:
+                for done in [pool.submit(t, tmp) for t in (test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks,
+                                                           test_session_hooks, test_defaults_when_the_config_cannot_be_read)]:
+                    done.result()
         else:
-            print("  note: no usable bash on PATH — the hooks were not run")
+            print("  note: no usable bash on PATH — the hooks and scripts were not run")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if FAILS:

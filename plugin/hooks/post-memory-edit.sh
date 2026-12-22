@@ -12,16 +12,16 @@
 # Trigger configuration (in .claude/settings.json — fork-defined):
 #   PostToolUse → matcher "Edit|Write" → this script
 #
-# Honors GIOVANNI_MEMORY_DIR (default: memory). Always exits 0.
+# The folder is `memory_dir` of docs/governance.config.yaml (default: memory). Always exits 0.
 
 set +e
 # Run only under Claude Code: the helpers live at a literal path under the plugin root.
 [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || exit 0
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
 . "${CLAUDE_PLUGIN_ROOT}/hooks/lib/env.sh"
-FILE=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" file-path 2>/dev/null)
+REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+giovanni_edited_file "${REPO_ROOT}"
 [ -z "${FILE}" ] && exit 0
-MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
 case "${FILE}" in
     */${MEMORY_DIR}/MAP.md) exit 0 ;;
     */${MEMORY_DIR}/topics/*) ;;
@@ -31,7 +31,6 @@ case "${FILE}" in
     */${MEMORY_DIR}/archive/*) ;;
     *) exit 0 ;;
 esac
-REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 export GIOVANNI_REPO_ROOT="${REPO_ROOT}"
 if [ -x "${CLAUDE_PLUGIN_ROOT}/scripts/build-memory-map.sh" ]; then
     if "${CLAUDE_PLUGIN_ROOT}/scripts/build-memory-map.sh" >/dev/null 2>&1; then
