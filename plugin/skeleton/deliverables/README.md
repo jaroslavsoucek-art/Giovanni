@@ -75,7 +75,7 @@ To activate:
 4. `python3 <plugin>/scripts/build-deliverables-registry.py`
 5. `bash <plugin>/scripts/lint.sh --check deliverables-registry` — must be clean.
 
-Config: `deliverables_dir` in `docs/governance.config.yaml` (default `deliverables`, env override `GIOVANNI_DELIVERABLES_DIR`).
+Config: `deliverables_dir` in `docs/governance.config.yaml` (default `deliverables`).
 
 ---
 

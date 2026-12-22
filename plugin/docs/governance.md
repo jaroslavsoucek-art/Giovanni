@@ -290,7 +290,7 @@ The fork-time role matrix (who holds which seat) lives in the constitution — s
 
 **Activation trigger:** this is an opt-in layer — the lint rules no-op while `_registry.yaml` is absent. Defer activation until your flat deliverables directory exceeds **~50 files**; below that, the maintenance cost outweighs the link-rot risk. When you activate, backfill every existing file in one commit.
 
-**Config:** `deliverables_dir` in `governance.config.yaml` (default `deliverables`, env override `GIOVANNI_DELIVERABLES_DIR`) · `send_queue_from`, the day from which a new draft has to name its `consumer` and `ship_by` (default empty: drafts without them are reported in a note, nothing fails).
+**Config:** `deliverables_dir` in `governance.config.yaml` (default `deliverables`) · `send_queue_from`, the day from which a new draft has to name its `consumer` and `ship_by` (default empty: drafts without them are reported in a note, nothing fails).
 
 See `deliverables/README.md` for the full contract and a worked example.
 
@@ -345,11 +345,13 @@ resolved_shard_retirement_days: 90
 
 **Why configurable, not derived:** Giovanni doesn't introspect business cadence. The fork-er knows their own cycle better than any heuristic.
 
-**Override mechanism:** environment variable `GIOVANNI_RESOLVED_SHARD_RETIREMENT_DAYS` overrides config file. Useful for one-off audits ("what would 30d retirement give me?") without committing the change.
+**Override for one run:** every key of the config can be set as `GIOVANNI_<KEY>` in the environment, and that wins over the file. `GIOVANNI_RESOLVED_SHARD_RETIREMENT_DAYS=30` answers "what would 30d retirement give me?" without committing the change. The lint, the scripts and the hooks all take the environment first, then the config, then the default.
 
 ---
 
 ## What the hooks do (in plain English)
+
+Folders and file names in this table are the defaults. The hooks take them from `docs/governance.config.yaml`.
 
 | Hook | Fires when | What it does |
 |---|---|---|
@@ -362,7 +364,7 @@ resolved_shard_retirement_days: 90
 | `hooks/git-own-changes-guard.sh` | Pre-tool-use of `git add` / `commit` / `push` (matcher `Bash`, self-filters) | Blocks the forms that take another session's work along: `git add -A` / `.`, `git commit -a`, a push that moves the main branch to anything but an exact commit. The message carries the right form. Only in the project's own working tree; feature branches pass. Off: `own_changes_guard: false`. |
 | `hooks/block-external-writes.sh` | Pre-tool-use of any `mcp__*` tool | Enforces the external write gate in code: write-shaped calls on a demoted channel are **denied**, every other external write is **asked**, reads pass. Demoted channels come from `readonly_channels` in `docs/governance.config.yaml` (or `GIOVANNI_READONLY_CHANNELS`). |
 | `hooks/stop-ephemeral-commit-guard.sh` | Session stop, **only** in an ephemeral environment (`$CLAUDE_CODE_REMOTE`, or `GIOVANNI_EPHEMERAL=1`) | Warns on a dirty tree or unpushed commits. No-op on a persistent machine. |
-| `hooks/check-unmerged-claude-branches.sh` | Session start / stop | Warns if `claude/*` branches exist that aren't merged to `main`. Threshold configurable via `GIOVANNI_BRANCH_WARN_THRESHOLD` (default 1). |
+| `hooks/check-unmerged-claude-branches.sh` | Session start / stop | Warns if `claude/*` branches exist that aren't merged to `main`. Threshold: `branch_warn_threshold` (default 1); the branch: `main_branch`. |
 
 **Trigger configuration** ships with the plugin: `hooks/hooks.json` maps SessionStart / PreToolUse / PostToolUse / Stop to the scripts in `hooks/`, every command anchored on `${CLAUDE_PLUGIN_ROOT}`, and every script reads the project from `$CLAUDE_PROJECT_DIR` rather than from its own location. (Giovanni once shipped hooks with no trigger map at all — executable, committed, never run — and a write gate that was prose only; the map is what makes the gate real.) What a plugin **cannot** carry is permissions, so the other half of the gate — `permissions.ask` / `permissions.deny` and `autoMemoryEnabled: false` — lives in the project's `.claude/settings.json`, written by `/giovanni:init` from `templates/settings.template.json`. Do not add a `hooks` block there: the plugin's hooks would run twice. To switch the hooks off, disable the plugin (`claude plugin disable giovanni@giovanni`); to switch one hook off, a fork edits `hooks/hooks.json` in its own `plugin/` copy.
 

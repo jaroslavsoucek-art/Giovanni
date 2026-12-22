@@ -3,12 +3,23 @@
 # Copy to docs/governance.config.yaml and edit. All keys are optional —
 # omitting a key uses the default shown in the comment.
 #
-# Env vars (GIOVANNI_<KEY_UPPERCASE>) override file values. Useful for
-# one-off audits without committing config changes.
+# Where a value comes from, the same for every key below and for everything
+# that reads it (the lint, the scripts, the hooks):
+#
+#   1. GIOVANNI_<KEY> in the environment, e.g. GIOVANNI_L1_LIMIT=500. For one
+#      run, such as an audit with another limit. A list is comma-separated.
+#   2. this file
+#   3. the default
+#
+# The blocks with keys of their own (layers, inbox, autonomy, learning,
+# schedule) are read from this file only.
 
 # ----------------------------------------------------------------------
 # Layer paths — change only if your fork renames directories
 # ----------------------------------------------------------------------
+# To rename one in a project that runs: git mv it, set the key, run
+# /giovanni:init again. Init keeps the files that exist and puts the telemetry
+# and the run logs of the new memory folder into .gitignore.
 
 # Knowledge directory (relative to repo root). Default: knowledge
 knowledge_dir: knowledge
@@ -29,7 +40,6 @@ l1_file: CLAUDE_MEMORY.md
 # Used by the opt-in deliverables lifecycle registry — the registry lint
 # rules no-op while <deliverables_dir>/_registry.yaml is absent.
 # See docs/governance.md § "Deliverables lifecycle registry".
-# Override via env: GIOVANNI_DELIVERABLES_DIR
 deliverables_dir: deliverables
 
 # From which day a draft in the registry has to name who it is for
@@ -189,8 +199,8 @@ domain_leak_allowlist:
 # ----------------------------------------------------------------------
 
 # Channels demoted to ABSOLUTE read-only, as tool-name substrings
-# (e.g. slack, teams, gmail). Read by .claude/hooks/block-external-writes.sh:
-# any write-shaped call on a listed channel is denied outright, not asked.
+# (e.g. slack, teams, gmail). Read by the hook block-external-writes.sh: any
+# write-shaped call on a listed channel is denied outright, not asked.
 #
 # Default: [] — demotion is something your fork decides after a misfire,
 # not a shipped default. See docs/governance.md § Channel demotion.
@@ -198,8 +208,6 @@ domain_leak_allowlist:
 # Demoting a channel is two edits, not one: this key (the hook reads it) and
 # permissions.deny in .claude/settings.json (the harness reads that). Two
 # layers on purpose — neither is load-bearing alone.
-#
-# Override via env: GIOVANNI_READONLY_CHANNELS (comma-separated)
 readonly_channels: []
 
 # ----------------------------------------------------------------------
@@ -217,12 +225,10 @@ own_changes_guard: true
 # Threshold for `check-unmerged-claude-branches.sh` warning.
 # Default: 1 (warn on any unmerged claude/* branch).
 # Increase if you tolerate a small backlog.
-# Override via env: GIOVANNI_BRANCH_WARN_THRESHOLD
 # branch_warn_threshold: 1
 
 # Main branch name. Default: main (the own-changes guard also knows master and
 # the remote's default branch).
-# Override via env: GIOVANNI_MAIN_BRANCH
 # main_branch: main
 
 # ----------------------------------------------------------------------
