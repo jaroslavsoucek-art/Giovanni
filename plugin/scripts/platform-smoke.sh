@@ -43,7 +43,8 @@ if [ -z "${CRLF}" ]; then ok "hook scripts have LF line endings"; else bad "hook
 
 # 2. throwaway project with the autonomy layer on
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/giovanni-smoke.XXXXXX")"
-trap 'rm -rf "${TMP}"' EXIT
+# Twice: a backup that a Stop hook started in the background may still be writing.
+trap 'rm -rf "${TMP}" 2>/dev/null || { sleep 3; rm -rf "${TMP}"; }' EXIT
 PROJ="${TMP}/project"
 mkdir -p "${PROJ}/docs" "${PROJ}/memory" "${PROJ}/knowledge"
 git -C "${PROJ}" init -q
@@ -101,11 +102,13 @@ OUT=$(hook prompt-correction.sh '{"prompt":"ne, příště to napiš jinak"}')
 case "${OUT}" in *"LEARNING LOOP"*) ok "a correction is noticed (Czech marker)" ;; *) bad "a correction is noticed" "${OUT:0:200}" ;; esac
 
 printf 'změna\n' > "${PROJ}/memory/x.md"
-hook stop-autocommit.sh '{}' >/dev/null
 COMMITTED=0
-for _ in $(seq 1 40); do
-    if git -C "${PROJ}" log --format=%s -1 2>/dev/null | grep -q "^chore(auto):"; then COMMITTED=1; break; fi
-    sleep 0.5
+for _ in $(seq 1 20); do
+    # As at the end of every turn: a backup that finds the one before it still running leaves
+    # the file to the next.
+    hook stop-autocommit.sh '{}' >/dev/null
+    sleep 1
+    if git -C "${PROJ}" cat-file -e HEAD:memory/x.md 2>/dev/null; then COMMITTED=1; break; fi
 done
 if [ "${COMMITTED}" -eq 1 ]; then ok "background autocommit commits working state"; else bad "background autocommit commits working state" "$(git -C "${PROJ}" status --short | head -3)"; fi
 

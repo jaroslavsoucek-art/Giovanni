@@ -267,11 +267,11 @@ def t_backup(tmp: Path) -> None:
     os.makedirs(long_path(deep.parent))
     with open(long_path(deep), "w", encoding="utf-8") as fh:
         fh.write("x\n")
-    run(["git", "config", "core.longpaths", "false"], cwd=repo)
     run([PY, str(L / "autonomy.py"), "autocommit"], env={"GIOVANNI_REPO_ROOT": str(repo), "PYTHONUTF8": "0"})
     saved = run(["git", "ls-files", "-z"], cwd=repo).stdout.split("\0")
-    check("backup: a path of more than 260 characters, outside UTF-8 mode", deep.relative_to(repo).as_posix() in saved,
-          str(saved[-3:]) + said("autocommit:"))
+    deep_name = deep.relative_to(repo).as_posix()
+    check("backup: a path of more than 260 characters, outside UTF-8 mode", deep_name in saved and deep_name not in waiting(),
+          str(saved[-3:]) + str(waiting()) + said("autocommit:"))
     check("backup: brackets in a name are no pattern", "memory/canon [1].md" in saved and "memory/canon 1.md" not in saved,
           str(saved[-3:]))
 

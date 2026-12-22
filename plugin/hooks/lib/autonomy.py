@@ -93,10 +93,8 @@ def confirm_gate() -> int:
 
 
 def _git(repo: Path, *args, check=False, env=None) -> subprocess.CompletedProcess:
-    # core.longpaths: without it git on Windows passes over a path of more than 260 characters, and
-    # a whole folder of them is not even an error.
-    return subprocess.run(["git", "-C", str(repo), "-c", "core.longpaths=true", *args], capture_output=True,
-                          encoding="utf-8", check=check, env=env)
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, encoding="utf-8",
+                          check=check, env=env)
 
 
 def _busy(repo: Path) -> bool:
@@ -186,6 +184,11 @@ def autocommit() -> int:
     since = since or f"{dt.datetime.now():%Y-%m-%d %H:%M}"
     note.write_text(f"{since}\nit was stopped before the end\n", encoding="utf-8")
     try:
+        if os.name == "nt" and not _git(repo, "config", "core.longpaths").stdout.strip():
+            # Without it git on Windows passes over a path of more than 260 characters, a whole folder
+            # of them without an error. In the project's git config, not only for this run, or every
+            # other `git status` calls the saved files deleted.
+            _git(repo, "config", "core.longpaths", "true")
         if _busy(repo):
             raise RuntimeError("an unfinished merge, rebase, cherry-pick, revert or bisect is in the way")
         _backup(repo, cfg_all)
