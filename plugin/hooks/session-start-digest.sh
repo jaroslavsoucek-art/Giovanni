@@ -50,7 +50,7 @@ if [ -n "${GIT_DIR_PATH}" ]; then
     fi
 fi
 
-giovanni_config "${REPO_ROOT}"
+giovanni_config "${REPO_ROOT}" SNAPSHOT_DATE=
 STATE_FILENAME="${GIOVANNI_DIGEST_STATE_FILE:-digest_state.md}"
 STATE_FILE="${REPO_ROOT}/${MEMORY_DIR}/${STATE_FILENAME}"
 THRESHOLD_HOURS=${GIOVANNI_DIGEST_THRESHOLD_HOURS:-12}
@@ -63,7 +63,7 @@ iso_to_epoch() {
     "${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" epoch iso "$1" 2>/dev/null || return 1
 }
 
-NOW_EPOCH=$(date -u +%s)
+NOW_EPOCH=$(giovanni_now)
 TS=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" field "${STATE_FILE}" '^- timestamp:' first)
 if [ -n "${TS}" ]; then
     if TS_EPOCH=$(iso_to_epoch "${TS}"); then
@@ -82,7 +82,7 @@ if [ -n "${TS}" ]; then
     fi
 fi
 
-EXPIRED_COUNT=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" ack-expired "${STATE_FILE}")
+EXPIRED_COUNT=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" ack-expired "${STATE_FILE}" "${NOW_EPOCH}")
 if [ "${EXPIRED_COUNT:-0}" -gt 0 ]; then
     WARNINGS="${WARNINGS}⚠ ${EXPIRED_COUNT} active ack(s) past expiry in ${MEMORY_DIR}/${STATE_FILENAME}. Next \`/giovanni:digest\` will re-evaluate the underlying drift; either patch canonical state or extend the ack consciously.\n"
 fi

@@ -17,7 +17,7 @@ Subcommands (stdin is the hook's JSON where noted):
   field FILE REGEX first|last    third whitespace-separated token of the matching line
   trigger-conditions FILE        decision record → ok | empty
   strike-ratio STRIKE LINES MAX  → "<exceeds 0|1> <pct> <max pct>"
-  ack-expired FILE               count of `- [ack …expires YYYY-MM-DD…]` lines past today
+  ack-expired FILE NOW           count of `- [ack …expires YYYY-MM-DD…]` lines past the day of NOW (epoch)
   ping                           prints "ok" — lib/env.sh uses it to find a working interpreter on Windows
 """
 import datetime
@@ -159,7 +159,7 @@ def cmd_strike_ratio(args):
 
 
 def cmd_ack_expired(args):
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.fromtimestamp(int(args[1]), datetime.timezone.utc).date()
     count = 0
     try:
         with open(args[0], encoding="utf-8") as fh:

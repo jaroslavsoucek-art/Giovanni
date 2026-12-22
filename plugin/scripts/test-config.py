@@ -17,6 +17,7 @@ and no fixture can see:
     memory_dir, and two hints sent the agent to a folder the project does not have
   - init scaffolds into the folders of the config, and another run adds nothing beside them: a
     project that had renamed its constitution, as the setup guide suggests, got a blank second one
+  - a frozen project (snapshot_date) is as old as it was on its day, at session start as in the lint
   - without PyYAML, or with a config nobody can read, the defaults apply and no hook fails
   - a setting is read through giovanni_config (hooks/lib/env.sh), with the default the template
     shows. This is what keeps the next script from reading the environment only
@@ -291,6 +292,16 @@ def test_session_hooks(tmp: Path) -> None:
     p = hook(repo, "check-decision-records.sh", {"tool_name": "Bash", "tool_input": {"command": "git commit -m x"}})
     check(p.returncode == 2, f"a decision record without trigger conditions passes under memory_dir: exit {p.returncode}")
 
+    frozen = project(tmp / "frozen", "snapshot_date: 2026-06-22\n", {
+        "memory/audit_state.md": "- last_audit_full: 2026-06-08\n- last_audit_light: 2026-06-16\n",
+        "memory/digest_state.md": "- timestamp: 2026-06-20T08:00:00Z\n- [ack 2026-06-14] a · expires 2026-06-21\n- [ack 2026-06-14] b · expires 2026-06-25\n"})
+    out = hook(frozen, "session-start-audit-check.sh").stdout
+    check(not out, f"a frozen project is measured by the real clock: {out!r}")
+    out = hook(frozen, "session-start-audit-check.sh", GIOVANNI_AUDIT_FULL_CADENCE_DAYS="10").stdout
+    check("overdue: 14d since 2026-06-08" in out, f"a frozen project has no age at all: {out!r}")
+    out = hook(frozen, "session-start-digest.sh").stdout
+    check("last run 63h ago" in out and "1 active ack(s) past expiry" in out, f"the digest reminder of a frozen project: {out!r}")
+
     for name in ("claude/a", "claude/b"):
         git(repo, "checkout", "-q", "-b", name, "trunk")
         git(repo, "commit", "-q", "--allow-empty", "-m", name)
@@ -359,15 +370,17 @@ def test_every_script_asks_the_one_reader(_tmp: Path) -> None:
              if f.suffix == ".sh" or f.name == "pre-commit"]
     for f in files:
         text = f.read_text(encoding="utf-8")
-        asked.update(re.findall(r"\b([A-Z][A-Z0-9_]*)=([\w./-]+)", " ".join(re.findall(r'(?m)^(?:GIOVANNI_LAYOUT=|\s*giovanni_config ).*$', text))))
+        asked.update(re.findall(r"\b([A-Z][A-Z0-9_]*)=([\w./-]*)", " ".join(re.findall(r'(?m)^(?:GIOVANNI_LAYOUT=|\s*giovanni_config ).*$', text))))
         for name in re.findall(r"\$\{?!?GIOVANNI_([A-Z0-9_]+)", text):
             check(name.lower() not in offered, f"{f.name} reads GIOVANNI_{name} by itself: {name.lower()} is a key of the config, ask giovanni_config")
     asked.pop("GIOVANNI_LAYOUT", None)
     check({"MEMORY_DIR", "L1_FILE", "L1_LIMIT", "MAIN_BRANCH"} <= set(asked), f"this test no longer sees what the scripts ask for: {sorted(asked)}")
+    active = yaml.safe_load(TEMPLATE.read_text(encoding="utf-8"))
     for name, default in asked.items():
-        shown = offered.get(name.lower())
-        lints = DEFAULT_CONFIG.get(name.lower(), shown)
-        check(str(shown) == str(lints) == default, f"three defaults for {name.lower()}: {default} in shell, {lints} in lint.py, {shown} in the template")
+        key = name.lower()
+        lints = DEFAULT_CONFIG.get(key, offered.get(key))
+        shown = active.get(key, lints)                  # a commented-out key may show an example
+        check(str(shown) == str(lints) == default, f"three defaults for {key}: {default} in shell, {lints} in lint.py, {shown} in the template")
 
 
 def main() -> int:

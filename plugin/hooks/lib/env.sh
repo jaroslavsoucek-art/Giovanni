@@ -79,6 +79,17 @@ giovanni_edited_file() {
     giovanni_config /dev/null       # the file is read; this fills in the defaults
 }
 
+# giovanni_now
+#
+# "Now" for a time check, in epoch seconds. A frozen project names its day (snapshot_date), and
+# its age counts to the end of that day, as in the lint. Ask giovanni_config for SNAPSHOT_DATE=
+# first.
+giovanni_now() {
+    [ -n "${SNAPSHOT_DATE:-}" ] \
+        && "${GIOVANNI_PY}" "${GIOVANNI_LIB_DIR}/hookutil.py" epoch iso "${SNAPSHOT_DATE}T23:59:59Z" 2>/dev/null \
+        || date -u +%s
+}
+
 # The NAME=value lines of a hookutil.py subcommand, as shell variables.
 giovanni_vars() {
     local lines line

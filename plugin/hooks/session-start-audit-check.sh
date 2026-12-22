@@ -29,10 +29,11 @@ set +e
 # Interpreter + UTF-8 for this platform (python3 on macOS/Linux; probed on Windows).
 . "${CLAUDE_PLUGIN_ROOT}/hooks/lib/env.sh"
 REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-giovanni_config "${REPO_ROOT}" AUDIT_FULL_CADENCE_DAYS=35 AUDIT_LIGHT_CADENCE_DAYS=14 L1_LIMIT=300 STRIKE_RATIO_MAX=0.02
+giovanni_config "${REPO_ROOT}" AUDIT_FULL_CADENCE_DAYS=35 AUDIT_LIGHT_CADENCE_DAYS=14 L1_LIMIT=300 STRIKE_RATIO_MAX=0.02 SNAPSHOT_DATE=
 STATE_FILE="${REPO_ROOT}/${MEMORY_DIR}/audit_state.md"
 L1_PATH="${REPO_ROOT}/${MEMORY_DIR}/${L1_FILE}"
 WARNINGS=""
+NOW_EPOCH=$(giovanni_now)
 
 # Days since YYYY-MM-DD, UTC. Returns 1 when the date is empty or unparsable.
 age_days() {
@@ -41,9 +42,7 @@ age_days() {
     local epoch
     epoch=$("${GIOVANNI_PY}" "${CLAUDE_PLUGIN_ROOT}/hooks/lib/hookutil.py" epoch date "$d" 2>/dev/null)
     [ -z "$epoch" ] && return 1
-    local now
-    now=$(date -u +%s)
-    echo $(( (now - epoch) / 86400 ))
+    echo $(( (NOW_EPOCH - epoch) / 86400 ))
 }
 
 if [ -f "${STATE_FILE}" ]; then
