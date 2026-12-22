@@ -1,0 +1,25 @@
+entries:
+  - file: 2026-04-20_soc2-faq.md        # older than send_queue_from: never judged by lint
+    status: draft
+    type: document
+    date: '2026-04-20'
+    note: Written before the rule, says nothing about its consumer.
+
+  - file: 2026-06-10_pricing-v2-letter.md
+    status: draft
+    type: letter
+    date: '2026-06-10'
+    note: Tells the design partners what changes at renewal.
+
+  - file: 2026-06-11_entity-fee-sizing.md
+    status: draft
+    type: document
+    date: '2026-06-11'
+    consumer: internal
+    note: Three variants of the per-entity fee.
+
+  - file: 2026-06-12_dp2-expansion-onepager.md
+    status: sent
+    type: one-pager
+    date: '2026-06-12'
+    note: Sent to lattice-design-partner-2.

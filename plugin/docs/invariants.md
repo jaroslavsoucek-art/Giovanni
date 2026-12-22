@@ -37,6 +37,7 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `constitution-anchors` | every H2/H3 in the constitution has a stable `{#anchor}` | medium | lint.py |
 | `decision-trigger-conditions` | every decision record has non-empty `trigger_conditions` | high | lint.py |
 | `deliverables-registry` | every `deliverables/` item has a lifecycle entry | medium | lint.py |
+| `deliverables-consumer` | a draft dated on or after `send_queue_from` names its `consumer` and `ship_by`, or says that it is a working paper and why | high / medium (a note while the date is not set) | lint.py |
 | `digest-state-freshness` | `memory/digest_state.md` is not stale beyond threshold | note (reports, does not gate) | lint.py |
 | `domain-leak` | no prior-domain proper nouns in the project's `memory/`, `knowledge/`, `.claude/` | high | lint.py |
 | `hooks-portable-date` | hooks use no single-platform commands | high | lint.py |
@@ -92,6 +93,7 @@ Every hook is shell form — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<file>.sh"` — 
 |---|---|---|---|
 | `audit-light` | L1 reconciled against reality (dates, statuses) | 14 d | hook warns |
 | `trajectory-cap` | a stakeholder profile keeps its 10 newest trajectory entries; older ones live verbatim in `stakeholders/_history/<slug>.md` | 14 d | light audit, second step |
+| `send-queue` | a draft whose `ship_by` has come, or that never said who it is for and when it goes, gets a verdict: send, kill or re-date | 14 d | light audit, third step |
 | `audit-full` | section-by-section L1 review, shard graduation, archival | 35 d | hook warns |
 | `shard-retirement` | resolved shards move to `topics/_resolved/` | 60 d | full audit |
 | `consistency-check` | 8 semantic drift checks the linter cannot reach, incl. knowledge↔knowledge and outbound published pages | weekly | `/giovanni:consistency-check` |

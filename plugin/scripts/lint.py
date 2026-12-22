@@ -119,6 +119,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # Deliverables lifecycle registry (opt-in — checks activate only when
     # <deliverables_dir>/_registry.yaml exists)
     "deliverables_dir": "deliverables",
+    # deliverables-consumer: drafts dated on or after this day name their `consumer` and
+    # `ship_by`. Empty = drafts without them are reported in a note and nothing fails.
+    "send_queue_from": "",
     # Reference date for every time-based check. Empty = the real today.
     # A frozen reference fork (a bundled example, a captured audit state) sets
     # this to the date it was captured, so cadence checks measure the snapshot's

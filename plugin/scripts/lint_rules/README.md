@@ -68,6 +68,7 @@ bash scripts/lint.sh --check <CHECK_ID>
 | `decision-propagation` | high | A decision that supersedes or amends an earlier one lists where the old state still lives, published pages included |
 | `decision-trigger-conditions` | critical | Decision records have non-empty `trigger_conditions` |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
+| `deliverables-consumer` | high / medium | A draft dated on or after `send_queue_from` names its `consumer` and `ship_by`, or is marked as a working paper with a reason (a note while the date is not set; no-op without `_registry.yaml`) |
 | `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
 | `control-file-size` | high | `CLAUDE.md` with the files it imports, and `memory/audit_state.md`, under their byte caps |
 | `digest-items-ledger` | high / medium | The digest item ledger is valid (the writer's own `validate()`) and is the only place a drift's state lives |

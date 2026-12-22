@@ -43,6 +43,7 @@ Fixture content rules: synthetic test domain only (Lattice Finance cast), Englis
 - `topic-shard-frontmatter` — pass: complete frontmatter; fail: missing fields + bad status
 - `stakeholder-frontmatter` — pass: schema-complete profile; fail: missing fields, bad enums, slug↔filename mismatch
 - `deliverables-registry` — pass: registry ↔ files consistent; fail: invalid status, orphan entry, unregistered file
+- `deliverables-consumer` — pass: a draft with `consumer` + `ship_by`, a working paper with its reason, a draft older than `send_queue_from`, a sent file; pass-unset: every defect below but no date in the config, so one note and exit 0; fail: no `ship_by`; fail-consumer: no `consumer`; fail-internal: `consumer: internal` without a reason (each one defect apart from pass)
 - `registry-stale` — pass: REGISTRY.md matches regen; fail: REGISTRY.md stale vs `_registry.yaml`
 - `silence-counter-verified` — pass: stamped counter, past-fact form, counter in a comment, resolved shard; fail: unstamped counter in L1 + stale stamp in an active shard (clock pinned via `GIOVANNI_SNAPSHOT_DATE`)
 - `rules-register-pointers` — pass: every `docs/invariants.md#<id>` pointer has an entry; fail: one pointer dangles

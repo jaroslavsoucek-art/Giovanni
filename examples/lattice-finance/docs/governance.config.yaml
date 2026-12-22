@@ -10,3 +10,7 @@
 # morning CI went red. Without it, a frozen example is a scheduled build
 # failure: the artifacts are fine, the calendar isn't.
 snapshot_date: 2026-06-22
+
+# Drafts from this day on name their consumer and their ship_by
+# (lint: deliverables-consumer).
+send_queue_from: 2026-05-01

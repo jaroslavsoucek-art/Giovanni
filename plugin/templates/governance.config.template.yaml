@@ -32,6 +32,13 @@ l1_file: CLAUDE_MEMORY.md
 # Override via env: GIOVANNI_DELIVERABLES_DIR
 deliverables_dir: deliverables
 
+# From which day a draft in the registry has to name who it is for
+# (`consumer`) and by when it goes (`ship_by`) — lint: deliverables-consumer.
+# Default: empty = drafts without them are reported in a note, nothing fails.
+# Set it to the day you adopt the rule. Older drafts never fail it; they go
+# through the send queue in the light audit.
+# send_queue_from: 2026-12-01
+
 # ----------------------------------------------------------------------
 # Hard limits — calibrate to your context-window + domain velocity
 # ----------------------------------------------------------------------
@@ -110,8 +117,9 @@ strike_ratio_max: 0.02
 # Section-by-section L1 review, shard graduation, archival.
 audit_full_cadence_days: 35
 
-# Light pruning cadence (days). Default: 14
-# Strip strikethroughs, archive resolved items, size check.
+# Light audit cadence (days). Default: 14
+# Reconcile L1 with its sources, cap the stakeholder trajectories, clear the
+# send queue. See docs/governance.md § Light audit.
 audit_light_cadence_days: 14
 
 # Resolved-shard retirement window (days). Default: 60

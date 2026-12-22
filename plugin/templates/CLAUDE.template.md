@@ -120,7 +120,7 @@ Every run has a trigger, a file holding the procedure, what it writes, where it 
 | `/giovanni:schedule install \| uninstall \| status \| run <name>` | skill `schedule` → `scripts/schedule.py` | `~/Library/LaunchAgents/*.plist` (macOS) or printed crontab lines; `memory/.runs/` | Installs only on the principal's explicit command | explicit |
 | "remember X" / "update memory" | `docs/governance.md` § Classification rule | L1 / shards / `decisions/` / `archive/` | Commit `docs(memory):` | explicit |
 | "update the constitution" | `knowledge/<constitution_file>` + `CHANGELOG.md` | Constitution + changelog entry | Waits for explicit OK before writing | explicit; post-edit hook only reminds |
-| Memory audit (14 d light / 35 d full) | `docs/governance.md` § Audit cadence | L1 edits + `memory/archive/` | Waits for OK, then `chore(memory):` | explicit; hook warns when overdue |
+| Memory audit (14 d light / 35 d full) | `docs/governance.md` § Audit cadence | L1 edits + `memory/archive/`; light also a verdict per draft in the send queue (`deliverables/_registry.yaml`) | Waits for OK, then `chore(memory):` | explicit; hook warns when overdue |
 
 ---
 

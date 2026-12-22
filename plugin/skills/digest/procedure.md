@@ -363,6 +363,7 @@ System hygiene (flags only when applicable)
   ⚠ asymmetry: <N>↑ / 0↓ — every correction this run raised urgency (Step 8.6)
   <the line `digest-items.py stats` prints — waiting / unseen / runs not answered>
   <the line `transcript-ledger.py stats` prints, with a transcript source>
+  ⚠ <the first line of `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/build-deliverables-registry.py --queue`, only when it says "verdict needed">
   ⚠ Source pull failed: <source> — <error>
   ⚠ <source> partial: <N>/<M> <unit> — <why> (Step 4e; silence from this source is not evidence)
   ⚠ CONFIG GAP: <channel> is not in digest_sources.md — read it, or ignore it? (Step 4e)

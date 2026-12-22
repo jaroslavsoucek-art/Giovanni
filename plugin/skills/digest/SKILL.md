@@ -1,6 +1,6 @@
 ---
 description: Run the daily digest — parallel source pull, synthesis, drift detection, brief generation, render to chat.
-allowed-tools: Agent, Read, Write(./memory/**), Edit(./memory/**), Glob, Grep, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py *), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py *), Bash(git log *), Bash(git diff *), Bash(git status *), Bash(git add *), Bash(git commit *)
+allowed-tools: Agent, Read, Write(./memory/**), Edit(./memory/**), Glob, Grep, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/digest-items.py *), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/transcript-ledger.py *), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/build-deliverables-registry.py --queue), Bash(git log *), Bash(git diff *), Bash(git status *), Bash(git add *), Bash(git commit *)
 disable-model-invocation: true
 argument-hint: "[--force] [--source <name>]"
 ---

@@ -145,7 +145,7 @@ files disagree, the higher row wins.
 | **Decisions** | `memory/decisions/` | Why canon says what it says. | A record without `trigger_conditions` cannot be committed. A decision that reverses an earlier one must list every place the old state still lives, published pages included. |
 | **Working memory** | `memory/CLAUDE_MEMORY.md` (L1), `memory/topics/` (L2) | What is being tracked right now. Expected to be stale within days. | L1 warns at 300 lines and fails at 400; strikethrough as a soft delete is capped; a resolved topic is retired, not left to rot. |
 | **Deep storage** | `memory/archive/`, `briefs/`, `stakeholders/`, `audits/` (L3) | What happened. | Stakeholder trajectories are append-only; an archived item carries why it was archived and where the live record is. |
-| **Drafts** | `deliverables/` | Nothing. A draft may contradict everything above. | A lifecycle registry (opt-in) so a draft is never mistaken for something sent. |
+| **Drafts** | `deliverables/` | Nothing. A draft may contradict everything above. | A lifecycle registry (opt-in): a draft is never mistaken for something sent, and it says who it is for and by when it goes. |
 | **Indexes** | `memory/MAP.md`, `knowledge/INDEX.md` | Navigation only. | Generated, never edited by hand; lint compares them with a fresh regeneration on every commit. |
 
 Two rules hold the structure up:
@@ -202,7 +202,7 @@ The first two rows run on their own. The rest are run by you or on a clock
 
 | When | What runs | What it catches |
 |---|---|---|
-| Every commit and every push | 33 lint checks in the git hooks, automatic | A stale index, a decision with no trigger conditions, a reversal with no propagation list, an overgrown L1, an unverified silence counter, a README that omits something runnable. |
+| Every commit and every push | 34 lint checks in the git hooks, automatic | A stale index, a decision with no trigger conditions, a reversal with no propagation list, an overgrown L1, an unverified silence counter, a README that omits something runnable. |
 | Every edit | Claude Code hooks, automatic | Indexes regenerate; a constitution edit is checked for its supersede pointer; in the autonomy layer, canon cannot be edited without your yes. |
 | Every day | `/giovanni:digest` | Where your sources say something the canon does not. A drift counts as seen only when you answered the run that showed it. |
 | Every week | `/giovanni:consistency-check`, 8 semantic checks | Memory that contradicts the constitution, a decision that never reached canon, a superseded term back in live text, a published page that canon has left behind. |
@@ -491,7 +491,7 @@ proprietary content carried over. See
 Loose by design — the live lists are one command away (`bash plugin/scripts/lint.sh --list`, `claude plugin details giovanni`).
 
 - 7 architect agents (framework, `.claude/agents/`) + 8 operational agents (plugin) = 15
-- 12 skills · 4 procedures · 33 lint checks (28 Python rules + 5 bash) · 15 hooks
+- 12 skills · 4 procedures · 34 lint checks (29 Python rules + 5 bash) · 15 hooks
 - 9 memory templates + 9 worked Lattice examples · 1 living-constitution template · 1 operating contract (`plugin/templates/CLAUDE.template.md`)
 - 11 mechanism docs in `plugin/docs/` + 4 framework docs in `docs/`
 - 1 fully-filled reference instance (`examples/lattice-finance/`) validated in CI

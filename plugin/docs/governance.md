@@ -85,6 +85,18 @@ So the rule is: **a cadence audit should look for what no hook can see.** Whethe
 
 **Second step: cap the stakeholder trajectories.** For every profile, count the entries in `## Sentiment trajectory`; move entries 11+ verbatim to `memory/stakeholders/_history/<slug>.md` and leave one pointer in Relationship history (`docs/stakeholder-profiles.md` § The cap). The digest and the profile refresh only append, so this is the one place the cap is applied. Add `T profiles cut / E entries → _history` to the audit note.
 
+**Third step: clear the send queue** (with a deliverables registry). `python3 <plugin>/scripts/build-deliverables-registry.py --queue` lists the drafts somebody outside waits for. The ones that need a verdict come first: their `ship_by` has come, or nobody ever said who they are for and when they go. The principal gives each of those one of three verdicts:
+
+| Verdict | What has to be there |
+|---|---|
+| **send** | The final text or file, to whom, through which channel. The send itself stays behind the external write gate. |
+| **kill** | One sentence why. The status goes to `superseded`. |
+| **re-date** | A new `ship_by`, and the sentence that tells the consumer the date has moved. Without that sentence it is a silent postponement. |
+
+"Leave it" is not a verdict. A row comes with a proposed verdict and the finished material, never as an open question. Before proposing anything, check that the draft has not already gone out (`docs/invariants.md#source-tail-first`): in the first pass in the source, four had. With more than twenty rows, propose the ten oldest and give the number of the rest. Add `Q drafts: S sent / K killed / R re-dated` to the audit note.
+
+Why a pass and not only a field: a registry says what exists, and nothing in it pushes a draft out of the door. The source's registry was complete and held 69 drafts, half of them older than three weeks. Five weeks later 21 of them were marked sent, 39 killed, 7 marked as working papers, 1 was a document in use and 1 still waited. **One registry, one pass:** for two weeks the source ran a second triage over the same file with another age limit, and the two lists drifted apart.
+
 ### Full audit — every 35 days
 
 **Step 0 — diff the apparatus baseline.** `scripts/build-claude-baseline.sh --dry | diff memory/audits/claude-baseline.md -`. Every diff line is an item to explain: a new hook, agent, command or workflow with no row in the route table is a finding; a changed hash is "what changed and why". Then regenerate the baseline and commit it with the audit.
@@ -241,12 +253,13 @@ The fork-time role matrix (who holds which seat) lives in the constitution — s
 
 `deliverables/` is the landing zone for outbound artifacts — drafts, decks, one-pagers, exports. Past a certain volume, a flat output directory rots: nobody knows what is current, sent, or superseded, and renaming files to encode status breaks every inbound reference. The registry fixes both.
 
-**Schema** (`deliverables/_registry.yaml`, template at `deliverables/_registry.template.yaml`): a single `entries:` list, one entry per file — `{file, status, type, date, note}`, with `status ∈ {live, draft, sent, superseded}`.
+**Schema** (`deliverables/_registry.yaml`, template at `deliverables/_registry.template.yaml`): a single `entries:` list, one entry per file — `{file, status, type, date, note}`, with `status ∈ {live, draft, sent, superseded}`. A draft also carries `consumer` and `ship_by`.
 
 **Binding rules once activated:**
 
 - **New file in `deliverables/` ⇒ registry entry.** No orphans in either direction — the `deliverables-registry` lint rule checks bidirectional completeness.
 - **Status flip = edit the yaml, NEVER rename or move the file.** Status lives in metadata, not in the path. This is the anti-link-rot rule: memory shards, knowledge docs, and decision records point at deliverable paths; a rename to encode "final" or "sent" silently breaks every one of those pointers. The session that sends a draft flips it to `sent`; left for later hygiene, `draft` stops meaning anything.
+- **A draft says who it is for and by when it goes.** `consumer` names a person, a group or a forum, `ship_by` the day. A working paper nobody outside waits for says `consumer: internal — <what it is for>` and needs no date. Without this a letter to a sponsor and a page of notes are both `draft`, and the list cannot say which of them somebody is waiting for. The lint `deliverables-consumer` holds drafts dated on or after `send_queue_from`; older ones never fail it. A `ship_by` that has passed is not a lint finding either, because the gate would then go red by the calendar and not by a change. Both kinds go through the send queue, which the light audit clears (§ Light audit, third step). Between two audits the digest shows how long it is.
 - **`_archive/` and dotfiles are outside the registry.** Archive is historical record, not lifecycle state.
 - **`date` = creation/send date of the artifact, not last edit.**
 - **`REGISTRY.md` is auto-generated** by `scripts/build-deliverables-registry.py` from the yaml (regen-and-diff pattern, same as INDEX and MAP). Never hand-edit; after a yaml change, regenerate.
@@ -254,7 +267,7 @@ The fork-time role matrix (who holds which seat) lives in the constitution — s
 
 **Activation trigger:** this is an opt-in layer — the lint rules no-op while `_registry.yaml` is absent. Defer activation until your flat deliverables directory exceeds **~50 files**; below that, the maintenance cost outweighs the link-rot risk. When you activate, backfill every existing file in one commit.
 
-**Config:** `deliverables_dir` in `governance.config.yaml` (default `deliverables`, env override `GIOVANNI_DELIVERABLES_DIR`).
+**Config:** `deliverables_dir` in `governance.config.yaml` (default `deliverables`, env override `GIOVANNI_DELIVERABLES_DIR`) · `send_queue_from`, the day from which a new draft has to name its `consumer` and `ship_by` (default empty: drafts without them are reported in a note, nothing fails).
 
 See `deliverables/README.md` for the full contract and a worked example.
 
@@ -370,6 +383,7 @@ Python-side pluggable rules (`scripts/lint_rules/*.py`):
 | `constitution-anchors` | medium | Every constitution H2/H3 has `{#anchor-id}` |
 | `decision-trigger-conditions` | critical | Decision records have non-empty trigger conditions |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
+| `deliverables-consumer` | high / medium | A draft dated on or after `send_queue_from` names its `consumer` and `ship_by`, or says it is a working paper and why (a note while the date is not set) |
 | `digest-state-size` | medium | `digest_state.md` under its byte cap, and every entry in it under its own — state file, not a journal |
 | `control-file-size` | high | `CLAUDE.md` with its imports, and `memory/audit_state.md`, under their byte caps — the files that are read whole |
 | `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |

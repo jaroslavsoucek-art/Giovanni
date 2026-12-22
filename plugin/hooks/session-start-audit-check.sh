@@ -16,7 +16,7 @@
 #
 # Checks (all soft warnings — never blocks):
 #   1. Full memory-audit overdue (default 35d, env: GIOVANNI_AUDIT_FULL_CADENCE_DAYS)
-#   2. Light pruning pass overdue (default 14d, env: GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS)
+#   2. Light audit overdue (default 14d, env: GIOVANNI_AUDIT_LIGHT_CADENCE_DAYS)
 #   3. L1 size > config.l1_limit (default 300)
 #   4. Strikethrough ratio > config.strike_ratio_max (default 2 %)
 #
@@ -61,7 +61,7 @@ if [ -f "${STATE_FILE}" ]; then
     fi
     if AGE=$(age_days "${LAST_AUDIT_LIGHT}"); then
         if [ "${AGE}" -gt "${AUDIT_LIGHT_CADENCE}" ]; then
-            WARNINGS="${WARNINGS}⚠ Light memory pruning overdue: ${AGE}d since ${LAST_AUDIT_LIGHT} (cadence ${AUDIT_LIGHT_CADENCE}d). Quick pass — grep '~~' in ${L1_FILE} and archive resolved items.\n"
+            WARNINGS="${WARNINGS}⚠ Light audit overdue: ${AGE}d since ${LAST_AUDIT_LIGHT} (cadence ${AUDIT_LIGHT_CADENCE}d). Check every dated item in ${L1_FILE} against its source, cap the stakeholder trajectories, clear the send queue (docs/governance.md § Light audit).\n"
         fi
     fi
 fi

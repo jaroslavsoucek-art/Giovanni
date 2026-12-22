@@ -225,7 +225,7 @@ Before adding content to memory, classify. **Default is NOT L1.** L1 is a restri
 |---|---|---|
 | **Session start** | L0 + L1 auto-load | Every session |
 | **Per-edit** | MAP regen | Hook on any `memory/topics|decisions|briefs|stakeholders|archive` Edit/Write |
-| **14 days** | L1 light audit | **Reconcile L1 against reality** — every dated item checked against the live source (tracker, calendar, thread). Size is a hook trigger, not an audit task |
+| **14 days** | L1 light audit | **Reconcile L1 against reality** — every dated item checked against the live source (tracker, calendar, thread). Size is a hook trigger, not an audit task. Then the stakeholder trajectories and the send queue (`docs/governance.md` § Light audit) |
 | **35 days** | L1 full audit | Step 0: diff the agentic-surface baseline (`<plugin>/scripts/build-claude-baseline.sh --dry`). Then section-by-section review; archive resolved items; graduate hot items to shards |
 | **60 days** | Resolved shard retirement | Move `topics/<slug>.md` to `topics/_resolved/<slug>.md` if `status: resolved` and untouched |
 

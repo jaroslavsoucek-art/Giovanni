@@ -103,7 +103,7 @@ echo ""
 echo "Decision and replay tests"
 echo ""
 . "${REPO_ROOT}/hooks/lib/env.sh"
-for hook_test in test-external-write-gate.py test-git-own-changes-guard.py test-digest-items.py test-transcript-ledger.py; do
+for hook_test in test-external-write-gate.py test-git-own-changes-guard.py test-digest-items.py test-transcript-ledger.py test-send-queue.py; do
     if "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" | sed 's/^/  /'; [ "${PIPESTATUS[0]}" -eq 0 ]; then
         PASS_COUNT=$((PASS_COUNT + 1))
     else

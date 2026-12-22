@@ -12,6 +12,7 @@
 #   - Status flip (draft->sent) = edit this file. NEVER rename/move the artifact.
 #   - REGISTRY.md is auto-generated (scripts/build-deliverables-registry.py) — never hand-edit.
 #   - date = creation/send date of the artifact (not last edit).
+#   - A draft says who it is for (consumer) and by when it goes (ship_by).
 
 entries:
   - file: 2026-05-30_series-b-narrative-v0.3.md
@@ -20,6 +21,8 @@ entries:
     date: '2026-05-30'
     title: Series B narrative (v0.3)
     owner: self
+    consumer: sarah-vyas
+    ship_by: '2026-06-30'
     note: Series B narrative draft; awaiting sarah-vyas redline before v0.4.
 
   - file: 2026-05-26_dp1-roi-summary.md
