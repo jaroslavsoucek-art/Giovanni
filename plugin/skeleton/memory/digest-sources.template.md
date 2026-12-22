@@ -46,6 +46,8 @@ Schema per entry:
                                      volume low.
   notes: <one-line context — why this source matters, what to watch for>
   feeds: <optional, project-tracker only — multi-feed list, see that section>
+  ignored: <optional, only with `identifier: membership` — channel IDs left out
+            on purpose, see chat-platform>
 
 source_type enum (matches source-puller agent):
   chat-platform           — Slack, Teams, Discord, Mattermost
@@ -68,6 +70,11 @@ source_type enum (matches source-puller agent):
 <!--
 DMs: typically `identifier: DMs:all` + `priority: high`.
 Mentions: typically a separate entry, `identifier: mentions:@<principal>`.
+Membership: a separate entry, `identifier: membership` with
+`ignored: [<channel ID>, ...]`. Once a run it lists the channels the principal
+is in and reports each one that is neither an entry here nor ignored. A channel
+where nobody names the principal shows up in no DM search and no mention search.
+A session that reads a channel missing here adds it before it ends.
 Channels: one entry per channel ID. Resolve IDs to human-readable names in a
 comment for legibility.
 

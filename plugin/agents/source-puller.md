@@ -57,6 +57,7 @@ For every source_type the playbook is the same shape:
 - DMs: `[DM with <Person> HH:MM] <one-line summary>`
 - Mentions of principal: prefixed with `[@-mention]`
 - If channel ID unresolvable to a name, emit raw ID. Don't fake names.
+- `source_identifier: membership` → one call that lists the channels the principal is a member of, archived ones left out. Compare the IDs with every `chat-platform` entry in `memory/digest_sources.md` and with this entry's `ignored` list. Each ID in neither gets a bullet `CONFIG GAP: [<channel-name>] <ID>`, then its messages in the window like any other channel. The coverage line counts memberships compared.
 
 ### email
 

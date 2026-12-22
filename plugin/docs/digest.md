@@ -59,6 +59,12 @@ A well-targeted source has:
 
 If a source fails any of those tests, it's noise. Tighten or remove.
 
+### A channel nobody listed
+
+Leaving a source out should be a decision. For chat channels it often is not: somebody creates a channel and adds the principal, and nothing tells the config. In the source implementation such a channel stayed outside the digest for 25 days. Its messages were addressed to other people, so the direct-message search and the mention search both passed it by, and one of them changed a plan the principal was working on. Another session had even read the channel and quoted it, and had not added it.
+
+The `membership` entry closes this with one call per run: the channels the principal is in, minus the ones the config reads, minus the ones it ignores by name. Whatever remains is reported and read once. The aim is not to read everything. A channel for office announcements goes under `ignored` and is never mentioned again; the difference is that somebody has looked at it.
+
 ### A source with no feed and no dates
 
 A help centre or an internal knowledge base has no window to pull: its pages carry no date, so "since the last run" means nothing. Leave it out of the digest. Look things up there when a claim needs an anchor ([`invariants.md`](invariants.md) → `verify-before-estimate`), and if another team writes there about your project, sweep it on its own cadence: a fixed set of short queries, compared with the list of pages the last sweep saw. A page that was not on the list is the finding. A contradiction with canon goes into the next digest as an ask. The sweep itself patches nothing.

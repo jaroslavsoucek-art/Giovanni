@@ -144,6 +144,7 @@ A lane that reports less than it did is a defect. A lane that reports more than 
 
 - **Every lane ends with a coverage line:** `coverage: <read>/<configured> <unit>`. Examples: `coverage: 22/22 tracked items`, `coverage: 45/47 channels — 2 ERROR`. Truncated, skipped and errored targets count as not read. The main thread renders any shortfall as `⚠ <source> partial: N/M` in System hygiene and does not treat that source's silence as "nothing happened".
 - **Targets come from the config, not the prompt.** A lane reads its target list from `memory/digest_sources.md` itself. A list copied into a spawn prompt is a snapshot. In the source, an item that started being tracked after the prompt was written was missing from every run, by construction.
+- **The config is compared with where the principal really is.** `coverage: 47/47` says nothing about a channel the config never listed. With a `membership` entry the puller returns `CONFIG GAP` for each channel the principal is in and the config neither reads nor ignores. Its messages count this run, and System hygiene offers the line to add: as an entry, or under `ignored`. The principal picks.
 - **Test the guard by breaking it.** A reconciliation check is real only once you have seen it fire on a truncated input. In the source, one run had two silent degradations of the same shape: (1) a lane piped lint output through `tail -5`, listed 3 of 5 findings and printed "Total findings: 5"; (2) a discovery query with a limit above the API's real page size returned a truncated result as if it were complete. The first fix for (1) was itself a no-op on macOS. It used GNU `\+` in BSD `sed`, the capture failed silently, and the guard never evaluated. A test against a truncated output caught it before production did.
 - **Deterministic, enumerable pulls belong in a script, not an agent.** When the work is "for each of these N ids, fetch the fields and the comment tail", a script does it in one process, enforces a wall-clock deadline where a clock exists, and prints its own `checked N/M`. In the source, 20 items × 2 calls took 16 s in a script. An agent on the same set ran 58 minutes, returned nothing and had to be killed, so the run lost the comment streams it existed for. The agent's cap ("~30 pulls, ~40 tool calls, mind the clock") did not hold: it was counted in units the agent does not count, against a clock it cannot read. Keep agents for pulls that need judgement about what to read next.
 
@@ -364,6 +365,7 @@ System hygiene (flags only when applicable)
   <the line `transcript-ledger.py stats` prints, with a transcript source>
   ⚠ Source pull failed: <source> — <error>
   ⚠ <source> partial: <N>/<M> <unit> — <why> (Step 4e; silence from this source is not evidence)
+  ⚠ CONFIG GAP: <channel> is not in digest_sources.md — read it, or ignore it? (Step 4e)
   ⚠ Degraded mode: source-puller fallback used (sequential pull)
   ⚠ Mirrored external tool/skill library sync >7d stale (optional — only if the fork mirrors one)
 ```
