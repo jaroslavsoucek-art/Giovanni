@@ -61,6 +61,16 @@ digest_state_limit_bytes: 32768
 # does not help. Its full text goes to memory/archive/, a sentence stays.
 digest_state_entry_limit_bytes: 4096
 
+# CLAUDE.md together with the files it imports (`@path`). Default: 40000.
+# It is read whole at every session start. A line target does not hold it:
+# rules stay one line each and the lines grow. Over the cap, move the reasons
+# to docs/invariants.md; raise it only if you know what the extra rules buy.
+claude_md_limit_bytes: 40000
+
+# memory/audit_state.md. Default: 8192 (8 KB). One line per key: the previous
+# value goes to memory/archive/ when an audit writes the new one.
+audit_state_limit_bytes: 8192
+
 # Days an ACTIVE topic shard may go untouched before lint flags it.
 # Default: 45. A shard nobody has touched is either stale or finished, and
 # the 60-day retirement rule never fires for it because nobody set the status.

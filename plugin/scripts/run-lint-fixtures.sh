@@ -44,6 +44,9 @@ run_one() {
         digest-state-size)
             env_overrides=(GIOVANNI_DIGEST_STATE_LIMIT_BYTES=600 GIOVANNI_DIGEST_STATE_ENTRY_LIMIT_BYTES=200)
             ;;
+        control-file-size)
+            env_overrides=(GIOVANNI_CLAUDE_MD_LIMIT_BYTES=300 GIOVANNI_AUDIT_STATE_LIMIT_BYTES=150)
+            ;;
         silence-counter-verified)
             # Pinned clock: the pass fixture's stamps are fresh only relative to this date.
             env_overrides=(GIOVANNI_SNAPSHOT_DATE=2026-05-20)

@@ -90,6 +90,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "digest_state_limit_bytes": 32768,
     # One entry (a top-level line with its indented lines) inside that file.
     "digest_state_entry_limit_bytes": 4096,
+    # Files that are read whole: the operating file with what it imports, and
+    # the audit state (control-file-size).
+    "claude_md_limit_bytes": 40000,
+    "audit_state_limit_bytes": 8192,
     # Cadence (days)
     "audit_full_cadence_days": 35,
     "audit_light_cadence_days": 14,

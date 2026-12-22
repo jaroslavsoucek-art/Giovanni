@@ -49,6 +49,7 @@ Unenforced invariants get an id in the same shape, so promoting one to code is a
 | `workflow-route-table` | route table ↔ `skills/*/procedure.md` + `skills/`, both directions | medium | lint.py |
 | `l1-byte-size` | L1 within its byte budget (the cap line count is blind to) | high | lint.py |
 | `digest-state-size` | `digest_state.md` is a state file, not a journal: 32 KB for the file, 4 KB for one entry | medium | lint.py |
+| `control-file-size` | the files read whole stay within a byte budget: `CLAUDE.md` with its imports 40,000 B, `memory/audit_state.md` 8 KB | high | lint.py |
 | `topic-shard-stale` | an active shard must not freeze — refresh or retire | medium | lint.py |
 | `resolved-shard-status` | `_resolved/` holds only resolved shards; resolved shards get filed | medium | lint.py |
 | `agent-roster-match` | agent files ↔ roster rows ↔ declared model | medium | lint.py |
@@ -132,9 +133,9 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 
 ### `rules-register`
 
-- **Rule:** each rule in `CLAUDE.md` is one line plus a pointer. A new rule is one line there and one entry here, in the same commit. `CLAUDE.md` stays under ~200 lines.
-- **Why:** in the source implementation the operating file had grown to 402 lines and 41 KB, most of it incident narrative appended after each failure. Moving the narrative into a register cut it to 155 lines and 22 KB, and no rule was dropped. The opposite failure is a rule with no reason attached: the first person who finds it inconvenient relaxes it. The register keeps the reason without making every turn pay for it.
-- **Enforced by:** lint `rules-register-pointers` (no dangling pointer). File size: audit cadence.
+- **Rule:** each rule in `CLAUDE.md` is one line plus a pointer. A new rule is one line there and one entry here, in the same commit. `CLAUDE.md` stays under ~200 lines and under its byte cap.
+- **Why:** in the source implementation the operating file had grown to 402 lines and 41 KB, most of it incident narrative appended after each failure. Moving the narrative into a register cut it to 155 lines and 22 KB, and no rule was dropped. Later it was back at 34 KB in 172 lines: the line target held, and the lines had grown. The opposite failure is a rule with no reason attached: the first person who finds it inconvenient relaxes it. The register keeps the reason without making every turn pay for it.
+- **Enforced by:** lint `rules-register-pointers` (no dangling pointer) and `control-file-size` (bytes, imports included).
 
 ### `other-seats-artifact`
 

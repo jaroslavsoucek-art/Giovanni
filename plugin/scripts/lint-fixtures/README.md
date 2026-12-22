@@ -49,6 +49,7 @@ Fixture content rules: synthetic test domain only (Lattice Finance cast), Englis
 - `decision-propagation` — pass: a reversal whose `## Propagation` has the published-pages line; fail: the same record without that line (one defect apart)
 - `readme-surface` — pass: README names the workflow, the command and the skill; fail: `fixture-flow` is missing while `st-fixture-flow` is present (substring matching would pass it)
 - `digest-state-size` — pass: short entries, a long comment that does not count; fail: many short entries over the (overridden) file cap; fail-entry: one long entry in a file under that cap
+- `control-file-size` — pass: both files under the (overridden) caps, a path that is only mentioned is not counted; fail-import: a short `CLAUDE.md` that imports a long file; fail-state: an audit state that kept its old lines
 - `digest-items-ledger` — pass: a valid ledger + a verbal ack in the state file; fail: the same ledger + a digest drift ack kept as a line in the state file
 
 Checks without fixtures (covered by lint runs against the real repo for now): `index-stale`, `map-stale`, `hook-syntax`, `script-syntax` (need a git repo / scripts tree inside the fixture), `digest-state-freshness` (needs date manipulation), `constitution-anchors`, `domain-leak`, `adversarial-verdict-format`, `slash-command-registry`, `stakeholder-slug-exists`. Follow-up can extend.

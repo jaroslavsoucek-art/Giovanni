@@ -69,6 +69,7 @@ bash scripts/lint.sh --check <CHECK_ID>
 | `decision-trigger-conditions` | critical | Decision records have non-empty `trigger_conditions` |
 | `deliverables-registry` | high | Deliverables ↔ `_registry.yaml` bidirectional completeness, schema + status enum (no-op without `_registry.yaml`) |
 | `digest-state-freshness` | note (low for a broken state file) | Digest state `last_run_timestamp` is recent (operational tempo signal; reported, never gates) |
+| `control-file-size` | high | `CLAUDE.md` with the files it imports, and `memory/audit_state.md`, under their byte caps |
 | `digest-items-ledger` | high / medium | The digest item ledger is valid (the writer's own `validate()`) and is the only place a drift's state lives |
 | `domain-leak` | high | Configurable denylist for prior-domain content carry-over |
 | `l1-size` | high / critical | L1 operational memory line count (warn 300, fail 400) |
