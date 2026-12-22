@@ -230,7 +230,7 @@ The fork-time role matrix (who holds which seat) lives in the constitution — s
 **Binding rules once activated:**
 
 - **New file in `deliverables/` ⇒ registry entry.** No orphans in either direction — the `deliverables-registry` lint rule checks bidirectional completeness.
-- **Status flip = edit the yaml, NEVER rename or move the file.** Status lives in metadata, not in the path. This is the anti-link-rot rule: memory shards, knowledge docs, and decision records point at deliverable paths; a rename to encode "final" or "sent" silently breaks every one of those pointers.
+- **Status flip = edit the yaml, NEVER rename or move the file.** Status lives in metadata, not in the path. This is the anti-link-rot rule: memory shards, knowledge docs, and decision records point at deliverable paths; a rename to encode "final" or "sent" silently breaks every one of those pointers. The session that sends a draft flips it to `sent`; left for later hygiene, `draft` stops meaning anything.
 - **`_archive/` and dotfiles are outside the registry.** Archive is historical record, not lifecycle state.
 - **`date` = creation/send date of the artifact, not last edit.**
 - **`REGISTRY.md` is auto-generated** by `scripts/build-deliverables-registry.py` from the yaml (regen-and-diff pattern, same as INDEX and MAP). Never hand-edit; after a yaml change, regenerate.
