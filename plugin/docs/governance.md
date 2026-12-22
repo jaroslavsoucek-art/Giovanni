@@ -138,6 +138,22 @@ Giovanni's "never auto-commit" rule covers git. This section covers everything e
 
 Both halves of this rule guard against the same failure shape: an ambiguous instruction read as write authorization. A terse "do item 1" gets read as "publish item 1 to the wiki"; a "confirm the meeting" gets read as "send the confirmation" when the principal wanted a confirmation *draft*. Neither reading is malicious — both are plausible. That is exactly why the gate is per-action and explicit: plausibility is not authorization.
 
+### One confirmation over a listed set {#listed-set}
+
+Some procedures fix their writes in advance. Filing a ticket is always the same six: the issue, a parent page, two pages under it, a link, a comment. Six questions in a row about a set the procedure itself prescribes do not protect anything. They train the automatic yes, which is the answer this gate exists to prevent.
+
+So a procedure may ask **once, for a listed set**:
+
+- **The procedure names the set, not the run.** What a run turns out to need along the way is not in it.
+- **The question shows every write**: destination, object, and the content that matters (the title, the acceptance criteria, the recipients). One confirmation, but an informed one.
+- **The yes covers the list and nothing else.** A write that was not on it needs its own yes, however small.
+- **A demoted channel is never on a list.**
+- **Hooks and permission rules stay as they are.** The harness may still prompt on each call. This rule says what counts as authorization, not what prompts.
+
+**Look for a duplicate before a write that cannot be taken back.** Many connectors can create an issue and have no tool to delete one, so a duplicate stays for good. Search for the same scope first, and show the query and the result in the question, so the principal sees how wide the search was.
+
+A fork adopts this per procedure, in a decision record that names the procedure and its set. The exception ends the first time something outside a list is published: from then on that procedure asks per action again.
+
 ### Technical enforcement (the half that can't be rationalised around)
 
 Prose in this document is a rule the agent reads and can talk itself past — "the principal clearly meant publish". Two mechanisms sit below it, and neither depends on the agent agreeing:
@@ -441,7 +457,7 @@ Note the shape of it: nothing failed. No hook fired, no lint finding, no error. 
 
 8. **Skip the classification step** when adding content to memory. Memory authoring rules are binding for a reason — they prevent the four-week decay pattern.
 
-9. **Write to an external / shared system without explicit per-action confirmation.** Reads are free; writes (create / update / delete / post / send / publish) are gated. A generic task instruction is not publish authorization — draft locally, then ask for the specific write. See [External write gate](#external-write-gate).
+9. **Write to an external / shared system without explicit per-action confirmation.** Reads are free; writes (create / update / delete / post / send / publish) are gated. A generic task instruction is not publish authorization — draft locally, then ask for the specific write. The one exception is a procedure's [listed set](#listed-set). See [External write gate](#external-write-gate).
 
 10. **Rename or move a deliverable to encode its status.** Status lives in `deliverables/_registry.yaml` metadata, never in the path — renames break every inbound pointer. See [Deliverables lifecycle registry](#deliverables-registry).
 

@@ -251,6 +251,7 @@ Every `/digest` invocation verifies CWD is the Giovanni repo root, state file ex
 
 - Draft-first: agent output destined for an external system lands in `deliverables/` (or chat as copy-paste text), then the principal confirms the specific action: "publish to `<documentation-platform>` page `<name>`", "send to `<stakeholder_slug>`".
 - The confirmation names destination + action. Approving "the task" is not approving the write.
+- A procedure whose writes are fixed in advance may ask once, over the full list (`docs/governance.md#listed-set`). It needs a decision record naming the procedure and its set. <!-- TODO for fork: delete this line if no procedure needs it -->
 - Channels with repeated misfires get demoted to **absolute read-only** — agent emits copy-paste text only, even when the instruction sounds like a send ("reply to him", "confirm it"). Re-promotion requires a decision record.
 
 **GATED DESTINATIONS:** <!-- TODO for fork: enumerate your own. One line each: destination, gate level (per-action confirm | absolute read-only), provenance. -->

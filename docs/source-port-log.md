@@ -19,7 +19,7 @@ From the 2026-10-16 window. Each row names the source commit to read before port
 
 | Item | Source | Note |
 |---|---|---|
-| One informed confirmation over an enumerated write set (narrow amendment of the per-action gate), duplicate check before a write that cannot be deleted, and never writing to an artifact another role owns, even when it is assigned to the principal | `518fa01`, `d020b4a` | |
+| Never writing to an artifact another role owns, even when it is assigned to the principal | `d020b4a` | |
 | Context hygiene: MAP lists the N newest briefs + a count; a per-note byte cap inside the digest state; draft deliverables older than 30 d become superseded at light audit (manual, not lint); prompt audit after a model change | `cb2c87d`, `13e042b`, `882a248`, `e2453c8` | |
 | Verification routing: before an estimate, query the authoritative knowledge base; content without its own date is cited by index date, never as "current" | `5cfb307` | Mechanism only; the wiring is domain. |
 | Interview and respondent data lives outside the repo and its mirrors; only de-identified insights enter | `ba0d219` | |
@@ -58,7 +58,7 @@ Recorded so the next port does not re-litigate them. These are decisions, not ba
 | Mirrored upstream skill library + its sync cadence | Entirely specific to a fork that mirrors another repo's skills. |
 | Domain content of every kind: markets, vendors, named systems, compliance maps, pricing | Out of scope by construction. See `docs/origin.md`. |
 | Private dashboard on a hosted page runtime (queue that starts a session, commit-trailer reconciliation, repo state sync) | Bound to one vendor's page runtime and to the source's domain. The generic residue, "a commit trailer closes the ask it resolves", is worth a line if a fork ever builds a dashboard. |
-| A ticket-writing chain on a specific tracker and wiki | Domain tooling. Its generic part (one informed confirmation, duplicate check before an undeletable write) is in *Open*. |
+| A ticket-writing chain on a specific tracker and wiki | Domain tooling. Its generic part (one informed confirmation, duplicate check before an undeletable write) is ported: `plugin/docs/governance.md#listed-set`. |
 | Session naming and sidebar grouping in a desktop app | Harness-specific. |
 | Switching unused plugins off under every id the harness gives them (`0239b38`) | Harness-specific. The generic residue: check a switch-off on every surface the principal works in, not only where it was written. In the source eleven plugins were off in the terminal, and all eleven loaded in the desktop app, which hands the same plugins over under another id. |
 | Dashboards of any kind (numbers page, program map) | The source built three and retired all three within a month (`b30247b`, `138e1d7`), together with the standing write exception they needed. The lesson is the port: a dashboard nobody opens is a mirror without a reader. |
