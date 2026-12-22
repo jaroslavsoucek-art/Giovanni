@@ -11,6 +11,9 @@ Match is case-insensitive substring against the file body. Hits are
 reported per-file with line numbers. Allowed contexts (a configurable
 list of file paths via `domain_leak_allowlist`) are skipped — useful for
 e.g. `docs/origin.md` which legitimately references the source domain.
+
+The message does not spell the term out. Findings are copied into the
+inbox, which lies in `memory/`: a term quoted there would be the next hit.
 """
 
 CHECK_ID = "domain-leak"
@@ -75,5 +78,5 @@ def run(ctx) -> None:
                     "high",
                     CHECK_ID,
                     f"{rel_path}:{first_line or '?'}: prior-domain term "
-                    f"'{needle_orig}' present — sanitize for generic fork",
+                    f"{needle_orig[0]}…({len(needle_orig)}) present — sanitize for generic fork",
                 )

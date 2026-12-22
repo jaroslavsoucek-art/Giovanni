@@ -9,6 +9,10 @@ the principal something. Two ways it fails, both silent:
   * overflow — more open items than `inbox.max_open`. At that point the list has
     stopped being a morning routine and become a backlog nobody reads, and the
     real fix is upstream: a producer that fires too often, a threshold too low.
+    A note, not a finding: how far the principal has got with the list says
+    nothing about the tree being committed. As a finding it kept an approved
+    change out of git until enough other questions were answered, and
+    lint→inbox made the list one longer by saying that it was too long.
 
 No-op when the project has no inbox file. Overdue dated items are NOT a finding
 here: the inbox itself escalates them, and a lint finding about them would be
@@ -68,5 +72,5 @@ def run(ctx) -> None:
             open_count += 1
     cap = int(icfg.get("max_open") or 10)
     if open_count > cap:
-        ctx.add(SEVERITY, CHECK_ID, f"{rel(path, ctx.repo)}: {open_count} open items (max_open {cap}) — the loops "
+        ctx.add("note", CHECK_ID, f"{rel(path, ctx.repo)}: {open_count} open items (max_open {cap}) — the loops "
                 "produce more than one person can answer; fix the noisiest producer, do not raise the cap")

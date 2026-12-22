@@ -32,7 +32,7 @@ Usage:
   inbox.py [--repo R] resolve ID|KEY [--status done|dismissed] [--note N]
   inbox.py [--repo R] snooze ID|KEY --days N
   inbox.py [--repo R] sync-source SOURCE [--keep KEY ...]   close SOURCE's open items not in --keep
-  inbox.py [--repo R] refresh          refreshers + lint→inbox + scheduler health + expiry
+  inbox.py [--repo R] refresh          refreshers + lint→inbox + scheduler and backup health + expiry
   inbox.py [--repo R] session-start    refresh, then print the SessionStart hook JSON
 """
 from __future__ import annotations
@@ -319,7 +319,11 @@ def refresh(repo: Path) -> list[str]:
     if box.cfg.get("schedule"):
         subprocess.run([sys.executable, str(_plugin_scripts() / "schedule.py"), "--repo", str(repo), "check"],
                        capture_output=True, text=True, timeout=30)
-    # 4. expiry
+    # 4. an automatic backup that started and never finished
+    if box.cfg["autonomy"]["auto_commit_paths"]:
+        subprocess.run([sys.executable, str(_plugin_scripts().parent / "hooks" / "lib" / "autonomy.py"), "backup-check"],
+                       capture_output=True, text=True, timeout=30, env={**os.environ, "GIOVANNI_REPO_ROOT": str(repo)})
+    # 5. expiry
     with Inbox(repo).locked() as b:
         b.expire()
     return warnings

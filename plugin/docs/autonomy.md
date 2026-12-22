@@ -48,9 +48,9 @@ State: `memory/inbox.yaml` — open and snoozed items only. Closed items leave t
 | `expires` | undated items leave after `default_expiry_days` unanswered. An ask nobody answered in two weeks was not worth asking. |
 | *(no)* | a "no" to an undated item mutes its key for `dismiss_days` (default 30). Otherwise a producer that still sees the cause asks again at the next session start, and "no" means nothing. Dated items cannot be dismissed away: the answer to a deadline is what happened to it, recorded by its producer. |
 
-**Producers** at session start (`inbox.py refresh`): the project's `refreshers` (commands that call `inbox.py add` / `sync-source` themselves), `lint_to_inbox` (findings ≥ `lint_min_severity`; they close themselves when the lint goes clean), the scheduler check, expiry. Producers elsewhere: the autocommit hook, scheduled runs, the learning loop.
+**Producers** at session start (`inbox.py refresh`): the project's `refreshers` (commands that call `inbox.py add` / `sync-source` themselves), `lint_to_inbox` (findings ≥ `lint_min_severity`; they close themselves when the lint goes clean), the scheduler check, the check for a backup that never finished, expiry. Producers elsewhere: the autocommit hook, scheduled runs, the learning loop.
 
-**Overflow is a finding.** More than `max_open` open items (default 10) means the loops produce more than one person answers. Lint `inbox-health` flags it. The fix is upstream — the noisiest producer — never a higher cap.
+**Overflow is reported, and stops nothing.** More than `max_open` open items (default 10) means the loops produce more than one person answers. The list says so under its last line, lint `inbox-health` says so in a note. The fix is upstream — the noisiest producer — never a higher cap. Until 0.5.1 it was a finding, and a finding stops a commit: an approved change to canon had to wait until enough other questions were answered.
 
 ---
 
@@ -66,10 +66,14 @@ autonomy:
 Globs are `fnmatch` on the repo-relative path; `*` crosses directories.
 
 - **Confirm paths are canon.** An `Edit`/`Write` there gets `permissionDecision: ask` with the reason; in a headless run it is **denied** (nobody is there to answer — the run must put the proposal in the inbox instead). Shell edits walk past this hook, which is why the second layer exists:
-- **Autocommit** (Stop hook, backgrounded so a turn never waits): changes under `auto_commit_paths` and not under `confirm_paths` are committed through the normal git pre-commit gate (regen + lint). A blocked commit is unstaged and becomes a high-priority inbox item with the first lint line; the next turn retries. Uncommitted changes under `confirm_paths` become one inbox item per file ("waits for your OK"). Hand-staged files outside the set → skip + inbox item; the hook never commits what someone else staged. Mid-merge / rebase / cherry-pick → skip.
-- **Auto-push** only for a private backup remote. A failed push is an inbox item, not a retry loop.
+- **Autocommit** (Stop hook, backgrounded so a turn never waits): changes under `auto_commit_paths` and not under `confirm_paths` are committed. The normal git pre-commit gate runs (regen + lint), and a lint finding is reported without stopping the commit. Uncommitted changes under `confirm_paths` become one inbox item per confirm path ("waits for your OK"). Hand-staged files outside the set → skip + inbox item; the hook never commits what someone else staged.
+- **Auto-push** only for a private backup remote. The pre-push gate is handled the same way.
+- **What does stop a backup becomes a high-priority inbox item**, and the next turn retries: a leak check (`pii-scan`, `domain-leak`; there the commit itself is the damage), a git error, an unfinished merge or rebase. A file that another program holds open stays out, the rest is saved, and the item names it.
+- **A backup that dies says so.** It runs in the background with its output thrown away, so it leaves a note in the git directory when it starts and removes it when it ends. Session start turns a note that is still there into an item: since when there is no backup, and why.
 
-Why not "commit everything at the end of the session": sessions do not end cleanly (a closed laptop is not a SessionEnd), and a Stop-per-turn commit is the only cadence that survives that. Why the lint gate stays on: an autocommit that bypasses lint turns the lint into a suggestion within a week.
+Why not "commit everything at the end of the session": sessions do not end cleanly (a closed laptop is not a SessionEnd), and a Stop-per-turn commit is the only cadence that survives that.
+
+Why a finding does not stop it: the gate decides what may become canon, and a backup is a copy of what is there, tidy or not. Until 0.5.1 it did stop it, on the argument that an autocommit past the lint turns the lint into a suggestion within a week. But this layer is for an instance that nobody tidies, and there the lint always has something to say. The instance that needed the backup most was the one that did not get it. The findings are not lost: they go to the inbox, and they still stop a commit made by hand, which is how canon gets in.
 
 ---
 
@@ -120,10 +124,12 @@ Being explicit about this is the difference between "self-maintaining" and "unat
 | Failure | Mechanism |
 |---|---|
 | State never committed because the principal does not commit | autocommit of `auto_commit_paths` |
+| The backup stops and nobody hears of it | a note that only a finished backup removes → inbox at the next session start |
+| Untidy records keep the work out of the backup | lint findings are reported; only a leak check stops an autocommit |
 | Canon edited quietly by an over-eager session | confirm-gate (ask / headless deny) + autocommit never commits confirm paths |
 | A deadline ages out of the to-do list | dated inbox items never expire; they escalate |
 | Morning run silently stopped (machine off, auth expired) | scheduler check → inbox |
-| Inbox becomes a backlog | `max_open` + lint `inbox-health`; fix the producer |
+| Inbox becomes a backlog | `max_open` + the line under the list; fix the producer |
 | Learning loop writes skills nobody asked for | proposals only; accept is interactive and asks |
 | Skill sprawl | usage-based retirement proposals |
 | Telemetry leaks case data | generalised steps only, masked unit dirs, gitignored |

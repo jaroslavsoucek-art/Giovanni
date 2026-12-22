@@ -5,13 +5,15 @@ Builds throwaway repos in a temp dir and exercises, through the real entry
 points (CLIs and hook libs fed hook JSON on stdin): layer gating in lint,
 project-owned lint rules, the inbox (dedupe, dated items never expire, expiry,
 sync-source, lint→inbox), the confirm gate (ask / headless deny), autocommit
-(auto paths committed, confirm paths left and surfaced), session recording,
-workflow mining, correction capture, and the scheduler (plist + health check).
+(auto paths committed, confirm paths left and surfaced; what must not stop it,
+and what is said when something does), session recording, workflow mining,
+correction capture, and the scheduler (plist + health check).
 
 Exit 0 = all pass. Run by CI next to the lint fixtures.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import plistlib
@@ -53,6 +55,11 @@ def git_repo(root: Path) -> None:
 def write(p: Path, text: str) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(textwrap.dedent(text).lstrip(), encoding="utf-8")
+
+
+def long_path(p: Path) -> str:
+    """The form in which every Windows takes a path of more than 260 characters."""
+    return ("\\\\?\\" if os.name == "nt" else "") + str(p)
 
 
 def inbox_items(repo: Path) -> list[dict]:
@@ -175,6 +182,153 @@ def t_autonomy(tmp: Path) -> None:
           any(i["key"] == "autocommit:confirm:knowledge/k.md" for i in items), json.dumps(items))
 
 
+# Runs autonomy.py under the limit that Windows puts on a command line, on every platform.
+# argv: autonomy.py, and a word: a git command with that word in it does not start either.
+WINDOWS_LIMIT = """
+import os, runpy, subprocess, sys
+script, word = sys.argv[1:]
+start = subprocess.Popen.__init__
+def init(self, args, *a, **k):
+    if word in args or len(subprocess.list2cmdline(args)) >= 32767:
+        raise FileNotFoundError(206, "The filename or extension is too long")
+    start(self, args, *a, **k)
+subprocess.Popen.__init__ = init
+sys.argv = [script, "autocommit"]
+sys.path.insert(0, os.path.dirname(script))
+runpy.run_path(script, run_name="__main__")
+"""
+
+
+@contextlib.contextmanager
+def held(path: Path):
+    """Nobody else can read the file, as when another program has it open on Windows."""
+    if os.name == "nt":
+        import msvcrt
+        with open(path, "r+b") as fh:
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+            yield
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        path.chmod(0)
+        yield
+        path.chmod(0o644)
+
+
+def t_backup(tmp: Path) -> None:
+    repo = tmp / "backup"
+    git_repo(repo)
+    write(repo / "docs/governance.config.yaml", """
+        domain_leak_denylist: [Umbrella]
+        autonomy:
+          auto_commit_paths: ["memory/*", "cases/*"]
+          confirm_paths: ["knowledge/*", "memory/canon 1.md"]
+    """)
+    write(repo / ".gitignore", "memory/.*.lock\n")
+    write(repo / "knowledge/INDEX.md", "from an older generator\n")
+    run(["git", "add", "-A"], cwd=repo)
+    run(["git", "commit", "-q", "-m", "init"], cwd=repo)
+
+    def backup(broken: str = "-") -> str:
+        return run([PY, "-c", WINDOWS_LIMIT, str(L / "autonomy.py"), broken], env={"GIOVANNI_REPO_ROOT": str(repo)}).stderr
+
+    def waiting() -> list[str]:  # what no commit has, but for the inbox, which every backup writes
+        out = run(["git", "status", "--porcelain", "-z", "-uall"], cwd=repo).stdout
+        return [e[3:] for e in out.split("\0") if e and "inbox" not in e]
+
+    def said(key: str) -> str:
+        return next((i["text"] for i in inbox_items(repo) if i["key"].startswith(key)), "")
+
+    def session_start() -> None:
+        run([PY, str(S / "inbox.py"), "--repo", str(repo), "refresh"])
+
+    for n in range(700):
+        write(repo / f"cases/a/příliš žluťoučký kůň úpěl ďábelské ódy {n:03}.md", "x\n")
+    err = backup()
+    check("backup: more files than a Windows command line holds", not waiting(), f"{len(waiting())} left · {err}")
+
+    for n in "abc":
+        write(repo / f"knowledge/{n}.md", "v1\n")
+    write(repo / "memory/m.md", "v1\n")
+    backup("add")
+    session_start()
+    check("backup: a crash is shown at the next session start", "too long" in said("autocommit:unfinished"),
+          json.dumps(inbox_items(repo)))
+    questions = [i["text"] for i in inbox_items(repo) if i["source"] == "autocommit-confirm"]
+    check("backup: one question per confirm path, not per file", len(questions) == 1 and questions[0].startswith("3 "), str(questions))
+    backup()
+    session_start()
+    check("backup: the next one takes the warning away", not said("autocommit:unfinished") and "memory/m.md" not in waiting(),
+          str(waiting()) + json.dumps(inbox_items(repo)))
+
+    write(repo / "memory/canon 1.md", "x\n")
+    write(repo / "memory/canon [1].md", "x\n")
+    deep = repo / "cases" / "/".join(["a folder with a name as long as people make them"] * 6) / "ž.md"
+    os.makedirs(long_path(deep.parent))
+    with open(long_path(deep), "w", encoding="utf-8") as fh:
+        fh.write("x\n")
+    run(["git", "config", "core.longpaths", "false"], cwd=repo)
+    run([PY, str(L / "autonomy.py"), "autocommit"], env={"GIOVANNI_REPO_ROOT": str(repo), "PYTHONUTF8": "0"})
+    saved = run(["git", "ls-files", "-z"], cwd=repo).stdout.split("\0")
+    check("backup: a path of more than 260 characters, outside UTF-8 mode", deep.relative_to(repo).as_posix() in saved,
+          str(saved[-3:]) + said("autocommit:"))
+    check("backup: brackets in a name are no pattern", "memory/canon [1].md" in saved and "memory/canon 1.md" not in saved,
+          str(saved[-3:]))
+
+    if os.name == "nt" or os.geteuid() != 0:  # root reads everything
+        for name in ("held.md", "free.md", "~$open.docx"):
+            write(repo / f"cases/{name}", "x\n")
+        with held(repo / "cases/held.md"):
+            backup()
+            left = [f for f in waiting() if f.startswith("cases/")]
+        check("backup: a file that another program holds stays out, the rest is saved",
+              sorted(left) == ["cases/held.md", "cases/~$open.docx"] and "held.md" in said("autocommit:left-out"),
+              str(left) + said("autocommit:"))
+        backup()
+        check("backup: ... and is saved once it is free", "cases/held.md" not in waiting() and not said("autocommit:left-out"))
+
+    # From here on with the pre-commit gate a project has.
+    hook = repo / ".git/hooks/pre-commit"
+    hook.parent.mkdir(exist_ok=True)
+    shutil.copy(S / "git-hooks/pre-commit", hook)
+    hook.chmod(0o755)
+    (repo / ".git/giovanni-plugin-root").write_text(PLUGIN.as_posix() + "\n", encoding="utf-8")
+    write(repo / "memory/stakeholders/jane-doe.md", "---\nslug: someone-else\n---\n# x\n")
+    err = backup()
+    check("backup: a lint finding is reported and does not stop it",
+          "memory/stakeholders/jane-doe.md" not in waiting() and "stakeholder-frontmatter" in said("autocommit:lint"),
+          str(waiting()) + err + json.dumps(inbox_items(repo)))
+    run(["git", "add", "knowledge"], cwd=repo)
+    r = run(["git", "commit", "-q", "-m", "docs: canon"], cwd=repo)
+    check("backup: the finding still stops a commit made by hand", r.returncode != 0 and "stakeholder-frontmatter" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+
+    # What that commit leaves behind: the hook staged the index. Next to it a name outside ASCII.
+    write(repo / "cases/žluťoučký.md", "x\n")
+    run(["git", "reset", "-q", "--", "knowledge/a.md", "knowledge/b.md", "knowledge/c.md"], cwd=repo)
+    run(["git", "add", "cases/žluťoučký.md"], cwd=repo)
+    staged = run(["git", "diff", "--cached", "--name-only", "-z"], cwd=repo).stdout.split("\0")
+    backup()
+    check("backup: what a blocked commit left staged does not stop it",
+          "knowledge/INDEX.md" in staged and "cases/žluťoučký.md" not in waiting() and not said("autocommit:staged"),
+          str(staged) + str(waiting()) + said("autocommit:"))
+    run(["git", "add", "knowledge/a.md"], cwd=repo)
+    write(repo / "memory/m.md", "v2\n")
+    backup()
+    check("backup: it does not commit what somebody staged by hand", "memory/m.md" in waiting() and "knowledge/a.md" in said("autocommit:staged"),
+          str(waiting()) + said("autocommit:"))
+    run(["git", "reset", "-q"], cwd=repo)
+
+    write(repo / "memory/m.md", "Umbrella\n")
+    backup()
+    staged = run(["git", "diff", "--cached", "--name-only"], cwd=repo).stdout
+    check("backup: a leak check stops it, and nothing stays staged",
+          "memory/m.md" in waiting() and "domain-leak" in said("autocommit:blocked") and not staged, str(waiting()) + staged + said("autocommit:"))
+    write(repo / "memory/m.md", "v3\n")
+    backup()
+    check("backup: ... until the leak is gone", "memory/m.md" not in waiting() and not said("autocommit:blocked"), str(waiting()) + said("autocommit:"))
+
+
 def t_learning(tmp: Path) -> None:
     repo = tmp / "learn"
     git_repo(repo)
@@ -284,13 +438,13 @@ def t_filelock(tmp: Path) -> None:
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="giovanni-selftest-"))
     try:
-        for t in (t_filelock, t_layers, t_project_rules, t_inbox, t_autonomy, t_learning, t_schedule):
+        for t in (t_filelock, t_layers, t_project_rules, t_inbox, t_autonomy, t_backup, t_learning, t_schedule):
             try:
                 t(tmp)
             except Exception as e:  # noqa: BLE001
                 check(f"{t.__name__} crashed", False, repr(e))
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(long_path(tmp), ignore_errors=True)
     fails = 0
     print("Autonomy layer self-test\n")
     for name, ok, detail in RESULTS:

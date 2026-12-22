@@ -2,10 +2,11 @@
 # Giovanni Stop hook: automatic backup commit of working state.
 #
 # Commits changes under autonomy.auto_commit_paths (never under confirm_paths)
-# at the end of every turn, through the normal git pre-commit gate, and pushes
-# when autonomy.auto_push is set. Runs in the background so a turn never waits
-# on the commit; a blocked commit or a failed push becomes an inbox item.
-# Empty autonomy profile → no-op. See docs/autonomy.md § Autocommit.
+# at the end of every turn and pushes when autonomy.auto_push is set. Lint
+# findings are reported and do not stop it. Runs in the background so a turn
+# never waits on the commit; what stops it becomes an inbox item, and so does
+# a run that died (autonomy.py backup-check, at the next session start).
+# Empty autonomy profile → no-op. See docs/autonomy.md § Autonomy profile.
 
 set +e
 [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || exit 0
