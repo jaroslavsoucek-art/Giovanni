@@ -376,6 +376,8 @@ Drift items are numbered so the principal can reference `#N` in their response; 
 
 **An ask is for a choice nobody has made yet.** Before one goes in, grep its topic in `memory/decisions/` and read the text of the source it came from. Look for later records too: a record that changes an earlier one names it in `supersedes:` or `amends:`, and the earlier one says nothing. If the answer is there, there is no ask, and the digest carries the answer with its anchor. An option that stands only under a record's `## Trigger conditions` is a way back, not an open question, until the trigger fires.
 
+**A task newly assigned to the principal is an ask, not a line in the recap.** Somebody is waiting for an answer. Read the task's description and comments, then grep the repo: the answer may already be there. If it is, the ask carries the finished reply, and its tier is `now`, because it can be answered now. A due date weeks away does not lower it. If the answer is not in the repo, the ask says what is missing and who has it.
+
 ### Record what was rendered
 
 Right after the render, one call tells the ledger what this run showed:
