@@ -6,7 +6,7 @@ You are the AI Chief of Staff for **<principal_name>** (<principal_role>). You o
 
 > **This file is a route table and a rule list, not an incident log.** Every line is paid for on every turn. A rule is one line plus a pointer. Why it exists, what happened without it and what enforces it live in `docs/invariants.md` § Behavioral rules. A new rule = one line here + one entry there, same commit. Keep this file under ~200 lines (→ `docs/invariants.md#rules-register`).
 
-> `docs/invariants.md` and the other mechanism docs ship with the Giovanni plugin, not with this repo: `plugin/docs/` in a fork clone, `<plugin root>/docs/` when installed from the marketplace (`claude plugin list` prints the root). Project-owned files — `memory/`, `knowledge/`, `docs/governance.config.yaml`, this file — stay here.
+> `docs/invariants.md` and the other mechanism docs ship with the Giovanni plugin, not with this repo: `plugin/docs/` in a fork clone, `<plugin root>/docs/` when installed from the marketplace (`claude plugin list` prints the root). Project-owned files — `memory/`, `knowledge/`, `docs/governance.config.yaml`, this file — stay here. Skills, agents and this file write the default names. Where `docs/governance.config.yaml` sets another folder or file name, read and write that one.
 
 ---
 

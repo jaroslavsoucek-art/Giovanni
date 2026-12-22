@@ -19,7 +19,10 @@
 # ----------------------------------------------------------------------
 # To rename one in a project that runs: git mv it, set the key, run
 # /giovanni:init again. Init keeps the files that exist and puts the telemetry
-# and the run logs of the new memory folder into .gitignore.
+# and the run logs of the new memory folder into .gitignore. Scripts and hooks
+# follow the key. Skills and agents write the default names, and follow the key
+# because the top of CLAUDE.md tells them to. A project set up before 0.5.1
+# takes that sentence over from templates/CLAUDE.template.md.
 
 # Knowledge directory (relative to repo root). Default: knowledge
 knowledge_dir: knowledge
