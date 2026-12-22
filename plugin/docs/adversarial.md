@@ -142,7 +142,7 @@ A fork that wants to keep the IP but adjust the surface tone should edit the age
 │  • Voice match              │                  │  • Strongest counter-case   │
 │  • Provenance               │                  │  • Evidence under attack    │
 │  • Broken cross-refs        │                  │  • Missing perspectives     │
-│                             │                  │                             │
+│                             │                  │  • Leakage, hidden ask      │
 │  Verdict: SHIP/REWRITE/KILL │                  │  Verdict: SHIP/REWRITE/KILL │
 └──────────────┬──────────────┘                  └──────────────┬──────────────┘
                │                                                  │
@@ -249,6 +249,14 @@ Patterns to watch for. If any persist over multiple weeks, the adversarial layer
 - User stops invoking adversarial review (= the friction stopped being useful)
 
 The first response to any of these is re-reading this doc + the agent prompt. If the issue persists, the agent prompt likely needs a tightening pass — not a wholesale rewrite, but explicit re-emphasis on the binding rules at the top.
+
+---
+
+## Why Pass 5 exists
+
+Passes 1–4 ask whether the draft is right. A draft can be right and still do harm: it tells a customer what another customer objected to, or it carries a request nobody will notice because it sits in the third sentence of a status paragraph. Both depend on who reads it, which is the one thing a reviewer that is handed only the text cannot know. So the main thread classifies the draft first, and the pass runs only when there is a reader.
+
+In the source the review procedure listed leakage and the hidden ask among its six points for months, while the agent's prompt ran four passes and contained neither. Nobody was checking them, and the output did not say so. That is why `Passes run` is a line of the verdict: a check that did not run has to be visible in the result, not only in the prompt.
 
 ---
 

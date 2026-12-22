@@ -7,7 +7,7 @@ argument-hint: '<draft-path> [--position "..."] [--audience internal|external|mi
 
 # /giovanni:review
 
-Run adversarial review on a draft (decision record, position paper, board material, customer message, fundraise narrative, constitution patch). This command is a **thin shell** — the adversarial mode policy, four-pass protocol, strongest counter-case requirement, and SHIP/REWRITE/KILL discipline live in the `giovanni:adversarial-reviewer` agent. This file is the invocation contract.
+Run adversarial review on a draft (decision record, position paper, board material, customer message, fundraise narrative, constitution patch). This command is a **thin shell** — the adversarial mode policy, the passes, the strongest counter-case requirement, and SHIP/REWRITE/KILL discipline live in the `giovanni:adversarial-reviewer` agent. This file is the invocation contract.
 
 ## Usage
 
@@ -45,22 +45,24 @@ If `<draft-path>` is absent AND no draft inline in message → STOP: `ERROR: /gi
 ## Execution flow
 
 1. **Run pre-flight.** STOP on any failure.
-2. **Spawn `giovanni:adversarial-reviewer`** via `Agent` with:
+2. **Classify the draft** (procedure § Classify before you spawn): channel, recipient(s), purpose. You know where the draft goes; the agent sees only the text.
+3. **Spawn `giovanni:adversarial-reviewer`** via `Agent` with:
    ```
    subagent_type: giovanni:adversarial-reviewer
    path: <draft-path or "inline">
    position: <text or null>
    audience: <internal | external | mixed | null>
+   classification: Channel: <…> · Recipient(s): <name, role, relationship | none (internal)> · Purpose: <info update | ask | decision | negotiation | commit>
    ```
-   If inline mode, the orchestrator passes the draft body as `extra_context`.
-3. **Wait for agent return.** The agent:
+   If inline mode, the orchestrator passes the draft body as `extra_context`. In round 2 and later add the round number, the disposition table and the revised draft.
+4. **Wait for agent return.** The agent:
    - Reads draft top-to-bottom + referenced files (constitution, decision records, profiles, topic shards)
-   - Runs four passes (factual integrity, missing perspectives, symmetry/padding, voice/quality)
+   - Runs passes 1–4 (factual integrity, missing perspectives, symmetry/padding, voice/quality), and pass 5 (leakage, hidden ask) when the draft has a recipient
    - Constructs strongest counter-case
-   - Emits verdict (SHIP / REWRITE / KILL) + prioritized issues
-4. **Relay agent output verbatim** to chat. The verdict body opens with `SHIP`, `REWRITE`, or `KILL` — no softening preamble.
-5. **No persistent artifact by default.** Adversarial review is delivered in-conversation. Forks that opt into persistent logging (per `${CLAUDE_PLUGIN_ROOT}/docs/adversarial.md`) write to `memory/intel/adversarial/<YYYY-MM-DD>_<slug>.md`. The orchestrator does NOT auto-write the log — the principal decides.
-6. **Do NOT modify the draft.** Read-only. The principal acts on the verdict.
+   - Emits verdict (SHIP / REWRITE / KILL) + issues with ids
+5. **Relay agent output verbatim** to chat. The verdict body opens with `SHIP`, `REWRITE`, or `KILL` — no softening preamble.
+6. **No persistent artifact by default.** Adversarial review is delivered in-conversation. Forks that opt into persistent logging (per `${CLAUDE_PLUGIN_ROOT}/docs/adversarial.md`) write to `memory/intel/adversarial/<YYYY-MM-DD>_<slug>.md`. The orchestrator does NOT auto-write the log — the principal decides.
+7. **Do NOT modify the draft.** Read-only. The principal acts on the verdict.
 
 ## Verdict discipline
 

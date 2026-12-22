@@ -42,6 +42,18 @@ If invoked on out-of-scope content, the agent surfaces the mismatch in its verdi
 
 ---
 
+## Classify before you spawn
+
+The reviewer sees the text, not where it goes. The main thread knows that, so it writes three lines and passes them verbatim in the spawn prompt:
+
+- **Channel** — email, chat, document, internal memo
+- **Recipient(s)** — name, role and relationship to the principal; `none (internal)` for a memo, a decision record or a constitution patch
+- **Purpose** — info update, ask, decision, negotiation or commit
+
+`Recipient(s)` switches Pass 5 on: what this reader must not learn from the draft, and what exactly they are asked to do. Without the classification the agent does not guess. It runs Pass 5 only when the draft names its reader, and says `classification missing`.
+
+---
+
 ## Default mode is adversarial, not advisory
 
 RLHF training optimizes the underlying model for agreeable + helpful. Without an explicit policy reversal, an LLM-based reviewer regresses to validation theater — "overall solid draft, just one concern…" — that produces consensus tone, surfaces nothing the user couldn't see, and consumes time without changing the artifact.
@@ -93,7 +105,7 @@ Severity tiers (binding):
 
 A review that produces findings and no record of what was done with them is a review that produced nothing. Issues get quietly absorbed, quietly ignored, or quietly argued away in the rewrite, and nobody can tell which.
 
-So: **every issue gets an explicit disposition, in a table, before anything ships.** The reviewer returns issues with ids (`A1`, `A2`, …). The main thread dispositions each one.
+So: **every issue gets an explicit disposition, in a table, before anything ships.** The reviewer returns issues with ids (`A1`, `A2`, …) and a basis for each. The main thread dispositions each one. Items under *What's missing entirely* carry a severity too and count the same.
 
 | Id | Disposition | What it requires |
 |---|---|---|
@@ -226,7 +238,8 @@ Forks with no persistent log don't need the directory and the lint rule is a no-
 
 Before returning a verdict, the agent self-checks:
 
-- [ ] All four passes ran (Pass 1 factual / Pass 2 perspectives / Pass 3 padding / Pass 4 voice) or noted as not-applicable
+- [ ] Passes 1–4 ran (factual / perspectives / padding / voice); Pass 5 (leakage + hidden ask) ran, or `Passes run` says why not
+- [ ] Every issue carries an id and a basis
 - [ ] Strongest counter-case constructed and assessed (not skipped)
 - [ ] Severity categorization honest — fatal issues not buried under "minor"
 - [ ] Position the draft is defending stated in one line — if reviewer can't, that's itself a finding

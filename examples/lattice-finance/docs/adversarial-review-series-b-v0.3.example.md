@@ -38,6 +38,8 @@ Lattice is ready for Series B now, anchored on €1.8M ARR projection by year-en
 
 **REWRITE**
 
+Round: 1/3 · Passes run: 1–4 + 5
+
 ### Strongest counter-case
 
 The €1.8M ARR projection assumes 100% retention on the design partner cohort. The largest account in that cohort (€180K ARR, 15% of total) is in active churn risk — champion departed 2026-04-12, new CFO is reassessing the treasury stack, first call set for 2026-05-27. A B-stage VC will pattern-match this in under five minutes (departed champion + CFO-led re-evaluation is a textbook churn signal) and model a haircut: €1.8M projection → €1.62M effective, ARR growth narrative drops from 50% YoY to 35%. **Verdict: the draft ducks this counter-case entirely. The phrase "design partner cohort retention assumed at trajectory" does not survive contact with Sarah Vyas's diligence model, let alone a less-friendly Series B partner.**
@@ -46,34 +48,43 @@ The €1.8M ARR projection assumes 100% retention on the design partner cohort. 
 
 **Fatal (blocks send — KILL territory if not addressed):**
 
-- **The €1.8M projection contradicts the active state in `memory/topics/dp1-renewal.md`.** The topic shard documents DP1 as Risk A (active churn risk) with renewal probability 40-60% and a first call set 2026-05-27 — i.e. unresolved at draft time. The narrative cannot project DP1 at full ARR contribution while the canonical record says it's at-risk. This isn't a hedge to add; it's a contradiction to resolve before the draft can ship.
+- **A1 · The €1.8M projection contradicts the active state in `memory/topics/dp1-renewal.md`.** The topic shard documents DP1 as Risk A (active churn risk) with renewal probability 40-60% and a first call set 2026-05-27 — i.e. unresolved at draft time. The narrative cannot project DP1 at full ARR contribution while the canonical record says it's at-risk. This isn't a hedge to add; it's a contradiction to resolve before the draft can ship.
   - **Why it matters:** Sarah Vyas (the lead VC the narrative is targeting) is on the board and has seen the DP1 shard items added to the 2026-05-26 1:1 agenda. She will know the projection is structurally inconsistent with what we've told her two days earlier. Sending the narrative with the contradiction unresolved costs more trust than acknowledging the risk would have cost.
   - **What would fix it:** Two paths. (a) Wait for the 2026-05-27 call outcome, then reproject with the actual renewal probability. (b) Ship the narrative with explicit risk-adjusted ARR ("€1.62M base case, €1.8M if DP1 renews" or similar) and own the contradiction directly. Choose (a) if the call is the better signal source; choose (b) if timing pressure dominates.
+  - **Basis:** `memory/topics/dp1-renewal.md`, Risk A
 
-- **"Platform-fee unit economics improvement" is unsourced.** The draft asserts the platform-fee transition (per pricing-v2) improves unit economics, but the pricing-v2 board vote is 2026-06-09 — i.e. unresolved at draft time. Per `memory/topics/dp1-renewal.md` and the topic shard for DP1, the new model moves DP1 from €15K/mo per-seat to ~€11K/mo platform + per-entity, which is a Lattice-side reduction in the short term. Net positive only at month 12 in the model.
+- **A2 · "Platform-fee unit economics improvement" is unsourced.** The draft asserts the platform-fee transition (per pricing-v2) improves unit economics, but the pricing-v2 board vote is 2026-06-09 — i.e. unresolved at draft time. Per `memory/topics/dp1-renewal.md` and the topic shard for DP1, the new model moves DP1 from €15K/mo per-seat to ~€11K/mo platform + per-entity, which is a Lattice-side reduction in the short term. Net positive only at month 12 in the model.
   - **Why it matters:** B-stage VCs read "platform-fee improvement" as gross margin expansion + ACV expansion. The actual mechanic is a 4-month revenue dip followed by expansion-revenue compensation. The unit-economics framing is misleading without the dip disclosure.
   - **What would fix it:** Replace the un-numbered "improvement" claim with the actual model — short-term per-customer ARR dip (~€32K/mo across 8 customers for ~4 months), expansion-revenue compensation by month 12, net positive thereafter. Owns the trough; the curve is more credible than the hand-wave.
+  - **Basis:** `memory/topics/pricing-v2.md`; the board vote is still ahead
 
 **Major (blocks send — REWRITE territory):**
 
-- **"Net Retention >115% trajectory" is asserted but not yet reported.** Sarah committed in 2026-04-29 1:1 to add NRR to the monthly board report; per the topic shard, this is still pending (target: June 2026 monthly cycle). The narrative cites the metric as if it's a tracked KPI; it's currently a projection, not an observed series.
+- **A3 · "Net Retention >115% trajectory" is asserted but not yet reported.** Sarah committed in 2026-04-29 1:1 to add NRR to the monthly board report; per the topic shard, this is still pending (target: June 2026 monthly cycle). The narrative cites the metric as if it's a tracked KPI; it's currently a projection, not an observed series.
   - **Why it matters:** B-stage diligence will request the NRR series and find it doesn't exist. The narrative claim then degrades from "tracked KPI" to "founder estimate" mid-call.
   - **What would fix it:** Either present NRR as a forward projection with explicit methodology, or hold the claim until the June report ships and lock the methodology in advance.
+  - **Basis:** 2026-04-29 1:1 commitment, open in the topic shard
 
-- **VP Engineering hire framed as locked.** The narrative implies the VP Eng hire is closing; per the topic shard / Sarah brief, Alina Crisan is in final round with target offer 2026-06-02, comp committee path unresolved, hire-close confidence 50-70% range.
+- **A4 · VP Engineering hire framed as locked.** The narrative implies the VP Eng hire is closing; per the topic shard / Sarah brief, Alina Crisan is in final round with target offer 2026-06-02, comp committee path unresolved, hire-close confidence 50-70% range.
   - **Why it matters:** B-stage VCs will ask the close date and confidence directly. Framing a 50-70% hire as locked is a precision mismatch that erodes confidence in everything else cited at high confidence.
   - **What would fix it:** "VP Eng search in final round; target offer 2026-06-02; hire-close milestone material for B closing timeline." Doesn't weaken the narrative; calibrates the confidence.
+  - **Basis:** topic shard, hire-close confidence 50-70%
+
+- **A5 · The ask has no date.** The draft closes with open questions for Sarah and never says by when the answer is needed. (Pass 5: a named recipient, purpose = ask.)
+  - **Why it matters:** v0.2 went out on 2026-05-04 and has had no reply. An ask without a date gives her nothing to be late for.
+  - **What would fix it:** one line at the top: which two questions, and the date the answer is needed for v0.4.
+  - **Basis:** `memory/stakeholders/sarah-vyas.md`, the v0.2 entry
 
 **Minor (should fix; doesn't block):**
 
-- The phrase "platform-fee inflection" recurs three times. Once is framing; three times is a slogan. Cut to one usage.
-- "ARR €1.2M → €1.8M" appears in two places with different surrounding language; consistency reads as drafting carelessness in a document that's nominally locked.
+- **A6** · The phrase "platform-fee inflection" recurs three times. Once is framing; three times is a slogan. Cut to one usage.
+- **A7** · "ARR €1.2M → €1.8M" appears in two places with different surrounding language; consistency reads as drafting carelessness in a document that's nominally locked.
 
 ### What's missing entirely
 
-- **No acknowledgment of competitor X.** Sarah forwarded the TechCrunch article on competitor X's rumored Series C on 2026-05-12. The narrative's defensibility section talks about Lattice's mid-market treasury depth but does not mention competitor X. A B-stage VC reading the narrative who knows competitor X exists will read the omission as either ignorance or avoidance. Differentiation needs to engage with the specific competitor, not the abstract category.
-- **No exit framing.** The narrative is built around the next round; B-stage VCs model the exit at the next round, not just the current one. Silence on the exit thesis is read as "founders haven't thought about it" — usually a worse signal than a wrong exit thesis.
-- **No mention of EU compliance posture.** Lattice's geographic positioning includes EU AWS region + SOC 2; for a B-stage round targeting US and EU VCs, this is a differentiation lever. The narrative omits it.
+- **A8 [major] · No acknowledgment of competitor X.** Sarah forwarded the TechCrunch article on competitor X's rumored Series C on 2026-05-12. The narrative's defensibility section talks about Lattice's mid-market treasury depth but does not mention competitor X. A B-stage VC reading the narrative who knows competitor X exists will read the omission as either ignorance or avoidance. Differentiation needs to engage with the specific competitor, not the abstract category.
+- **A9 [major] · No exit framing.** The narrative is built around the next round; B-stage VCs model the exit at the next round, not just the current one. Silence on the exit thesis is read as "founders haven't thought about it" — usually a worse signal than a wrong exit thesis.
+- **A10 [minor] · No mention of EU compliance posture.** Lattice's geographic positioning includes EU AWS region + SOC 2; for a B-stage round targeting US and EU VCs, this is a differentiation lever. The narrative omits it.
 
 ### Verbatim strikes (delete these)
 
@@ -107,7 +118,7 @@ WHY THIS IS A SHARP REVIEW (test against the workflow's quality gates):
    stronger" — ducks.
 
 3. Severity categorization is honest. Two fatals (genuine ship-blockers
-   linked to repo contradictions), two majors (fixable issues that block
+   linked to repo contradictions), three majors (fixable issues that block
    send), two minors. Not one fatal hidden among ten minors; not ten majors
    diluting the fatal signal.
 
