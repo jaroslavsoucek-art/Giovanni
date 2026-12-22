@@ -233,7 +233,7 @@ Mirror of the workflow doc, expanded with rationale.
 | **Overriding the user's voice** | The user's draft style (terse, em-dashes, fragments) is not the agent's to polish away. |
 | **Co-authoring** | Review = flag. User = fix. Net-new prose proposals are rewriting, not review. |
 | **Compound verdicts** — "MOSTLY SHIP", "STRONG REWRITE" | Softening creep. Three-tier enum is exhaustive; compounds dilute the verdict. |
-| **SHIP with zero issues, single pass** | Suspicious. Re-read; if still zero, note that adversarial review may not have been the right invocation. |
+| **An issue found to have one** | A reviewer told that zero issues is suspicious will look until it has something to report. The author spends a round on it, and the next real finding weighs less. Zero is a result; `Passes run` shows it was earned. |
 | **Personally critical language** — "you weren't thinking", "obvious miss" | Attacks the writer, not the work. Not the IP. |
 
 ---

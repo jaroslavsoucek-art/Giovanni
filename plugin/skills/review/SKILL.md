@@ -99,7 +99,7 @@ The principal can override the decline with explicit "yes I want adversarial rev
 - **Pre-flight failure** → STOP with diagnostic.
 - **Draft path unreadable** → STOP at pre-flight.
 - **Agent decline (out of scope)** → relay decline verbatim with route hint.
-- **SHIP with zero issues** → the agent re-reads once. If still zero issues, the verdict is returned but flagged: "no issues surfaced after two passes; consider whether this draft is too low-stakes to warrant adversarial review". The orchestrator relays the flag.
+- **SHIP with zero issues** → a valid result, relayed with its `Passes run` line. That line is missing → the review is incomplete: send it back once.
 
 ## Output language
 

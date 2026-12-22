@@ -97,6 +97,22 @@ The agentic layer grows by accretion — a command added in the session that nee
 
 The session-start hook (`session-start-audit-check.sh`) warns when either cadence is overdue.
 
+### After a model change — read the prompts again {#prompt-audit}
+
+An event, not a cadence. A prompt is written against the model that misread it. When the model behind an agent changes, part of the prompt turns into noise, part of it starts to do harm, and no lint can tell which. Read every agent, skill and procedure, and the operating file, once, and look for these:
+
+| Look for | The risk | Instead |
+|---|---|---|
+| A quota or a suspicion: "zero issues is a red flag", "3–5 findings is typical" | the model obeys, and a good draft gets an invented finding | ask what was checked, and accept "nothing" |
+| A cap on length or effort: "max 3–4 sentences", "don't over-reason" | the part that was needed gets cut | "as long as the question needs" |
+| A limit the agent cannot measure: "≤ 30 min" | it is ignored, or guessed at | calls, fetches, items |
+| A rule wider than its reason: "search memory before every answer" | a search for things memory cannot hold, on every turn | name the case the rule is for |
+| A number that goes stale: "the 15 skills", "1,400 commits behind" | repeated as a fact | say where to read it |
+| A dated list of confirmed facts | read as today's state | call it a starting hypothesis; verify the item the answer rests on |
+| History in the prompt: "NEW", "was Step 5", dates in a `description:` | paid for on every spawn; and a description decides what gets routed there | the rule with one sentence of reason; the story goes to docs |
+
+In the source the first pass of this kind changed eight prompts. One of them had been telling an agent that a clone was 1,448 commits behind; that day it was 353.
+
 ### Resolved-shard retirement — every 60 days (configurable)
 
 Shards in `memory/topics/` with `status: resolved` and untouched for >60 days move to `memory/topics/_resolved/<slug>.md`. The MAP regenerates with a separate "Resolved" section.

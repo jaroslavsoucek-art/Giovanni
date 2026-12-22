@@ -17,7 +17,7 @@ Any of the following invokes adversarial review:
 - `[REVIEW]` tag anywhere in draft text (typically opener or closer)
 - Message starts with `review:` / `redline:` / `adversarial:` / `before send:`
 - User explicitly says: "review this", "redline this", "before sending", "tear this apart", "challenge this position", "what's wrong with this", "stress-test this"
-- Slash commands `/giovanni:review` or `/giovanni:redline` (defined by `slash-command-architect`)
+- Slash commands `/giovanni:review` or `/giovanni:redline`
 
 **If user pastes a draft without any trigger, ask before auto-running.** A draft pasted without trigger may want feedback (advisory) or content QA, not adversarial review. Don't auto-attack.
 
@@ -70,7 +70,7 @@ The agent prompt explicitly reverses that bias. The workflow enforces it through
 - **No softening preambles** — verdict opens with `SHIP | REWRITE | KILL`, not with framing
 - **Direct attack on the weakest claim** — first finding is the highest-severity issue, not the easiest to mention
 - **Strongest counter-case requirement** (below) — review must construct the explicit counter-argument, not just point out gaps
-- **SHIP with zero issues = re-read** — adversarial review producing nothing is a red flag, not an outcome
+- **A clean result shows its work** — SHIP with zero issues is a valid outcome; `Passes run` and `- none` per section tell it apart from a review that did not look
 
 ---
 
@@ -104,7 +104,7 @@ Severity tiers (binding):
 - **major** — blocks send pending fix. Any major → REWRITE territory.
 - **minor** — should be fixed but doesn't block.
 
-3-5 issues is typical. Fewer = under-attacked draft. More = either the draft is genuinely broken or the reviewer is being gratuitous (see calibration below).
+There is no target number of issues. A quota produces invented ones on a good draft and drops real ones on a bad draft. Whether the reviewer is too soft shows over many reviews, not in one (see calibration below).
 
 ---
 
@@ -228,7 +228,7 @@ slug: <slug>
 created: YYYY-MM-DD
 target: <relative path to draft reviewed>
 verdict: SHIP | REWRITE | KILL
-issue_count: <int ≥1>
+issue_count: <int, 0 is allowed>
 fatal_count: <int>
 major_count: <int>
 minor_count: <int>

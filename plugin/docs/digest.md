@@ -83,6 +83,10 @@ An agent that hits an error and tries a different query is doing something reaso
 
 Group sources by *backend*, not by the product name in the UI. Two products behind one gateway are one backend, and concurrent requests to it can come back cross-wired — the response to someone else's query, with nothing in the payload to say so. Parallelise across backends, serialise within one, and verify that each response answers the request that was sent.
 
+### The envelope changes, the items do not
+
+A puller detects the shape a response came in and never assumes it. In the source one issue tracker's connector switched shape in October and switched back in December. The puller's instructions knew one of the shapes, and the sources file tied each shape to a server, which measuring disproved. A puller that looks for the items in the wrong place finds none and reports a quiet week.
+
 ---
 
 ## Asks — questions that arrive with answers

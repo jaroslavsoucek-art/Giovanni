@@ -456,22 +456,3 @@ If the principal verbally says "X changed" in chat:
    - [ack <today> expires <today+7d>] X changed | source: chat <today> | trigger: divergence with <where>
    ```
 3. Next digest respects the ack — doesn't re-flag the same divergence.
-
----
-
-## Cross-architect boundaries
-
-This workflow depends on the following deliverables owned by other architects:
-
-- **`giovanni:source-puller` agent spec** — `subagent-roster-architect` (done; `${CLAUDE_PLUGIN_ROOT}/agents/source-puller.md`)
-- **`giovanni:profile-bootstrap` agent spec** — `subagent-roster-architect` (done; `${CLAUDE_PLUGIN_ROOT}/agents/profile-bootstrap.md`)
-- **Brief template** — `memory-architect` (done; `memory/templates/brief.template.md`)
-- **Slash command `/giovanni:digest` implementation + drift ack CLI flow** — `slash-command-architect` (PENDING — see open items below)
-- **Constitution patch (digest as binding daily cadence)** — `governance-architect` (PENDING — patch text in this architect's report)
-
----
-
-## Open items for downstream architects
-
-- **`slash-command-architect`:** Build `/giovanni:digest` slash command that orchestrates Step 4 parallel fan-out (single message, N agent calls). Build `--force` flag for cadence guard override. Build drift response CLI mini-grammar (`drift #N confirm | ignore Nd | patch <text>`).
-- **`governance-architect`:** Add the digest cadence as binding section to the constitution template. See this architect's report for proposed section text.
