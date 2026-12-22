@@ -24,7 +24,7 @@ EXEMPT = [
 ]
 
 # The gate decides on the tool NAME, and connectors rename their tools. It is a heuristic,
-# not an enumeration: three lists, each added after a write went through undecided.
+# not an enumeration: four lists, each added after real tools got the wrong decision.
 # scripts/test-external-write-gate.py holds the table of real names and the decision each
 # must get; a new connector means a new row there, and a write tool that passes is a hole.
 
@@ -51,14 +51,31 @@ TOKEN_RE = re.compile(r"(^|[_-])(" + TOKEN_VERBS + r")([_-]|$)", re.IGNORECASE)
 #    running meeting, tools that run a scheduled task or a terminal command, a review
 #    request. `run` and `request` as verbs would ask on reading a run's output or a
 #    credential prompt, so these stay exact. Compared lower-case.
+#    The list ages with every connector update. The source's second audit came a month after
+#    the first and found four more writes with no listed verb in the name: an edit of a hosted
+#    page's database (`db_write` was caught by its verb, `db_str_replace` by nothing), an HTML
+#    import into a design file, a workflow builder, and shared queries that may change data.
+#    `fork` and `link` as verbs would ask on listing forks and links.
 WRITE_EXACT = frozenset((
     "executewrite", "executedestructive", "batch", "in_meeting_control",
     "run_scheduled_task", "run_in_terminal", "request-outline-review",
+    "db_str_replace", "html_to_figma", "weave_build_workflow", "run_live_calls",
+    "fork_repository", "link_work_items",
+    "weave_run_tool", "weave_run_model", "autofill-design",
+    "table_sync_rows", "board_restore", "record_ui_feedback",
 ))
+
+# 4. Reads whose object is named by a write verb: a merge request, a commit. Exact names,
+#    decided before the verbs. Without them the gate asks on every read of a code host, and
+#    a digest on a clock has nobody there to answer. Writes on the same objects
+#    (`accept_merge_request`, `save_merge_request`, `add_commit`) stay with the verbs.
+READ_EXACT = frozenset(("get_merge_request", "list_merge_requests", "get_commit"))
 
 
 def is_write_tool(tool):
     low = tool.lower()
+    if low in READ_EXACT:
+        return False
     return low in WRITE_EXACT or bool(WRITE_RE.search(low) or TOKEN_RE.search(low))
 
 
