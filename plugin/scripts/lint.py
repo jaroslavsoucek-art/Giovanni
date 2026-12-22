@@ -174,8 +174,9 @@ def load_config(repo: Path) -> dict[str, Any]:
         raw = os.environ.get(env_key)
         if raw is None:
             continue
-        # Coerce based on default type
-        default = DEFAULT_CONFIG[key]
+        # The default gives the type. A key only the file knows (readonly_channels, main_branch:
+        # hooks read them, the lint does not) has the type it has there.
+        default = DEFAULT_CONFIG.get(key, cfg[key])
         if isinstance(default, dict):
             continue  # structured blocks are file-only
         try:
