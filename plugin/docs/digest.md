@@ -101,6 +101,8 @@ The proposed answer is not a courtesy. A bare question moves work from the assis
 
 `unblocks` is the anti-padding field. Nothing moves on the answer → it is curiosity, not an ask, and it does not go in the digest.
 
+**A choice that a decision record has made is not an ask either.** In the source implementation the digest asked the principal to choose between two options, a month after a record had chosen one. It had found the other option in a later record, among the conditions for changing course, and had not opened the earlier one. It was the second such ask in two days, and the reply was "why are you even asking?" Each of these costs more than the minute it takes to answer: the principal learns that the digest has not read the records they wrote. So the topic is looked up before the ask is written, and when a record answers it, the digest carries the answer.
+
 (Not to be confused with the *Asks / decisions needed today* section in a meeting brief, which is what the principal wants **from the counterparty** in that meeting.)
 
 ---

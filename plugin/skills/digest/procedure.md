@@ -374,6 +374,8 @@ Drift items are numbered so the principal can reference `#N` in their response; 
 
 `unblocks` is the anti-padding field. If nothing moves when the question is answered, it is not an ask — it is curiosity, and it belongs nowhere in the digest.
 
+**An ask is for a choice nobody has made yet.** Before one goes in, grep its topic in `memory/decisions/` and read the text of the source it came from. Look for later records too: a record that changes an earlier one names it in `supersedes:` or `amends:`, and the earlier one says nothing. If the answer is there, there is no ask, and the digest carries the answer with its anchor. An option that stands only under a record's `## Trigger conditions` is a way back, not an open question, until the trigger fires.
+
 ### Record what was rendered
 
 Right after the render, one call tells the ledger what this run showed:
