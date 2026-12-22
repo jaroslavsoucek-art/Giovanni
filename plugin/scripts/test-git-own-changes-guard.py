@@ -90,14 +90,15 @@ def git(repo, *args):
                    check=True, capture_output=True, env=CLEAN_ENV)
 
 
-def project(path: Path, config: str = "own_changes_guard: true\n") -> Path:
+def project(path: Path, config: str = "own_changes_guard: true\n", repository: bool = True) -> Path:
     (path / "docs").mkdir(parents=True)
     (path / "memory").mkdir()
     (path / "docs" / "governance.config.yaml").write_text(config, encoding="utf-8")
-    git(path, "init", "-q")
-    git(path, "symbolic-ref", "HEAD", "refs/heads/main")
-    git(path, "add", "docs")
-    git(path, "commit", "-q", "-m", "init")
+    if repository:
+        git(path, "init", "-q")
+        git(path, "symbolic-ref", "HEAD", "refs/heads/main")
+        git(path, "add", "docs")
+        git(path, "commit", "-q", "-m", "init")
     return path
 
 
@@ -118,8 +119,9 @@ def decide(repo: Path, command: str, extra_env=None, wrapper: bool = False):
 
 
 def main() -> int:
-    tmp = Path(tempfile.mkdtemp(prefix="giovanni-guard."))
-    try:
+    # TemporaryDirectory: git writes its objects read-only, and rmtree cannot delete those on Windows.
+    with tempfile.TemporaryDirectory(prefix="giovanni-guard.") as folder:
+        tmp = Path(folder)
         repo = project(tmp / "my project")
         feature = project(tmp / "feature")
         git(feature, "checkout", "-q", "-b", "feature/x")
@@ -127,8 +129,7 @@ def main() -> int:
         git(repo, "worktree", "add", "-q", str(tmp / "worktree"), "-b", "side")
         off = project(tmp / "off", "own_changes_guard: false\n")
         trunk = project(tmp / "trunk", "main_branch: trunk\n")
-        inner = project(tmp / "bigger" / "instance")
-        shutil.rmtree(inner / ".git")                 # the project is a folder of a bigger repository
+        inner = project(tmp / "bigger" / "instance", repository=False)      # a folder of a bigger repository
         git(tmp / "bigger", "init", "-q")
         git(tmp / "bigger", "symbolic-ref", "HEAD", "refs/heads/main")
         bare = tmp / "bare"
@@ -161,8 +162,6 @@ def main() -> int:
                     for (repo_, command, want, _, _), (rc, _err) in zip(cases, results) if rc != want]
         # A block that does not say what to do instead only gets retried.
         failures += [f"  no way out offered: {c[1]!r}" for c, (rc, err) in zip(cases, results) if rc == 2 and "Instead:" not in err]
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
     if failures:
         print(f"own-changes guard: {len(failures)} of {len(cases)} cases wrong")
         print("\n".join(failures))

@@ -411,10 +411,11 @@ def test_every_script_asks_the_one_reader(_tmp: Path) -> None:
 
 
 def main() -> int:
-    tmp = Path(tempfile.mkdtemp(prefix="giovanni-config."))
     for name in [k for k in os.environ if k.startswith("GIOVANNI_")]:
         del os.environ[name]
-    try:
+    # TemporaryDirectory: git writes its objects read-only, and rmtree cannot delete those on Windows.
+    with tempfile.TemporaryDirectory(prefix="giovanni-config.") as folder:
+        tmp = Path(folder)
         test_every_key_from_the_environment(tmp)        # these two alone: they change this process's environment
         test_demoted_channels(tmp)
         tests = [test_every_script_asks_the_one_reader, test_python_scripts]
@@ -427,8 +428,6 @@ def main() -> int:
         with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 2)) as pool:
             for done in [pool.submit(t, tmp) for t in tests]:
                 done.result()
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
     if FAILS:
         print(f"config: {len(FAILS)} failure(s)")
         print("\n".join(f"  {f}" for f in FAILS))
