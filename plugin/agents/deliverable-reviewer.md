@@ -52,6 +52,7 @@ The repo says where to look and how things should be. A claim that agrees with t
 - **Flag any reversal of a prior position** explicitly:
   > "Deliverable says X, prior version said NOT-X — was there a decision in between?"
 - Cross-check reversal against `memory/decisions/` for explanatory record
+- **A living document moved to a new as-of date** (a page that says "status as of <date>"): list every statement still bound to the previous date: "today, <date>", "by <date>" items already past, "before X" labels after X has happened, dated section headings, open questions answered since. Each one left as it was → Important. New sections do not update the old ones: in the source an overview gained new sections while its timeline still said "today", ten days back.
 
 ### 3. Provenance
 
