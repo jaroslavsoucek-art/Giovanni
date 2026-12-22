@@ -89,20 +89,15 @@ def readonly_channels():
             body = fh.read()
     except OSError:
         return []
-    m = re.search(r"(?m)^readonly_channels:\s*(.*)$", body)
+    # Read as text, because the gate has to hold without PyYAML too. Every way YAML has to write
+    # the list counts: one item per line used to be read as an empty list, and a write on the
+    # demoted channel was asked about instead of denied.
+    m = re.search(r"(?m)^readonly_channels:(.*(?:\n(?:[ \t#-].*)?)*)", body)
     if not m:
         return []
-    inline = m.group(1).strip()
-    if inline.startswith("["):
-        return [c.strip().strip("'\"").lower() for c in inline.strip("[]").split(",") if c.strip()]
-    out = []
-    for line in body[m.end():].splitlines():
-        if not line.startswith((" ", "\t", "-")):
-            break
-        item = line.strip()
-        if item.startswith("- "):
-            out.append(item[2:].strip().strip("'\"").lower())
-    return out
+    block = re.sub(r"(?m)(^|\s)#.*$", "", m.group(1)).strip()
+    items = block.strip("[]").split(",") if block.startswith("[") else re.split(r"(?m)^\s*-\s", block)
+    return [c for c in (i.strip().strip("'\"").lower() for i in items) if c]
 
 
 def decide(decision, reason):

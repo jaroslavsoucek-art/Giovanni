@@ -7,6 +7,8 @@ and no fixture can see:
   - every key of the template can be overridden with GIOVANNI_<KEY>, also one the lint has no
     default for. Such a key used to crash the reader, and with it the hooks that ask it: the
     gate on the confirm paths and the own-changes guard exited 0 and let everything through
+  - the write gate, which reads its one key without PyYAML, understands every way to write the
+    list. With one channel per line it saw none, and asked where it should have denied
   - shell code reads the config too. A project whose folders, file names and limits are set in
     the config and nowhere else gets its map, index and registry rebuilt after an edit and in a
     commit, a stale one is a finding, and the session-start hooks find its files. Shell code used
@@ -40,7 +42,8 @@ import yaml
 
 PLUGIN = Path(__file__).resolve().parent.parent
 TEMPLATE = PLUGIN / "templates" / "governance.config.template.yaml"
-sys.path.insert(0, str(PLUGIN / "scripts"))
+sys.path[:0] = [str(PLUGIN / "scripts"), str(PLUGIN / "hooks" / "lib")]
+import write_gate  # noqa: E402
 from lint import DEFAULT_CONFIG, load_config  # noqa: E402
 
 FAILS: list[str] = []
@@ -136,6 +139,21 @@ def test_every_key_from_the_environment(tmp: Path) -> None:
         check(got == want, f"{name}={raw} over {key} in the config: expected {want!r}, got {got!r}")
 
 
+def test_demoted_channels(tmp: Path) -> None:
+    path = tmp / "channels" / "docs" / "governance.config.yaml"
+    os.environ["GIOVANNI_REPO_ROOT"] = str(tmp / "channels")
+    try:
+        for text in ("[slack, teams]", "", "[]", "\n  - slack\n  - teams", "\n- slack\n- teams", """ ["slack", 'teams']  # demoted""",
+                     "\n  - slack   # after a misfire\n\n  # both of them\n  - 'teams'", "\n  [slack,\n   teams]", "[slack]\r"):
+            write(path, f"memory_dir: memory\nreadonly_channels: {text}\n\n# ---- Git ----\nown_changes_guard: true\n")
+            want = yaml.safe_load(path.read_bytes())["readonly_channels"] or []
+            check(write_gate.readonly_channels() == want, f"readonly_channels: {text!r}: the write gate reads {write_gate.readonly_channels()}, YAML {want}")
+        write(path, TEMPLATE.read_text(encoding="utf-8"))
+        check(write_gate.readonly_channels() == [], f"the write gate reads channels from the template: {write_gate.readonly_channels()}")
+    finally:
+        del os.environ["GIOVANNI_REPO_ROOT"]
+
+
 def test_gates_with_an_override(tmp: Path) -> None:
     repo = project(tmp / "gates", TEMPLATE.read_text(encoding="utf-8") + '\nautonomy:\n  confirm_paths: ["knowledge/*"]\n')
     demoted = {"GIOVANNI_READONLY_CHANNELS": "slack"}
@@ -143,6 +161,9 @@ def test_gates_with_an_override(tmp: Path) -> None:
     check('"ask"' in p.stdout, f"a demoted channel in the environment switched the confirm gate off: {p.stderr.strip()[-200:]}")
     p = hook(repo, "git-own-changes-guard.sh", {"tool_name": "Bash", "tool_input": {"command": "git add -A"}, "cwd": str(repo)}, **demoted)
     check(p.returncode == 2, f"a demoted channel in the environment switched the own-changes guard off: {p.stderr.strip()[-200:]}")
+    write(repo / "docs/governance.config.yaml", "readonly_channels:\n  - slack\n")
+    p = hook(repo, "block-external-writes.sh", {"tool_name": "mcp__slack__slack_send_message", "tool_input": {}})
+    check('"deny"' in p.stdout, f"a write on a channel demoted in the config is not denied: {p.stdout.strip()[:200]}")
 
 
 # ---------------------------------------------------------------------------
@@ -354,7 +375,8 @@ def main() -> int:
     for name in [k for k in os.environ if k.startswith("GIOVANNI_")]:
         del os.environ[name]
     try:
-        test_every_key_from_the_environment(tmp)        # alone: it changes this process's environment
+        test_every_key_from_the_environment(tmp)        # these two alone: they change this process's environment
+        test_demoted_channels(tmp)
         tests = [test_every_script_asks_the_one_reader, test_python_scripts]
         if find_bash():
             tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks, test_init,
