@@ -252,6 +252,16 @@ The first response to any of these is re-reading this doc + the agent prompt. If
 
 ---
 
+## Why agreement with the repo is not verification
+
+In the source three reviewers passed a specification that rested on a wrong premise. Each of them compared the draft with the repo, and the repo agreed. A feature was dropped on the strength of that premise. It came back three months later, when somebody outside the project asked why it was missing.
+
+The repo is what the assistant wrote down. A reviewer that reads only the repo compares one set of notes with another. So both reviewers now treat two kinds of sentence differently: a claim about how something stands today, and the premise behind a promise. Neither passes on agreement. Each needs an anchor outside the repo that is a week old at most, or it is reported as unverified, and the draft waits or says "if".
+
+Seven days is a judgment, not a measurement. It is short enough that a ticket or a thread has rarely moved since, and long enough that one careful read serves a week of drafts.
+
+---
+
 ## Why Pass 5 exists
 
 Passes 1–4 ask whether the draft is right. A draft can be right and still do harm: it tells a customer what another customer objected to, or it carries a request nobody will notice because it sits in the third sentence of a status paragraph. Both depend on who reads it, which is the one thing a reviewer that is handed only the text cannot know. So the main thread classifies the draft first, and the pass runs only when there is a reader.

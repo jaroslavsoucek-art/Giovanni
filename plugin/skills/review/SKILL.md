@@ -53,6 +53,7 @@ If `<draft-path>` is absent AND no draft inline in message → STOP: `ERROR: /gi
    position: <text or null>
    audience: <internal | external | mixed | null>
    classification: Channel: <…> · Recipient(s): <name, role, relationship | none (internal)> · Purpose: <info update | ask | decision | negotiation | commit>
+   anchors: <for each claim about today and each promise in the draft; procedure § Classify before you spawn>
    ```
    If inline mode, the orchestrator passes the draft body as `extra_context`. In round 2 and later add the round number, the disposition table and the revised draft.
 4. **Wait for agent return.** The agent:

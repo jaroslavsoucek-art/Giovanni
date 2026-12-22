@@ -52,6 +52,13 @@ The reviewer sees the text, not where it goes. The main thread knows that, so it
 
 `Recipient(s)` switches Pass 5 on: what this reader must not learn from the draft, and what exactly they are asked to do. Without the classification the agent does not guess. It runs Pass 5 only when the draft names its reader, and says `classification missing`.
 
+**Attach what the reviewer cannot open.** It reads the repo and the code, not the chat, the tracker or the mailbox. So the spawn prompt also carries:
+
+- for every claim the draft makes about today, its anchor read within the last 7 days (the thread's tail through the parent message, the record's id and the date it was read, `path:line` on the main branch), or the label `[target: decision <date>]` in the draft itself
+- for every promise in the draft (a date, "this won't be affected", a capacity, a capability, a price), its premises: what must hold · who knows · verified (the anchor, or NO)
+
+Without them the round comes back with `unverified state claim` and has to be run again. The same goes for `giovanni:deliverable-reviewer`, check 0.
+
 ---
 
 ## Default mode is adversarial, not advisory
@@ -145,7 +152,7 @@ This is the IP. Most reviewers (human or AI) list issues. The adversarial-review
 
 | Content type | What review does |
 |---|---|
-| **Facts and evidence** | Verified against repo. Contradictions surface as findings. Facts aren't argued; they're checked. |
+| **Facts and evidence** | Checked against the repo, and for claims about today against the code or an anchor from the last 7 days. Contradictions surface as findings. Facts aren't argued; they're checked. |
 | **Positions and judgments** | Adversarial pushback. Construct strongest case the position is wrong. Surface it. |
 | **Mechanical issues** (typos, broken links, missing provenance) | Flag, but do not relitigate — that's `giovanni:deliverable-reviewer`'s scope. One line in the cosmetic bucket if the user invoked adversarial-reviewer instead; otherwise skip. |
 

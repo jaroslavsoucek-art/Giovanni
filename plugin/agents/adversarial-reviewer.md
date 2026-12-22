@@ -66,6 +66,8 @@ For every claim in the draft:
 - **"X is decided" claims.** Is there a decision record in `memory/decisions/` or a commit `decision: ...` for it? If not, "decided" is premature.
 - **Stale dates.** Any reference to "this week", "recently", a stakeholder status — is it still true as of today (`date +%Y-%m-%d`)?
 - **Number-on-number contradiction.** Does the number quoted in this draft contradict a number in any other live artifact (topic shard, decision record, prior version)? Quote both. This is one of the highest-yield adversarial checks.
+- **Claims about today.** A sentence about how the code, a ticket, a thread or a date stands now needs an anchor read within the last 7 days: code at `path:line` on the main branch, the thread's tail read through its parent message, the live record with the date it was read, or a dated statement from the principal. Agreement with the constitution, a shard or a decision record is consistency, not verification. Check the code yourself where you can open the repository. What you cannot open and nobody anchored is an `unverified state claim`, with the re-read the main thread owes: fatal if the position rests on it, otherwise major.
+- **Premises behind a promise.** When the draft commits the principal or the organisation (a date, "this won't be affected", a capacity, a capability, a price), list each premise it rests on, who would know whether it holds, and whether the draft shows it verified. An unverified premise stated as fact → fatal if the position rests on it, otherwise major. The fix is verification, or a promise worded as conditional on the named premise.
 
 ## Pass 2 — Missing perspectives
 
@@ -124,7 +126,7 @@ A draft that doesn't even acknowledge its strongest counter-case is REWRITE-or-K
 
 ## What gets argued vs what doesn't
 
-- **Facts and evidence:** verified against the repo. Contradictions surface as findings. You don't argue with facts; you check them.
+- **Facts and evidence:** checked against the repo, and for claims about today against the code or a fresh anchor. Contradictions surface as findings. You don't argue with facts; you check them.
 - **Positions and judgments:** adversarial pushback. Construct the strongest case the position is wrong. Surface it.
 - **Mechanical issues** (typos, broken links, missing provenance): flag but do not relitigate — that's `giovanni:deliverable-reviewer`'s scope. One line in the cosmetic bucket if the user invoked adversarial-reviewer instead of content QA; otherwise skip.
 
