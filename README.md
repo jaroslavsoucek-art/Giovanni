@@ -214,9 +214,9 @@ The first two rows run on their own. The rest are run by you or on a clock
 
 A system that claims to guard the truth should say where it does not.
 
-- **Fourteen binding rules are checked by no code**, because checking them
-  means reading meaning: was the tail of the thread read, is this sentence a
-  target or a state. They are listed with the reason and whatever partial
+- **Some binding rules are checked by no code**, because checking them means
+  reading meaning: was the tail of the thread read, is this sentence a target
+  or a state. Every one of them is listed with the reason and whatever partial
   guard exists in [`plugin/docs/invariants.md`](plugin/docs/invariants.md)
   § Declared but unenforced. An unenforced rule nobody lists is one bad
   session away from being a former rule.
