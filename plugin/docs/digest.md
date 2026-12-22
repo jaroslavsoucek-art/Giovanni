@@ -59,6 +59,10 @@ A well-targeted source has:
 
 If a source fails any of those tests, it's noise. Tighten or remove.
 
+### A source with no feed and no dates
+
+A help centre or an internal knowledge base has no window to pull: its pages carry no date, so "since the last run" means nothing. Leave it out of the digest. Look things up there when a claim needs an anchor ([`invariants.md`](invariants.md) → `verify-before-estimate`), and if another team writes there about your project, sweep it on its own cadence: a fixed set of short queries, compared with the list of pages the last sweep saw. A page that was not on the list is the finding. A contradiction with canon goes into the next digest as an ask. The sweep itself patches nothing.
+
 ---
 
 ## Connector discipline — health, budgets, shared backends

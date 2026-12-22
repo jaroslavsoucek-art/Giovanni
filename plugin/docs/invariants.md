@@ -113,6 +113,7 @@ These are real rules — stated in `CLAUDE.md` or `docs/governance.md`, binding 
 | `thread-supersession` | a cited thread message comes with the thread's last message and a supersedes verdict | needs to read meaning | partial: puller contract emits `→ tail:` on every thread bullet |
 | `asymmetric-test` | ranked output is checked for corrections that only ever raise urgency | judgement about direction of a correction | partial: digest renders `⚠ asymmetry: N↑ / 0↓` |
 | `target-not-state` | a claim about today's state carries a primary anchor, or is labelled as a target | needs to read meaning | partial: `deliverable-reviewer` check 0 and `adversarial-reviewer` Pass 1 block a draft on it, when they are run |
+| `verify-before-estimate` | a claim about the organisation with no anchor in the repo is looked up in its own sources before it becomes an estimate or a question | no hook sees a lookup that did not happen | none planned |
 | `source-tail-first` | the tail of every source of an ask is read before a verdict or a draft | no hook sees what was not read | partial: the item ledger keeps each ask's `src`; the digest response sub-flow names the step |
 | `question-with-options` | uncertainty about what the principal means becomes a question with 2–4 named options | "am I unsure" cannot be measured | none possible |
 | `done-criteria` | non-trivial ad-hoc work starts with criteria and ends with a verdict per criterion | a conversation cannot be linted | none possible |
@@ -201,6 +202,12 @@ Rules whose full reasoning already lives in another doc (`docs/governance.md` fo
 - **Rule:** a decision record, a proposal, a topic shard, a digest line and a field in an API describe a target or a navigation state. None of them is today's reality. A claim about the current state (how the code behaves, who sends what, what an event is called, where a ticket stands) carries a primary anchor: code at `path:line` on the main branch, the live tail of the thread read through its parent message, or the live tracker record. Without one it is labelled as what it is: `[target: decision <date>]` or `[DERIVED: <path>]`.
 - **Why:** an amendment to the read doctrine, added in the source after four one-off corrections with the same cause in two days. A data source was inferred from the name of a data-transfer object. A sender identity was taken from a decision record that said who *should* send. An event name was quoted from a taxonomy proposal that was never built. A ticket's state was read from a shard, and from a thread opened through a reply instead of its parent, which hid the later messages. Each time the repo was read as evidence of the world. The repo is navigation: it says where to look.
 - **Enforced by:** the two reviewers, when they are run: an unanchored claim about today blocks the draft (`agents/deliverable-reviewer.md` check 0, `agents/adversarial-reviewer.md` Pass 1). Nothing outside a review.
+
+### `verify-before-estimate`
+
+- **Rule:** a claim about how the organisation or its product works, with no anchor in the repo, goes first to the source that would know: the help centre, the internal knowledge base, the dated changelog, the developer docs, a public register. Only then does it become `[ESTIMATE]` or a question to a person. Text that carries no date of its own is cited by the date its index was built, `[FACT: <source>, index built <date>, <path>]`, and never called current; only an entry that shows its own date may be quoted with it. A page behind a sign-in you do not have is handed over as a link. You do not summarise it from a search snippet.
+- **Why:** in the source the first three queries to the company's own knowledge bases found what five months of digests had not: who already owned a piece of the launch, and a gap in the product that another team had already written down. The digest hears what people say in channels it follows. It does not hear what a team wrote into its own documentation.
+- **Enforced by:** nothing.
 
 ### `source-tail-first`
 

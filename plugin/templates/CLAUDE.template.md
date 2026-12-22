@@ -55,6 +55,7 @@ Fill from `knowledge/<constitution_file>` § roles. Three rules that survive eve
 6. **`memory/stakeholders/<slug>.md`** — per-person profile. Read before drafting any communication to that person.
 7. **`memory/briefs/YYYY-MM-DD_<event>.md`** — pre-meeting briefs.
 8. **Git log** — decision history (`git log --oneline knowledge/<constitution_file>`).
+9. **The organisation's own sources** (`<help_centre>`, `<internal_kb>`, `<dated_changelog>`) — for a claim about how the organisation or its product works that has no anchor in the repo. Before `[ESTIMATE]`, not after (→ `docs/invariants.md#verify-before-estimate`). Delete the line if there are none.
 
 **Search memory + knowledge before answering anything about the project's state, its people or its decisions.** No context → ask, don't guess.
 

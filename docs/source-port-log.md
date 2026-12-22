@@ -20,7 +20,6 @@ From the 2026-10-16 window. Each row names the source commit to read before port
 | Item | Source | Note |
 |---|---|---|
 | Outbound queue: every draft has a consumer and a ship-by date, and a weekly pass ships it, kills it or re-dates it | `9c6857c` | Moved here from *Wait*: the source's own review of 2026-12-11 counted it as held (61 waiting drafts down to 5 in a month). It replaced a pass over drafts older than 30 days (`882a248`), which is therefore not ported: two queues over one registry had drifted apart. |
-| Verification routing: before an estimate, query the authoritative knowledge base; content without its own date is cited by index date, never as "current" | `5cfb307` | Mechanism only; the wiring is domain. |
 | Interview and respondent data lives outside the repo and its mirrors; only de-identified insights enter | `ba0d219` | |
 | Meeting transcripts as a fixed digest lane with its own ledger (a watermark per platform; "unseen" is read from the ledger, not from the digest window; said ≠ decided; the quote is verified before render) | `79512af` | A connector outage left a hole the next run never went back for, because the window had moved on. |
 | Size ceiling for the control files (the operating file and the audit state), as a lint | `ffbdadf` (item 8) | The `rules-register` entry here says "audit cadence" for file size; the source stopped trusting cadence for it. |
