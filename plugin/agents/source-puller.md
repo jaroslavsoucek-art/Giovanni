@@ -38,7 +38,7 @@ If any required input missing → fail fast: return one line `ERROR: missing <fi
 | `crm` | Customer / pipeline activity | Salesforce, HubSpot, Pipedrive |
 | `documentation-platform` | Wiki / shared docs activity | Notion, Confluence, Google Drive |
 
-The fork wires `source_type` to the specific MCP tools / scripts that pull it. Source-pulling implementation details belong to the fork's runtime config, not this agent definition.
+The fork wires `source_type` to the specific MCP tools / scripts that pull it. Source-pulling implementation details belong to the fork's runtime config (`tool:` in `memory/digest_sources.md`), not this agent definition. Resolve a tool by its bare name, whatever server prefix the session shows. If the config lists two routes to one source, use the first one that has tools in this session.
 
 ## Source playbooks (generic shape — fork fills the wiring)
 
