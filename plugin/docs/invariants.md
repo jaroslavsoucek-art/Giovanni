@@ -91,6 +91,7 @@ Every hook is shell form — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<file>.sh"` — 
 
 | Id | Invariant | Cadence | Trigger |
 |---|---|---|---|
+| `watch-scan` | every watch-list item is checked at its source; one that needs somebody to act is escalated once, with addressee, date and text | 7 d | due date in L1 § System hygiene, no hook |
 | `audit-light` | L1 reconciled against reality (dates, statuses) | 14 d | hook warns |
 | `trajectory-cap` | a stakeholder profile keeps its 10 newest trajectory entries; older ones live verbatim in `stakeholders/_history/<slug>.md` | 14 d | light audit, second step |
 | `send-queue` | a draft whose `ship_by` has come, or that never said who it is for and when it goes, gets a verdict: send, kill or re-date | 14 d | light audit, third step |
@@ -114,6 +115,7 @@ These are real rules — stated in `CLAUDE.md` or `docs/governance.md`, binding 
 | `subagent-transcript-ban` | never read a subagent's raw transcript | no hook sees the read | none planned |
 | `external-write-per-action` | the confirmation names the destination and the action; a procedure with a fixed write set may ask once, over the whole list (`docs/governance.md#listed-set`); a republish also names who can see the page now (`docs/governance.md#republish-audience`) | the gate can force a prompt, not judge the answer | partial: `block-external-writes.sh` |
 | `other-seats-artifact` | nothing is written to a log or a plan another seat owns, not even on items assigned to the principal | the gate sees a tool and an item, not whose artifact it is | partial: `block-external-writes.sh` asks on every write, but one yes to "clean up my tasks" covers it |
+| `escalate-once` | an escalation names its addressee, its date and the finished text; when the same item comes up again, the principal picks a move instead (`docs/governance.md#watch-scan`) | knowing that it is the same item as last time means reading both | partial: an item with no move is carried as `STUCK` into the light audit. The form of the line could be linted |
 | `thread-supersession` | a cited thread message comes with the thread's last message and a supersedes verdict | needs to read meaning | partial: puller contract emits `→ tail:` on every thread bullet |
 | `asymmetric-test` | ranked output is checked for corrections that only ever raise urgency | judgement about direction of a correction | partial: digest renders `⚠ asymmetry: N↑ / 0↓` |
 | `said-not-decided` | a sentence said in a meeting changes canon only through the owner of the decision, and a quote is checked against the transcript before it is rendered (`docs/digest.md#transcripts`) | needs to know who owns what, and to read the text | partial: the puller types a finding `DECISION` only when an owner said it; the flag offers `verify` |

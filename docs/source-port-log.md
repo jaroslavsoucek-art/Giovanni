@@ -20,7 +20,6 @@ Each row names the source commit to read before porting. Delete a row in the com
 
 | Item | Source | Note |
 |---|---|---|
-| An escalation names an addressee, a date and the finished text. The second time the same item comes up it is not another escalation: the principal picks a move (send it now, force a yes or no, wait for a named trigger, accept the risk and record it) | `9c6857c` | Never recorded here until 2026-12-22, although it is from the window ported on 2026-12-01. In the source one item had been marked for escalation in seven scans in a row and nothing happened: the mark did not say to whom, by when, or with what words. The source's review of 2026-12-11 counted the rule as held. Goes with the queue above. Here it would land in the watch list of the operational memory. |
 
 ## Wait before porting
 

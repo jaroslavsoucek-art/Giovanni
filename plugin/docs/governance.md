@@ -71,7 +71,30 @@ Limits exist because they have teeth. Soft conventions get ignored. Hard limits 
 
 ## Audit cadence
 
-Two cadences. Both tracked in `memory/audit_state.md` (flat, see "State file placement" below).
+A weekly watch scan and two audits. All three are tracked in `memory/audit_state.md` (flat, see "State file placement" below).
+
+### Watch scan — every 7 days {#watch-scan}
+
+Every item on L1's watch list is checked at its source, not against what the last scan wrote: has it moved, and does somebody have to act now? Updates `last_watch_scan:`. Most items stay where they are. One that needs somebody to act is escalated, and an escalation is a message, not a label:
+
+```
+- <item> — ESCALATE → <addressee> by <date>: <finished text, or the path to it>
+```
+
+Without all three parts the item is still only being watched. The addressee follows from the routing rule (§ Role boundaries); an item in another seat's lane becomes text for its owner, not a task for the principal. The principal gets the text, and sending it stays behind the external write gate.
+
+**The second time is not another escalation.** When an escalated item comes up again, the scan proposes a move and the principal picks one:
+
+| Move | What has to be there |
+|---|---|
+| **send it now** | The finished text, and who gets it today: the same addressee, or one level up. |
+| **force a yes or no** | One question to whoever blocks, a deadline, and what happens without an answer. |
+| **wait for a named trigger** | The event, and the day somebody looks again. Until then the item is quiet. |
+| **accept the risk** | A decision record: what can happen, and that the principal lives with it. |
+
+Until a move is picked, the item stays on the list as `STUCK, no move since <date>`, and the light audit puts it into the same table as the send queue.
+
+Why: in the source one item stood under the heading "escalate" in seven scans in a row, almost eight weeks, and another in six of the seven. Nothing happened. The heading did not say to whom, by when or with what words, so every scan repeated it and looked complete. The first pass that asked for a move found in one line that the item belonged to another seat, and ten days later it was off the list.
 
 ### Light audit — every 14 days
 
@@ -85,7 +108,7 @@ So the rule is: **a cadence audit should look for what no hook can see.** Whethe
 
 **Second step: cap the stakeholder trajectories.** For every profile, count the entries in `## Sentiment trajectory`; move entries 11+ verbatim to `memory/stakeholders/_history/<slug>.md` and leave one pointer in Relationship history (`docs/stakeholder-profiles.md` § The cap). The digest and the profile refresh only append, so this is the one place the cap is applied. Add `T profiles cut / E entries → _history` to the audit note.
 
-**Third step: clear the send queue** (with a deliverables registry). `python3 <plugin>/scripts/build-deliverables-registry.py --queue` lists the drafts somebody outside waits for. The ones that need a verdict come first: their `ship_by` has come, or nobody ever said who they are for and when they go. The principal gives each of those one of three verdicts:
+**Third step: clear the send queue.** With a deliverables registry, `python3 <plugin>/scripts/build-deliverables-registry.py --queue` lists the drafts somebody outside waits for. The ones that need a verdict come first: their `ship_by` has come, or nobody ever said who they are for and when they go. The principal gives each of those one of three verdicts:
 
 | Verdict | What has to be there |
 |---|---|
@@ -93,7 +116,7 @@ So the rule is: **a cadence audit should look for what no hook can see.** Whethe
 | **kill** | One sentence why. The status goes to `superseded`. |
 | **re-date** | A new `ship_by`, and the sentence that tells the consumer the date has moved. Without that sentence it is a silent postponement. |
 
-"Leave it" is not a verdict. A row comes with a proposed verdict and the finished material, never as an open question. Before proposing anything, check that the draft has not already gone out (`docs/invariants.md#source-tail-first`): in the first pass in the source, four had. With more than twenty rows, propose the ten oldest and give the number of the rest. Add `Q drafts: S sent / K killed / R re-dated` to the audit note.
+"Leave it" is not a verdict. A row comes with a proposed verdict and the finished material, never as an open question. Before proposing anything, check that the draft has not already gone out (`docs/invariants.md#source-tail-first`): in the first pass in the source, four had. Watch-list items marked `STUCK` go into the same table, with a registry or without, and get one of their four moves (§ Watch scan). With more than twenty rows, propose the ten oldest and give the number of the rest. Add `Q drafts: S sent / K killed / R re-dated` to the audit note.
 
 Why a pass and not only a field: a registry says what exists, and nothing in it pushes a draft out of the door. The source's registry was complete and held 69 drafts, half of them older than three weeks. Five weeks later 21 of them were marked sent, 39 killed, 7 marked as working papers, 1 was a document in use and 1 still waited. **One registry, one pass:** for two weeks the source ran a second triage over the same file with another age limit, and the two lists drifted apart.
 
@@ -107,7 +130,7 @@ The agentic layer grows by accretion — a command added in the session that nee
 
 **Then:** section-by-section L1 review. Archive resolved items. Graduate hot items to shards. Re-classify items that drifted into the wrong tier (e.g. a canonical fact sitting in L1). Updates `last_audit_full:`.
 
-The session-start hook (`session-start-audit-check.sh`) warns when either cadence is overdue.
+The session-start hook (`session-start-audit-check.sh`) warns when either audit is overdue. The watch scan has no hook, only its due date in L1 § System hygiene.
 
 ### After a model change — read the prompts again {#prompt-audit}
 
@@ -240,7 +263,7 @@ Many domains pair the principal (product / strategy / vision owner) with a peer 
 
 1. **Flag, don't absorb.** When incoming work is delivery / status / RAID / scheduling / cross-functional coordination, the agent flags it as the PM seat's lane — it does not map it onto the principal or silently do the PM's artifacts.
 2. **Slice, don't duplicate, shared forums.** For recurring status meetings the PM owns, the agent generates only the principal's slice (e.g. the product slide), never a full project status.
-3. **Escalation routing.** Cross-functional blocker → PM seat. Strategic / scope / budget / go-no-go / pricing → sponsor or board seat. The agent routes; it does not collapse everything onto the principal.
+3. **Escalation routing.** Cross-functional blocker → PM seat. Strategic / scope / budget / go-no-go / pricing → sponsor or board seat. The agent routes; it does not collapse everything onto the principal. What an escalation carries, and what happens when it comes back: § Watch scan.
 4. **Consume PM artifacts as inputs.** The PM's agendas, minutes, decision log, and RAID feed the digest as sources; the principal's decisions and product-side risks feed back into the PM's log, as text the PM enters. Two systems, deliberate sync — not one system pretending to be both.
 5. **Read another seat's artifact, never write to it.** Dates, status, assignee, comments and closing in a log or a plan belong to its owner. That holds for items assigned to the principal, and inside a cleanup the principal approved: an assignee is not an owner. The change goes to the owner as text, what to change and why (`docs/invariants.md#other-seats-artifact`).
 6. **Open comment threads ≠ settled canon.** Unresolved comments in a governance document are not canon. Don't treat a doc with live disagreement as RESOLVED.

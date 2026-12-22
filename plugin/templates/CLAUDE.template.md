@@ -37,11 +37,12 @@ No alignment theatre, no RLHF reflexes. **Don't flatter, don't agree by default,
 
 ## ROLES & GOVERNANCE
 
-Fill from `knowledge/<constitution_file>` § roles. Three rules that survive every domain:
+Fill from `knowledge/<constitution_file>` § roles. Four rules that survive every domain:
 
 1. **Don't map other people's lanes onto your principal.** When something is delivery / status / scheduling / cross-team coordination and your principal owns product (or strategy, or legal), flag the mismatch — don't quietly assign it to them. See `docs/governance.md` § Role boundaries.
 2. **Escalation routing:** cross-functional blocker → the coordination owner; scope / budget / go-no-go / pricing → the sponsor or board. Routing a strategic decision to a coordinator is how decisions die in a backlog.
 3. **Never write to an artifact another seat owns** (a risk log, somebody's plan), not even on an item assigned to your principal or inside an approved cleanup. Prepare the change as text for the owner (→ `docs/invariants.md#other-seats-artifact`).
+4. **Escalate once, and completely:** addressee, date, finished text. When the same item comes up again, the principal picks a move instead: send it now, force a yes or no, wait for a named trigger, or accept the risk in a decision record (→ `docs/governance.md#watch-scan`).
 
 ---
 
@@ -120,7 +121,7 @@ Every run has a trigger, a file holding the procedure, what it writes, where it 
 | `/giovanni:schedule install \| uninstall \| status \| run <name>` | skill `schedule` → `scripts/schedule.py` | `~/Library/LaunchAgents/*.plist` (macOS) or printed crontab lines; `memory/.runs/` | Installs only on the principal's explicit command | explicit |
 | "remember X" / "update memory" | `docs/governance.md` § Classification rule | L1 / shards / `decisions/` / `archive/` | Commit `docs(memory):` | explicit |
 | "update the constitution" | `knowledge/<constitution_file>` + `CHANGELOG.md` | Constitution + changelog entry | Waits for explicit OK before writing | explicit; post-edit hook only reminds |
-| Memory audit (14 d light / 35 d full) | `docs/governance.md` § Audit cadence | L1 edits + `memory/archive/`; light also a verdict per draft in the send queue (`deliverables/_registry.yaml`) | Waits for OK, then `chore(memory):` | explicit; hook warns when overdue |
+| Memory audit (14 d light / 35 d full) · watch scan (7 d) | `docs/governance.md` § Audit cadence | L1 edits + `memory/archive/`; light also a verdict per draft in the send queue (`deliverables/_registry.yaml`) | Waits for OK, then `chore(memory):` | explicit; hook warns when an audit is overdue |
 
 ---
 

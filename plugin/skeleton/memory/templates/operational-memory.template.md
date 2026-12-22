@@ -184,11 +184,15 @@ Things that COULD escalate. Re-evaluate each weekly. Re-evaluation triggers
 (what would move this to active) should be in the relevant shard, not duplicated
 here.
 
+One that needs somebody to act is escalated once, in the form of the second line
+below. If it comes up again, the principal picks a move; until then it reads
+"STUCK, no move since <date>" (docs/governance.md § Watch scan).
+
 Typical size: 3-8 items.
 -->
 
 - **<External signal / dependency>** — <what would trigger action>
-- **<External signal / dependency>** — <what would trigger action>
+- **<External signal / dependency>** — ESCALATE → <addressee> by <YYYY-MM-DD>: <finished text, or the path to it>
 
 ---
 
