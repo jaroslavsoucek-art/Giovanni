@@ -30,6 +30,7 @@ If `path` missing or unreadable → fail fast: `ERROR: cannot read <path>`.
   - Constitution (`knowledge/<constitution-file>.md`)
   - Most recent business-case / P&L deliverable if applicable
   - Decision records in `memory/decisions/`
+  - **A source you cannot open verifies nothing.** A spreadsheet or a slide deck is usually a binary to the tools you have. A number whose only source is such a file goes under Important as `unverified, source <file> not readable here`, and you do not count it as cross-checked. In the source, one line of this check sent the reviewer to a spreadsheet and the next one said it cannot read spreadsheets.
 - **Architecture / system claims** → cross-check `knowledge/` for canonical statements
 - **Status claims** (ready / partial / blocker, RAG status) → cross-check relevant repo state
 
@@ -115,7 +116,7 @@ Changes:
 
 - [ ] All 5 check categories ran (or explicitly noted as not-applicable)
 - [ ] Critical / important / cosmetic categorization honest (don't bury critical issues in "cosmetic")
-- [ ] Numbers in deliverable cross-checked against repo (not just verified internally for consistency)
+- [ ] Numbers in deliverable cross-checked against repo (not just verified internally for consistency); those whose source you could not open listed as unverified
 - [ ] Audience-match verdict explicit
 - [ ] Reversal flagging actually triggered if prior version exists with contradictions
 
