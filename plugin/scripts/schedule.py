@@ -285,9 +285,10 @@ def run(repo: Path, cfg: dict, name: str) -> int:
         if rc == 0:
             box.close(f"schedule:{name}:failed", "done", "next run succeeded")
         else:
-            box.add("warning", f"Scheduled run `{name}` failed (exit {rc}). Log: memory/.runs/{log.name}",
+            where = log.relative_to(repo).as_posix()
+            box.add("warning", f"Scheduled run `{name}` failed (exit {rc}). Log: {where}",
                     key=f"schedule:{name}:failed", source="schedule", priority="high",
-                    on_yes=f"read memory/.runs/{log.name}, find the cause, fix it")
+                    on_yes=f"read {where}, find the cause, fix it")
     return rc
 
 

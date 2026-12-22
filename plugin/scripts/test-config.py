@@ -11,6 +11,8 @@ and no fixture can see:
     the config and nowhere else gets its map, index and registry rebuilt after an edit and in a
     commit, a stale one is a finding, and the session-start hooks find its files. Shell code used
     to know the environment and the default only, so all of that was silent
+  - no Python script has a folder of its own: the PII scan missed the learned files of a renamed
+    memory_dir, and two hints sent the agent to a folder the project does not have
   - without PyYAML, or with a config nobody can read, the defaults apply and no hook fails
   - a setting is read through giovanni_config (hooks/lib/env.sh), with the default the template
     shows. This is what keeps the next script from reading the environment only
@@ -59,6 +61,10 @@ def write(path: Path, text: str) -> None:
     path.write_bytes(text.encode("utf-8"))              # not write_text: CRLF on Windows
 
 
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
 def git(repo: Path, *args: str, **extra_env: str):
     return subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
                           cwd=str(repo), env=dict(CLEAN_ENV, **extra_env), capture_output=True, text=True, encoding="utf-8")
@@ -85,6 +91,11 @@ def shell(repo: Path, script: str, *args: str, stdin: str = "", **extra_env: str
 def hook(repo: Path, name: str, event: dict | None = None, **extra_env: str):
     """The way Claude Code runs it."""
     return shell(repo, f"hooks/{name}", stdin=json.dumps(event or {}), **extra_env)
+
+
+def python(repo: Path, script: str, *args: str, stdin: str = "", **extra_env: str):
+    return subprocess.run([sys.executable, str(PLUGIN / script), *args], input=stdin, cwd=str(repo),
+                          env=dict(CLEAN_ENV, GIOVANNI_REPO_ROOT=str(repo), **extra_env), capture_output=True, text=True, encoding="utf-8", timeout=60)
 
 
 def edited(path: Path) -> dict:
@@ -175,7 +186,7 @@ def test_generators(tmp: Path) -> None:
     for script, out, expected in (("build-knowledge-index.sh", "docs/handbook/INDEX.md", ["(principles.md)", "(../../notes/)", "(../../CLAUDE.md)"]),
                                   ("build-memory-map.sh", "notes/MAP.md", ["(topics/pricing-v2.md)", "(NOW.md)", "(../docs/handbook/INDEX.md)", "(../docs/handbook/principles.md)"])):
         p = shell(repo, f"scripts/{script}")
-        text = (repo / out).read_text(encoding="utf-8")
+        text = read(repo / out)
         check(p.returncode == 0 and bool(text), f"{script} with renamed folders: exit {p.returncode}, {p.stderr.strip()[-200:]}")
         for link in expected:
             check(link in text, f"{out} does not link to {link}")
@@ -223,10 +234,10 @@ def test_lint_and_commit(tmp: Path) -> None:
 def test_edit_hooks(tmp: Path) -> None:
     repo = project(tmp / "edits", RENAMED, renamed_files())
     p = hook(repo, "post-memory-edit.sh", edited(repo / "notes/topics/pricing-v2.md"))
-    check("notes/MAP.md auto-refreshed" in p.stdout and "(topics/pricing-v2.md)" in (repo / "notes/MAP.md").read_text(encoding="utf-8"),
+    check("notes/MAP.md auto-refreshed" in p.stdout and "(topics/pricing-v2.md)" in read(repo / "notes/MAP.md"),
           f"an edit under memory_dir did not rebuild the map: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
     p = hook(repo, "post-knowledge-edit.sh", edited(repo / "docs/handbook/principles.md"))
-    check("docs/handbook/INDEX.md auto-refreshed" in p.stdout and "(principles.md)" in (repo / "docs/handbook/INDEX.md").read_text(encoding="utf-8"),
+    check("docs/handbook/INDEX.md auto-refreshed" in p.stdout and "(principles.md)" in read(repo / "docs/handbook/INDEX.md"),
           f"an edit under knowledge_dir did not rebuild the index: {p.stdout.strip()[:200]} {p.stderr.strip()[-200:]}")
     p = hook(repo, "post-constitution-edit-check.sh", edited(repo / "docs/handbook/principles.md"))
     check("docs/handbook/principles.md was just edited" in p.stdout and "notes/decisions/" in p.stdout,
@@ -262,6 +273,31 @@ def test_session_hooks(tmp: Path) -> None:
         git(repo, "commit", "-q", "--allow-empty", "-m", name)
         out = hook(repo, "check-unmerged-claude-branches.sh").stdout
         check(("ahead of trunk" in out) == (name == "claude/b"), f"branch_warn_threshold 2 / main_branch trunk after {name}: {out!r}")
+
+
+def test_python_scripts(tmp: Path) -> None:
+    repo = project(tmp / "python", RENAMED + """\
+inbox: {enabled: true}
+learning: {enabled: true, correction_markers: ['^no,'], history: {workspace: .history}}
+schedule: [{name: morning, prompt: x, at: '07:00'}]
+""", {**renamed_files(), ".gitignore": ".history/\n", "notes/digest_sources.md": "- source_type: email\n  identifier: team inbox\n",
+      ".history/specs/c01.yaml": "id: c01\nname: Weekly status\nrules_from_corrections: [Lead with the decision]\n",
+      ".history/review/decisions.yaml": "c01: {decision: knowledge}\n"})
+    p = python(repo, "scripts/run-digest-dryrun.py", "--repo-root", str(repo))
+    check(p.returncode == 0 and "docs/handbook/principles.md present" in p.stdout, f"the digest dry run does not find the renamed folders: {p.stdout.strip()[-500:]}")
+    p = python(repo, "scripts/history/convert.py", "--repo", str(repo), "apply")
+    check(len(list(repo.glob("notes/learning/history-*.md"))) == 1 and "Lead with the decision" in read(repo / "docs/handbook/house-style.md"),
+          f"a learning run writes outside the renamed folders: {(p.stdout + p.stderr).strip()[-300:]}")
+    for name in ("notes/learning/corrections.md", "docs/handbook/house-style.md"):
+        write(repo / name, "Ask alex.park@example.com first\n")
+    p = python(repo, "scripts/lint.py", "--repo-root", str(repo), "--check", "pii-scan")
+    for name in ("notes/learning/corrections.md", "docs/handbook/house-style.md"):
+        check(name in p.stdout.replace("\\", "/"), f"pii-scan does not read {name}: {p.stdout.strip()[-300:]}")
+    p = python(repo, "hooks/lib/learning.py", "correction-check", stdin=json.dumps({"prompt": "no, shorter"}))
+    check("to notes/learning/corrections.md" in p.stdout, f"the correction note names another folder: {p.stdout.strip()[-300:]} {p.stderr.strip()[-200:]}")
+    p = python(repo, "scripts/schedule.py", "--repo", str(repo), "run", "morning", GIOVANNI_CLAUDE_BIN=sys.executable)
+    check("read notes/.runs/morning-" in read(repo / "notes/inbox.yaml"), f"a failed run points to another log: {p.stderr.strip()[-200:]}")
+    check(not (repo / "memory").exists() and not (repo / "knowledge").exists(), "a Python script created a folder with the default name")
 
 
 def test_defaults_when_the_config_cannot_be_read(tmp: Path) -> None:
@@ -300,14 +336,15 @@ def main() -> int:
         del os.environ[name]
     try:
         test_every_key_from_the_environment(tmp)        # alone: it changes this process's environment
-        test_every_script_asks_the_one_reader(tmp)
+        tests = [test_every_script_asks_the_one_reader, test_python_scripts]
         if find_bash():
-            with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 2)) as pool:
-                for done in [pool.submit(t, tmp) for t in (test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks,
-                                                           test_session_hooks, test_defaults_when_the_config_cannot_be_read)]:
-                    done.result()
+            tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks,
+                      test_defaults_when_the_config_cannot_be_read]
         else:
-            print("  note: no usable bash on PATH — the hooks and scripts were not run")
+            print("  note: no usable bash on PATH — the hooks and shell scripts were not run")
+        with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 2)) as pool:
+            for done in [pool.submit(t, tmp) for t in tests]:
+                done.result()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if FAILS:

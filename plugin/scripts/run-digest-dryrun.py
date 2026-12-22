@@ -33,6 +33,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lint import load_config  # noqa: E402 — the folder and file names are the config's
+
 try:
     import yaml  # type: ignore[import-not-found]
     HAVE_YAML = True
@@ -84,7 +87,7 @@ class Report:
 
 
 # ---------------------------------------------------------------------------
-# Minimal helpers (standalone — no dependency on lint.py internals)
+# Minimal helpers
 
 _FM_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
 
@@ -121,14 +124,14 @@ def parse_iso_utc(token: str) -> datetime | None:
 # ---------------------------------------------------------------------------
 # Checks
 
-def check_preflight_markers(repo: Path, r: Report) -> None:
-    sources = repo / "memory" / "digest_sources.md"
+def check_preflight_markers(repo: Path, cfg: dict, r: Report) -> None:
+    sources = repo / cfg["memory_dir"] / "digest_sources.md"
     digest_doc = repo / "docs" / "digest.md"
     if sources.is_file():
-        r.add(PASS, "preflight-cwd-markers", "memory/digest_sources.md present")
+        r.add(PASS, "preflight-cwd-markers", f"{cfg['memory_dir']}/digest_sources.md present")
     else:
         r.add(FAIL, "preflight-cwd-markers",
-              "memory/digest_sources.md missing — Step 0 pre-flight would STOP")
+              f"{cfg['memory_dir']}/digest_sources.md missing — Step 0 pre-flight would STOP")
     if digest_doc.is_file():
         r.add(PASS, "preflight-digest-doc", "docs/digest.md present")
     else:
@@ -136,11 +139,11 @@ def check_preflight_markers(repo: Path, r: Report) -> None:
               "docs/digest.md missing — Step 0 CWD marker; a full fork ships it")
 
 
-def check_state(repo: Path, r: Report) -> None:
-    state = repo / "memory" / "digest_state.md"
+def check_state(repo: Path, cfg: dict, r: Report) -> None:
+    state = repo / cfg["memory_dir"] / "digest_state.md"
     if not state.is_file():
         r.add(WARN, "digest-state",
-              "memory/digest_state.md absent — fresh fork; first /digest will seed it")
+              f"{cfg['memory_dir']}/digest_state.md absent — fresh fork; first /digest will seed it")
         return
     text = state.read_text(encoding="utf-8", errors="ignore")
     if PLACEHOLDER_TS in text:
@@ -162,8 +165,8 @@ def check_state(repo: Path, r: Report) -> None:
           f"last-run timestamp parses ({m.group(1)}, ~{age_h:.0f}h old)")
 
 
-def check_sources(repo: Path, r: Report) -> None:
-    sources = repo / "memory" / "digest_sources.md"
+def check_sources(repo: Path, cfg: dict, r: Report) -> None:
+    sources = repo / cfg["memory_dir"] / "digest_sources.md"
     if not sources.is_file():
         return  # already FAILed in preflight
     text = sources.read_text(encoding="utf-8", errors="ignore")
@@ -207,23 +210,23 @@ def check_sources(repo: Path, r: Report) -> None:
     r.add(PASS, "digest-sources", f"{len(real)} sources configured ({kinds})")
 
 
-def check_constitution(repo: Path, r: Report) -> None:
-    # Default fork constitution path; forks may rename via governance config.
-    candidates = list((repo / "knowledge").glob("*.md")) if (repo / "knowledge").is_dir() else []
-    canon = repo / "knowledge" / "constitution.md"
-    if canon.is_file():
-        r.add(PASS, "constitution", "knowledge/constitution.md present (Step 8 drift anchor)")
+def check_constitution(repo: Path, cfg: dict, r: Report) -> None:
+    knowledge = repo / cfg["knowledge_dir"]
+    canon = f"{cfg['knowledge_dir']}/{cfg['constitution_file']}"
+    candidates = list(knowledge.glob("*.md")) if knowledge.is_dir() else []
+    if (repo / canon).is_file():
+        r.add(PASS, "constitution", f"{canon} present (Step 8 drift anchor)")
     elif candidates:
         names = ", ".join(p.name for p in candidates if p.name not in ("INDEX.md", "README.md"))
         r.add(WARN, "constitution",
-              f"no knowledge/constitution.md; other knowledge docs present ({names})")
+              f"no {canon}; other knowledge docs present ({names})")
     else:
         r.add(WARN, "constitution",
-              "no knowledge/ docs — drift detection has no canonical source to check against")
+              f"no {cfg['knowledge_dir']}/ docs — drift detection has no canonical source to check against")
 
 
-def check_stakeholders_and_xref(repo: Path, r: Report) -> None:
-    sdir = repo / "memory" / "stakeholders"
+def check_stakeholders_and_xref(repo: Path, cfg: dict, r: Report) -> None:
+    sdir = repo / cfg["memory_dir"] / "stakeholders"
     profiles = (
         [p for p in sdir.glob("*.md") if p.name.lower() != "readme.md" and not p.name.startswith("_")]
         if sdir.is_dir() else []
@@ -241,7 +244,7 @@ def check_stakeholders_and_xref(repo: Path, r: Report) -> None:
               f"{len(profiles)} profiles ({depths} partial+ — brief-eligible counterparties)")
 
     # Cross-ref: every topic-shard key_stakeholders slug must resolve to a profile.
-    tdir = repo / "memory" / "topics"
+    tdir = repo / cfg["memory_dir"] / "topics"
     if not tdir.is_dir() or not profiles:
         return
     slugs = {p.stem for p in profiles}
@@ -265,13 +268,13 @@ def check_stakeholders_and_xref(repo: Path, r: Report) -> None:
         r.add(PASS, "topic-xref", "all topic key_stakeholders resolve to profiles")
 
 
-def check_render_contract(repo: Path, r: Report) -> None:
+def check_render_contract(repo: Path, cfg: dict, r: Report) -> None:
     # A demonstrated render proves the Step-12 output contract is met. Look for a
     # rendered transcript in docs/ (where forks keep demonstrations), explicitly
     # excluding the runtime state/config files that also match "*digest*".
     RUNTIME = {"digest_state.md", "digest_sources.md", "digest.md"}
     candidates: list[Path] = []
-    for sub in ("docs", "memory"):
+    for sub in ("docs", cfg["memory_dir"]):
         d = repo / sub
         if d.is_dir():
             candidates += [p for p in d.glob("*digest*.md") if p.name not in RUNTIME]
@@ -304,12 +307,13 @@ def main(argv: list[str]) -> int:
 
     print(f"Digest-readiness dry-run — {repo}\n")
     r = Report(quiet=args.quiet)
-    check_preflight_markers(repo, r)
-    check_state(repo, r)
-    check_sources(repo, r)
-    check_constitution(repo, r)
-    check_stakeholders_and_xref(repo, r)
-    check_render_contract(repo, r)
+    cfg = load_config(repo)
+    check_preflight_markers(repo, cfg, r)
+    check_state(repo, cfg, r)
+    check_sources(repo, cfg, r)
+    check_constitution(repo, cfg, r)
+    check_stakeholders_and_xref(repo, cfg, r)
+    check_render_contract(repo, cfg, r)
     r.render()
     return 1 if r.failed else 0
 
