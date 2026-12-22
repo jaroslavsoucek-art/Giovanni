@@ -103,13 +103,21 @@ echo ""
 echo "Decision and replay tests"
 echo ""
 . "${REPO_ROOT}/hooks/lib/env.sh"
-for hook_test in test-external-write-gate.py test-git-own-changes-guard.py test-digest-items.py test-transcript-ledger.py test-send-queue.py test-config.py; do
-    if "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" | sed 's/^/  /'; [ "${PIPESTATUS[0]}" -eq 0 ]; then
+HOOK_TESTS="test-external-write-gate.py test-git-own-changes-guard.py test-digest-items.py test-transcript-ledger.py test-send-queue.py test-config.py"
+RESULTS=$(mktemp -d)
+for hook_test in ${HOOK_TESTS}; do      # side by side: they share nothing, and this runs at every push
+    ( "${GIOVANNI_PY}" "${SCRIPT_DIR}/${hook_test}" > "${RESULTS}/${hook_test}.out" 2>&1; echo $? > "${RESULTS}/${hook_test}.exit" ) &
+done
+wait
+for hook_test in ${HOOK_TESTS}; do
+    sed 's/^/  /' "${RESULTS}/${hook_test}.out"
+    if [ "$(cat "${RESULTS}/${hook_test}.exit")" = "0" ]; then
         PASS_COUNT=$((PASS_COUNT + 1))
     else
         FAIL_COUNT=$((FAIL_COUNT + 1))
     fi
 done
+rm -rf "${RESULTS}"
 
 echo ""
 echo "Passed: ${PASS_COUNT}  Failed: ${FAIL_COUNT}"

@@ -229,31 +229,41 @@ def test_generators(tmp: Path) -> None:
     check((repo / "other" / "MAP.md").is_file(), "GIOVANNI_MEMORY_DIR does not win over memory_dir in a generator")
 
 
-def test_lint_and_commit(tmp: Path) -> None:
-    repo = project(tmp / "commit", RENAMED, renamed_files())
+def test_lint(tmp: Path) -> None:
+    repo = project(tmp / "stale", RENAMED, renamed_files())
     for check_id, out in (("map-stale", "notes/MAP.md"), ("index-stale", "docs/handbook/INDEX.md"), ("registry-stale", "outbox/REGISTRY.md")):
         p = shell(repo, "scripts/lint.sh", "--check", check_id)
         check(p.returncode == 1 and f"[{check_id}] {out} differs" in p.stdout, f"{check_id} with renamed folders: exit {p.returncode}, {p.stdout.strip()[-200:]}")
 
-    # The commit rebuilds all three from the tree it creates, and passes its own gate.
-    shutil.copy(PLUGIN / "scripts" / "git-hooks" / "pre-commit", repo / ".git" / "hooks" / "pre-commit")
-    os.chmod(repo / ".git" / "hooks" / "pre-commit", 0o755)
-    gate = {"GIOVANNI_PLUGIN_ROOT": PLUGIN.as_posix(), "GIOVANNI_PYTHON": Path(sys.executable).as_posix(), "GIOVANNI_L1_LIMIT": "50"}
-    write(repo / "notes/topics/renewals.md", SHARD.format("renewals", ago(0)))
-    git(repo, "add", "notes/topics/renewals.md")
-    p = git(repo, "commit", "-q", "-m", "a shard", **gate)
+
+def commit_shard(repo: Path, slug: str) -> subprocess.CompletedProcess:
+    """Commit one new shard through the pre-commit the plugin ships."""
+    hook_file = repo / ".git" / "hooks" / "pre-commit"
+    shutil.copy(PLUGIN / "scripts" / "git-hooks" / "pre-commit", hook_file)
+    os.chmod(hook_file, 0o755)
+    write(repo / f"notes/topics/{slug}.md", SHARD.format(slug, ago(0)))
+    git(repo, "add", f"notes/topics/{slug}.md")
+    return git(repo, "commit", "-q", "-m", "a shard", GIOVANNI_PLUGIN_ROOT=PLUGIN.as_posix(),
+               GIOVANNI_PYTHON=Path(sys.executable).as_posix(), GIOVANNI_L1_LIMIT="50")
+
+
+def test_commit(tmp: Path) -> None:
+    """The commit rebuilds all three from the tree it creates, and passes its own gate."""
+    repo = project(tmp / "commit", RENAMED, renamed_files())
+    p = commit_shard(repo, "renewals")
     check(p.returncode == 0, f"a commit with renamed folders did not pass the gate: {(p.stdout + p.stderr).strip()[-600:]}")
     committed = {name: git(repo, "show", f"HEAD:{name}").stdout for name in ("notes/MAP.md", "docs/handbook/INDEX.md", "outbox/REGISTRY.md")}
     check("(topics/renewals.md)" in committed["notes/MAP.md"], "the commit left the map as it was")
     check("(principles.md)" in committed["docs/handbook/INDEX.md"], "the commit left the index as it was")
     check("memo.md" in committed["outbox/REGISTRY.md"], "the commit left the registry as it was")
 
-    # A config that is not in git (the framework repo has one) counts as well.
+
+def test_commit_with_a_local_config(tmp: Path) -> None:
+    """A config that is not in git (the framework repo has one) counts as well."""
+    repo = project(tmp / "local-config", RENAMED, renamed_files())
     git(repo, "rm", "-q", "--cached", "docs/governance.config.yaml")
-    git(repo, "commit", "-q", "-m", "a machine-local config", **gate)
-    write(repo / "notes/topics/soc2.md", SHARD.format("soc2", ago(0)))
-    git(repo, "add", "notes/topics/soc2.md")
-    p = git(repo, "commit", "-q", "-m", "another shard", **gate)
+    git(repo, "commit", "-q", "-m", "a machine-local config")
+    p = commit_shard(repo, "soc2")
     check("(topics/soc2.md)" in git(repo, "show", "HEAD:notes/MAP.md").stdout, f"an untracked config did not reach the generators: {(p.stdout + p.stderr).strip()[-400:]}")
 
 
@@ -408,7 +418,8 @@ def main() -> int:
         test_demoted_channels(tmp)
         tests = [test_every_script_asks_the_one_reader, test_python_scripts]
         if find_bash():
-            tests += [test_gates_with_an_override, test_generators, test_lint_and_commit, test_edit_hooks, test_session_hooks, test_init, test_example,
+            tests += [test_gates_with_an_override, test_generators, test_lint, test_commit, test_commit_with_a_local_config, test_edit_hooks,
+                      test_session_hooks, test_init, test_example,
                       test_defaults_when_the_config_cannot_be_read]
         else:
             print("  note: no usable bash on PATH — the hooks and shell scripts were not run")
