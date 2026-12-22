@@ -134,7 +134,7 @@ Rules:
 - Group sources by **backend**, not by product name. Different backends → parallel. Same backend → serialize.
 - Within a shared backend, either one dedicated agent does its sources in sequence, or the main thread does them one call per message.
 - Do not make main-thread calls to a backend while an agent is in flight against it.
-- **Guard:** verify the response answers the request — asked for id X, got id X; asked for issues, got issue schema. A mismatch is retried sequentially, never trusted.
+- **Guard:** verify the response answers the request — asked for id X, got id X; asked for issues, got issue schema. A mismatch is retried sequentially, never trusted. Judge by the items, not by the wrapper: the same tool can return the same list in a different envelope from one week to the next, so a new wrapper is neither a mismatch nor an empty result (puller contract, *Detect the envelope*).
 
 ### 4e. Lane honesty — every lane says what it actually covered
 
