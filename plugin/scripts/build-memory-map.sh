@@ -21,6 +21,7 @@
 #   GIOVANNI_KNOWLEDGE_DIR          default: knowledge
 #   GIOVANNI_CONSTITUTION_FILE      default: constitution.md
 #   GIOVANNI_L1_FILE                default: CLAUDE_MEMORY.md  (operational L1)
+#   GIOVANNI_MAP_BRIEFS_RECENT      default: 15  (newest briefs listed; the rest is one count line)
 
 set -e
 
@@ -33,6 +34,7 @@ MEMORY_DIR="${GIOVANNI_MEMORY_DIR:-memory}"
 KNOWLEDGE_DIR="${GIOVANNI_KNOWLEDGE_DIR:-knowledge}"
 CONSTITUTION_FILE="${GIOVANNI_CONSTITUTION_FILE:-constitution.md}"
 L1_FILE="${GIOVANNI_L1_FILE:-CLAUDE_MEMORY.md}"
+BRIEFS_RECENT="${GIOVANNI_MAP_BRIEFS_RECENT:-15}"
 
 MEMORY="${REPO_ROOT}/${MEMORY_DIR}"
 MAP="${MEMORY}/MAP.md"
@@ -251,6 +253,12 @@ fi
 
 # ----- Briefs -----
 
+# Only the newest BRIEFS_RECENT are listed. The MAP is read at session start and paid
+# for on every turn after it, and an old brief is preparation for a meeting that is
+# over: nobody navigates to it. A count, not a date window: with a window the MAP would
+# go stale by itself, on a day when nobody touched memory/, and map-stale would fail a
+# commit that did nothing wrong.
+
 if [ -d "${MEMORY}/briefs" ]; then
     brief_count=$(find "${MEMORY}/briefs" -maxdepth 1 -type f -name "*.md" -not -name "README.md" 2>/dev/null | wc -l | tr -d ' ')
     {
@@ -263,12 +271,21 @@ if [ -d "${MEMORY}/briefs" ]; then
             echo "| Date | Event slug |"
             echo "|---|---|"
         } >> "${OUT}"
+        shown=0
         find "${MEMORY}/briefs" -maxdepth 1 -type f -name "*.md" -not -name "README.md" -print0 2>/dev/null | LC_ALL=C sort -rz | while IFS= read -r -d '' f; do
+            shown=$((shown + 1))
+            [ "${shown}" -gt "${BRIEFS_RECENT}" ] && continue
             name=$(basename "${f}" .md)
             date=$(echo "${name}" | grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2}' || echo "-")
             slug=$(echo "${name}" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}[_-]//')
             echo "| ${date} | [${slug}](briefs/${name}.md) |" >> "${OUT}"
         done
+        if [ "${brief_count}" -gt "${BRIEFS_RECENT}" ]; then
+            {
+                echo ""
+                echo "_+$((brief_count - BRIEFS_RECENT)) older in \`${MEMORY_DIR}/briefs/\`; the ${BRIEFS_RECENT} newest are listed._"
+            } >> "${OUT}"
+        fi
     else
         echo "_(no briefs yet)_" >> "${OUT}"
     fi
